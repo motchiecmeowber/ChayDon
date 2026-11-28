@@ -3,3 +3,10 @@ public struct PauseChanged
 {
     public bool Paused;
 }
+
+// Raised after the game flow moves to a new state.
+public struct GameStateChanged
+{
+    public GameState From;
+    public GameState To;
+}

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// Global publish/subscribe channel: modules talk through event structs instead of calling each other.
+// Global publish/subscribe channel; modules talk through event structs, not direct calls.
 public static class EventBus
 {
     // One combined delegate per event type.
@@ -15,7 +15,7 @@ public static class EventBus
         handlers[typeof(T)] = Delegate.Combine(current, handler);
     }
 
-    // Removes a listener; drops the entry when nobody listens any more.
+    // Removes a listener; drops the entry once empty.
     public static void Unsubscribe<T>(Action<T> handler) where T : struct
     {
         if (!handlers.TryGetValue(typeof(T), out Delegate current))
@@ -27,14 +27,14 @@ public static class EventBus
             handlers[typeof(T)] = rest;
     }
 
-    // Sends an event to every current listener of type T.
+    // Sends an event to all listeners of type T.
     public static void Publish<T>(T evt) where T : struct
     {
         if (handlers.TryGetValue(typeof(T), out Delegate current))
             (current as Action<T>)?.Invoke(evt);
     }
 
-    // Clears listeners left over from the previous Play session when domain reload is off.
+    // Clears listeners left from the last Play session (domain reload off).
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetOnPlay() => handlers.Clear();
 }
