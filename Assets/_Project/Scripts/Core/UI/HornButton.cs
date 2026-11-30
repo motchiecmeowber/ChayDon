@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // The radial ring shows the cooldown; the glow hints that a slow vehicle blocks the lane.
 public class HornButton : MonoBehaviour, IPointerDownHandler
 {
-    public float cooldown = 4f;
+    public float cooldown = 3f;  // GDD t_cd
     public Image face;
     public Image icon;
     public Image cooldownRing;

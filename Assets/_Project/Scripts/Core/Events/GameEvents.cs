@@ -40,6 +40,17 @@ public struct OrderTimeUp
 {
 }
 
+// Raised by the HUD horn button (or Space on a keyboard) to ask for a honk.
+public struct HornRequested
+{
+}
+
+// Raised when the horn actually sounds; Moved is how many AI vehicles swerved.
+public struct HornUsed
+{
+    public int Moved;
+}
+
 // Raised after SceneLoader finishes loading a scene.
 public struct SceneLoaded
 {

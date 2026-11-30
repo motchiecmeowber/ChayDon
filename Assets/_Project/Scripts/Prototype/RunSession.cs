@@ -10,6 +10,7 @@ public class RunSession : MonoBehaviour
     [SerializeField] OrderTimer timer;
     [SerializeField] CargoComponent cargo;
     [SerializeField] VehicleController vehicle;
+    [SerializeField] HornEmitter horn;
     [SerializeField] string address = "27 Lý Tự Trọng";
 
     string banner;
@@ -19,13 +20,19 @@ public class RunSession : MonoBehaviour
     {
         EventBus.Subscribe<CargoBroken>(OnCargoBroken);
         EventBus.Subscribe<OrderTimeUp>(OnTimeUp);
+        if (hud != null)
+            hud.horn.Pressed += RequestHorn;
     }
 
     void OnDisable()
     {
         EventBus.Unsubscribe<CargoBroken>(OnCargoBroken);
         EventBus.Unsubscribe<OrderTimeUp>(OnTimeUp);
+        if (hud != null)
+            hud.horn.Pressed -= RequestHorn;
     }
+
+    static void RequestHorn() => EventBus.Publish(new HornRequested());
 
     void Start()
     {
@@ -40,6 +47,8 @@ public class RunSession : MonoBehaviour
         {
             hud.SetTimer(timer.Remaining);
             hud.SetQ(cargo.Q);
+            if (horn != null)
+                hud.horn.SetHint(horn.BlockedAhead(horn.Range));
         }
         if (banner == null || Time.time - endedAt < 1f)
             return;

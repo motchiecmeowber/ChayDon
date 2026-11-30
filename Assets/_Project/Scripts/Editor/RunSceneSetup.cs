@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 
-// Rebuilds the Run scene: scooter with swipe lanes, cargo and hits, chase camera, morning light, endless street
-// with obstacles, HUD and a temporary run driver. Also creates the three MVP cargo assets if missing.
+// Rebuilds the Run scene: scooter with swipe lanes, cargo, hits and horn, chase camera, morning light, endless street
+// with obstacles and AI traffic, HUD and a temporary run driver. Also creates the three MVP cargo assets if missing.
 public static class RunSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Run.unity";
@@ -16,6 +16,15 @@ public static class RunSceneSetup
     static readonly string[] LightBarriers = { "VatCan/RaoChan_SocDo", "VatCan/NonGiaoThong" };
     static readonly string[] HeavyBarriers = { "VatCan/LoCot_1Lan" };
     static readonly string[] WideBarriers = { "VatCan/LoCot_2Lan" };
+    // AI vehicle types and cruise speeds in m/s (all below the player's 11.11).
+    static readonly (string prefab, float speed)[] Traffic =
+    {
+        ("XeAI/XeDap_1", 3.5f), ("XeAI/XeDap_2", 3.5f), ("XeAI/XeBaGac_1", 4f), ("XeAI/XeBaGac_2", 4f),
+        ("XeAI/XeChoHang_1", 4.5f), ("XeAI/XeChoHang_2", 4.5f),
+        ("XeAI/XeHaiNguoi_A1", 5.5f), ("XeAI/XeHaiNguoi_B1", 5.5f), ("XeAI/XeSo_A1", 6f), ("XeAI/XeSo_A2", 6f),
+        ("XeAI/XeSo_B1", 6f), ("XeAI/XeSo_B2", 6f), ("XeAI/XeMayAI_1", 6.5f), ("XeAI/XeMayAI_2", 6.5f),
+        ("XeAI/XeTayGaLon_1", 7.5f), ("XeAI/XeTayGaLon_2", 7.5f), ("XeAI/XeShipperKhac_1", 8.5f), ("XeAI/XeShipperKhac_2", 8.5f),
+    };
 
     static readonly string[] Houses = { "Pho/NhaOng_1", "Pho/NhaOng_2", "Pho/NhaOng_3", "Pho/NhaOng_4", "Pho/NhaOng_5",
                                         "Pho/NhaOng_6", "Pho/NhaOng_7", "Pho/NhaOng_8", "Pho/NhaTret_1", "Pho/NhaTret_2",
@@ -80,6 +89,11 @@ public static class RunSceneSetup
             model.AddComponent<HitSensor>();
         var feedback = player.gameObject.AddComponent<HitFeedback>();
         Set(feedback, "chase", chase);
+        var horn = player.gameObject.AddComponent<HornEmitter>();
+
+        var traffic = new GameObject("Traffic").AddComponent<TrafficSpawner>();
+        Set(traffic, "player", player.transform);
+        SetTraffic(traffic);
 
         var obstacles = new GameObject("Obstacles").AddComponent<ObstacleSpawner>();
         SetArray(obstacles, "potholes", Potholes);
@@ -105,6 +119,7 @@ public static class RunSceneSetup
         Set(session, "timer", timer);
         Set(session, "cargo", cargo);
         Set(session, "vehicle", player);
+        Set(session, "horn", horn);
 
         lighting.Apply();
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -155,6 +170,20 @@ public static class RunSceneSetup
     {
         var so = new SerializedObject(target);
         so.FindProperty(field).objectReferenceValue = value;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void SetTraffic(TrafficSpawner target)
+    {
+        var so = new SerializedObject(target);
+        SerializedProperty list = so.FindProperty("types");
+        list.arraySize = Traffic.Length;
+        for (int i = 0; i < Traffic.Length; i++)
+        {
+            SerializedProperty item = list.GetArrayElementAtIndex(i);
+            item.FindPropertyRelative("prefab").objectReferenceValue = Load(Traffic[i].prefab);
+            item.FindPropertyRelative("speed").floatValue = Traffic[i].speed;
+        }
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

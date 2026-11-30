@@ -2,7 +2,7 @@
 lộ mặt, màu bão hòa mềm, nhiều chi tiết nhỏ). Hàng hóa 3 món x 3 trạng thái, nhà ống, xe shipper, xe máy AI,
 cây, cột điện. Ô tô, xe buýt, xe tải dùng gói "Low Poly Cars" (Broken Vector); bàn ghế quán vỉa hè dùng gói
 "Pho Dining Set" (AlleyBits) trên Unity Asset Store.
-Chạy: blender --background --factory-startup --python tao_asset_lowpoly.py -- <thu_muc_goc_Art> [cu cong_trinh cong_vien hem duong vat_can xe_ai dia_diem nha_o xe_dong cong_trinh2 hem2 nga_re]
+Chạy: blender --background --factory-startup --python tao_asset_lowpoly.py -- <thu_muc_goc_Art> [cu cong_trinh cong_vien hem duong vat_can xe_ai xe_dap dia_diem nha_o xe_dong cong_trinh2 hem2 nga_re]
 Đơn vị 1 = 1 m; gốc tọa độ ở giữa đáy; mặt trước hướng -Y trong Blender.
 Mọi model dùng chung một vật liệu và một ảnh bảng màu (Textures/BangMau_LowPoly.png): mỗi mặt lấy màu
 bằng cách đặt UV vào ô màu tương ứng, nên Unity chỉ cần một material cho toàn bộ."""
@@ -208,8 +208,8 @@ def lathe(prof, col, seg=12, loc=(0, 0, 0), caps=(True, False), jit=0.0, rot=Non
     return fin(o, col, loc, rot, 0, None, jit)
 
 
-def done(name, folder, parts, diem=None):
-    """Gộp các khối thành một mesh và xuất FBX. diem = {tên: (x, y, z)} tạo Empty con làm điểm gắn trong Unity."""
+def gop(parts, name):
+    """Gộp các khối thành một mesh phẳng dùng vật liệu bảng màu."""
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
         p.select_set(True)
@@ -221,6 +221,17 @@ def done(name, folder, parts, diem=None):
     o.data.materials.append(pal_mat())
     for poly in o.data.polygons:
         poly.use_smooth = False
+    return o
+
+
+def done(name, folder, parts, diem=None, khung=None):
+    """Gộp các khối thành một mesh và xuất FBX. diem = {tên: (x, y, z)} tạo Empty con làm điểm gắn trong Unity.
+    khung = {tên: [khối]}: mỗi khung hình gộp thành một mesh con cùng gốc tọa độ; Unity bật lần lượt để tạo chuyển động."""
+    khung_obj = [gop(ps, ten) for ten, ps in (khung or {}).items()]
+    o = gop(parts, name)
+    for k in khung_obj:
+        k.parent = o
+        k.matrix_parent_inverse = o.matrix_world.inverted()
     for ten, vt in (diem or {}).items():
         e = bpy.data.objects.new(ten, None)
         bpy.context.scene.collection.objects.link(e)
@@ -1611,11 +1622,8 @@ def nguoi_ngoi(kieu, ao, quan, mu, chan="xe_may"):
     tay = {"shipper": "vien", "nam": "da_nguoi", "nu": ao, "ba": "da_nguoi", "thun": "da_nguoi", "vest": "da_nguoi"}[kieu]
     cang_tay = "da_nguoi" if kieu == "thun" else ao
     for sx in (-1, 1):
-        if chan == "xe_dap":  # đùi chéo xuống, cẳng chân tới bàn đạp, hai bàn đạp lệch nhau
-            ped = (sx * 0.14, 0.02 + sx * 0.12, 0.3 + sx * 0.07)
-            p.append(limb((sx * 0.1, 0.24, 0.9), (sx * 0.13, -0.06, 0.66), 0.15, quan, bev=0.05))
-            p.append(limb((sx * 0.13, -0.06, 0.66), ped, 0.12, quan, bev=0.04))
-            p.append(bo_tron(1, (ped[0], ped[1] - 0.05, ped[2] - 0.02), giay, (0.07, 0.13, 0.05)))
+        if chan == "khong":  # chân dựng riêng (các khung hình đạp xe)
+            pass
         elif chan == "xe_so":  # đầu gối kẹp bình xăng, bàn chân trên gác chân hai bên
             p.append(limb((sx * 0.1, 0.24, 0.9), (sx * 0.16, -0.12, 0.84), 0.16, quan, bev=0.05))
             p.append(limb((sx * 0.16, -0.12, 0.84), (sx * 0.2, 0.02, 0.4), 0.13, quan, bev=0.04))
@@ -1786,8 +1794,45 @@ def xe_dap(name, khung, kieu, ao, quan, gio):
               ball(0.06, (0.02, -0.7, 1.08), "nhan_do")]
     else:
         p.append(box((0.28, 0.12, 0.22), (0, -0.66, 1.05), "nhan_xanh", bev=0.03))
-    p += nguoi_ngoi(kieu, ao, quan, "trim", chan="xe_dap")
-    done(name, "Models/XeAI", p)
+    p += nguoi_ngoi(kieu, ao, quan, "trim", chan="khong")
+    giay = "than_cay" if kieu in ("nam", "ba") else "trim"
+    so_khung = 12  # 12 tư thế đạp, mỗi tư thế lệch 30°; Unity (PedalAnimator) bật lần lượt theo tốc độ xe
+    khung = {f"BanDap_{k:02d}": chan_dap(k / so_khung * math.tau, quan, giay) for k in range(so_khung)}
+    done(name, "Models/XeAI", p, khung=khung)
+
+
+def khop_goi(hong, ban_dap, dui, cang):
+    """Đầu gối của chân hai đoạn (đùi, cẳng) nối hông với bàn đạp, giải IK trong mặt phẳng dọc YZ;
+    gối nhô về phía đầu xe (-Y). Nếu chân không với tới thì duỗi thẳng."""
+    dy, dz = ban_dap[1] - hong[1], ban_dap[2] - hong[2]
+    dai = math.hypot(dy, dz)
+    uy, uz = dy / dai, dz / dai
+    d = min(dai, dui + cang - 1e-4)
+    a = (dui * dui - cang * cang + d * d) / (2 * d)
+    h = math.sqrt(max(0.0, dui * dui - a * a))
+    k1 = (hong[1] + a * uy + h * uz, hong[2] + a * uz - h * uy)
+    k2 = (hong[1] + a * uy - h * uz, hong[2] + a * uz + h * uy)
+    ky, kz = min(k1, k2, key=lambda k: k[0])
+    return (hong[0] + (ban_dap[0] - hong[0]) * a / d, ky, kz)
+
+
+def chan_dap(goc, quan, giay):
+    """Một tư thế đạp ở góc giò đĩa goc (rad, tăng dần = đạp tới): hai đùi đĩa, bàn đạp, hai chân và giày.
+    Hai bàn đạp lệch nhau 180°."""
+    p = []
+    cy, cz, r = 0.02, 0.3, 0.14   # tâm giò đĩa và bán kính đùi đĩa
+    dui, cang = 0.39, 0.37        # chiều dài đùi và cẳng chân
+    for sx in (-1, 1):
+        a = goc + (0.0 if sx > 0 else math.pi)
+        bd = (sx * 0.14, cy + r * math.cos(a), cz + r * math.sin(a))
+        hong = (sx * 0.1, 0.24, 0.9)
+        goi = khop_goi(hong, bd, dui, cang)
+        p += [limb((sx * 0.07, cy, cz), bd, 0.03, "sat", bev=0),
+              box((0.09, 0.05, 0.025), bd, "vien"),
+              limb(hong, goi, 0.15, quan, bev=0.05),
+              limb(goi, (bd[0], bd[1], bd[2] + 0.04), 0.12, quan, bev=0.04),
+              bo_tron(1, (bd[0], bd[1] - 0.03, bd[2] + 0.04), giay, (0.07, 0.13, 0.05))]
+    return p
 
 
 def dich(parts, dx=0.0, dy=0.0, dz=0.0):
@@ -3515,9 +3560,10 @@ if lam("vat_can"):
     preview_vatcan(os.path.join(HERE, "xem_truoc_vatcan.png"))
     preview_o_ga_gan(os.path.join(HERE, "xem_truoc_o_ga_gan.png"))
     preview_shipper(os.path.join(HERE, "xem_truoc_shipper.png"))
-if lam("xe_ai"):
+if lam("xe_ai") or lam("xe_dap"):
     xe_dap("XeDap_1", "nhan_xanh", "ba", "nhan_do", "vien", "rau")
     xe_dap("XeDap_2", "vang", "nam", "trim", "quan", "cap")
+if lam("xe_ai"):
     xe_ba_gac("XeBaGac_1", "la_dam", "nhan_xanh", "trim", "thung")
     xe_ba_gac("XeBaGac_2", "xanh_xe", "vang", "nhan_do", "bao")
     preview_xecham(os.path.join(HERE, "xem_truoc_xecham.png"))

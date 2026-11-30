@@ -2456,7 +2456,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c8f9756f9cd52dc4f8c3993ae3b63e31, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HornButton
-  cooldown: 4
+  cooldown: 3
   face: {fileID: 7167055586320276257}
   icon: {fileID: 1322439214957912711}
   cooldownRing: {fileID: 6217423129103006759}
