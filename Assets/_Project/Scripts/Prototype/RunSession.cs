@@ -1,0 +1,73 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+// Temporary run driver until the Delivery module (M3): starts the order clock, feeds the HUD,
+// cancels the order when the cargo breaks or time runs out, then restarts on a tap or R.
+public class RunSession : MonoBehaviour
+{
+    [SerializeField] Hud hud;
+    [SerializeField] OrderTimer timer;
+    [SerializeField] CargoComponent cargo;
+    [SerializeField] VehicleController vehicle;
+    [SerializeField] string address = "27 Lý Tự Trọng";
+
+    string banner;
+    float endedAt;
+
+    void OnEnable()
+    {
+        EventBus.Subscribe<CargoBroken>(OnCargoBroken);
+        EventBus.Subscribe<OrderTimeUp>(OnTimeUp);
+    }
+
+    void OnDisable()
+    {
+        EventBus.Unsubscribe<CargoBroken>(OnCargoBroken);
+        EventBus.Unsubscribe<OrderTimeUp>(OnTimeUp);
+    }
+
+    void Start()
+    {
+        timer.Begin(cargo.Data != null ? cargo.Data.timeLimit : 220f);
+        if (hud != null)
+            hud.SetAddress(address);
+    }
+
+    void Update()
+    {
+        if (hud != null)
+        {
+            hud.SetTimer(timer.Remaining);
+            hud.SetQ(cargo.Q);
+        }
+        if (banner == null || Time.time - endedAt < 1f)
+            return;
+        bool restart = Keyboard.current?.rKey.wasPressedThisFrame == true || Pointer.current?.press.wasPressedThisFrame == true;
+        if (restart)
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    void OnCargoBroken(CargoBroken e) => End("Hàng hỏng, đơn bị hủy!");
+    void OnTimeUp(OrderTimeUp e) => End("Hết giờ, đơn bị hủy!");
+
+    void End(string message)
+    {
+        if (banner != null)
+            return;
+        banner = message + "\nChạm màn hình hoặc bấm R để chơi lại";
+        endedAt = Time.time;
+        vehicle.enabled = false;
+        timer.Stop();
+        Haptics.Fail();
+    }
+
+    void OnGUI()
+    {
+        if (banner == null)
+            return;
+        var style = new GUIStyle(GUI.skin.box) { fontSize = Mathf.RoundToInt(Screen.height * 0.025f), wordWrap = true };
+        float w = Screen.width * 0.9f;
+        GUI.Box(new Rect((Screen.width - w) / 2f, Screen.height * 0.42f, w, Screen.height * 0.12f), banner, style);
+    }
+}

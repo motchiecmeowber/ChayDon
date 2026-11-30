@@ -1,0 +1,26 @@
+using UnityEngine;
+
+// One cargo type (GDD 3.2): how it breaks, its order time and pay, and its models on the scooter.
+[CreateAssetMenu(menuName = "Chạy Đơn/Cargo")]
+public class CargoData : ScriptableObject
+{
+    public string displayName;
+    [Tooltip("Seconds until it spoils from time alone; 0 = never (GDD τ_decay).")]
+    public float decayTime;
+    [Tooltip("Q% lost per second per m/s² of road shake above 2 m/s² (GDD β_jolt).")]
+    public float joltSensitivity;
+    [Tooltip("Q% lost per hit (GDD D_hit).")]
+    public float hitDamage;
+    [Tooltip("Q% lost per pothole or puddle (GDD D_pot).")]
+    public float potholeDamage;
+    [Tooltip("Order time limit in seconds (GDD T_limit).")]
+    public float timeLimit;
+    public int basePay;
+    public int baseExp;
+    [Tooltip("Carrier fitted behind the seat: box, basket or tray.")]
+    public GameObject carrier;
+    [Tooltip("Item models for Q ≥ 60%, Q ≥ 30% and below 30%.")]
+    public GameObject[] stages = new GameObject[3];
+    [Tooltip("Items on the carrier, e.g. two cups on the tray.")]
+    public int count = 1;
+}

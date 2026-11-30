@@ -9,6 +9,8 @@ public class SegmentSpawner : MonoBehaviour
     [SerializeField] GameObject[] houses;
     [SerializeField] GameObject[] tallProps;
     [SerializeField] GameObject[] shortProps;
+    [Tooltip("Optional: refills each segment's obstacles when it is placed.")]
+    [SerializeField] ObstacleSpawner obstacles;
     [SerializeField] float segmentLength = 100f;
     [Tooltip("Segments kept in front of the player.")]
     [SerializeField] int ahead = 3;
@@ -41,6 +43,7 @@ public class SegmentSpawner : MonoBehaviour
             return;
         segments.Dequeue();
         first.position = new Vector3(0f, 0f, nextZ);
+        Refill(first);
         nextZ += segmentLength;
         segments.Enqueue(first);
     }
@@ -53,7 +56,15 @@ public class SegmentSpawner : MonoBehaviour
         Instantiate(road, root);
         PlaceRow(root, 1f);
         PlaceRow(root, -1f);
+        new GameObject("Obstacles").transform.SetParent(root, false);
+        Refill(root);
         return root;
+    }
+
+    void Refill(Transform segment)
+    {
+        if (obstacles != null)
+            obstacles.Populate(segment.Find("Obstacles"), segment.position.z, segmentLength);
     }
 
     // One row of houses along a side (1 right, -1 left); tall props only where nothing overhangs the sidewalk.

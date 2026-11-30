@@ -13,6 +13,8 @@ public class VehicleAnimator : MonoBehaviour
     [Tooltip("Share of the physical curve lean atan(v²/gR) that is shown.")]
     [SerializeField] float curveLeanScale = 0.6f;
     [SerializeField] float maxCurveLean = 25f;
+    [Tooltip("Side-to-side wobble in degrees at the start of a stagger.")]
+    [SerializeField] float staggerWobble = 14f;
     [Tooltip("Bob height in metres and bobs per second.")]
     [SerializeField] float bobHeight = 0.025f;
     [SerializeField] float bobRate = 1.6f;
@@ -51,7 +53,8 @@ public class VehicleAnimator : MonoBehaviour
         float laneLean = Mathf.Clamp(-lanes.LateralSpeed * laneLeanPerSpeed, -maxLaneLean, maxLaneLean);
         float target = Mathf.Clamp(curveLean + laneLean, -maxCurveLean, maxCurveLean);
         lean = Mathf.Lerp(lean, target, 1f - Mathf.Exp(-12f * Time.deltaTime));
-        model.localRotation = Quaternion.Euler(0f, 0f, lean);
+        float wobble = Mathf.Sin(Time.time * 28f) * staggerWobble * vehicle.StaggerProgress;  // fades out with the stagger
+        model.localRotation = Quaternion.Euler(0f, 0f, lean + wobble);
         float bob = Mathf.Sin(Time.time * bobRate * 2f * Mathf.PI) * bobHeight;
         model.localPosition = basePosition + new Vector3(0f, bob, 0f);
     }

@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5cdba1b18071c446b8f5d9fc55aae23, type: 3}
+  m_Name: BoHoa
+  m_EditorClassIdentifier: Assembly-CSharp::CargoData
+  displayName: "B\xF3 hoa"
+  decayTime: 0
+  joltSensitivity: 0.2
+  hitDamage: 15
+  potholeDamage: 5
+  timeLimit: 325
+  basePay: 40
+  baseExp: 16
+  carrier: {fileID: 119223645916046944, guid: a5b65114da7288a459a5fe9b036b0da5, type: 3}
+  stages:
+  - {fileID: 2590265112773857445, guid: b00e2204060105643839f004b40bde03, type: 3}
+  - {fileID: 8441009741343835455, guid: f62f81955eacd85419e03636ace350f5, type: 3}
+  - {fileID: 861463804182866775, guid: b82ab280b8b598c4caedb1030e1416bb, type: 3}
+  count: 1

@@ -24,7 +24,7 @@ public class Hud : MonoBehaviour
     static readonly Color Fair = new Color32(0xFF, 0xD5, 0x4F, 0xFF);
     static readonly Color Bad = new Color32(0xE7, 0x6F, 0x51, 0xFF);
     static readonly Color TimeLow = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
-    const float LowTime = 15f;
+    const float LowTime = 20f;  // GDD 4.2.1: last 20 s
 
     void Awake()
     {

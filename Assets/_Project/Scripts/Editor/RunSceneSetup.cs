@@ -4,11 +4,18 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 
-// Rebuilds the Run scene: player scooter with swipe lanes, chase camera, morning light and an endless street.
+// Rebuilds the Run scene: scooter with swipe lanes, cargo and hits, chase camera, morning light, endless street
+// with obstacles, HUD and a temporary run driver. Also creates the three MVP cargo assets if missing.
 public static class RunSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Run.unity";
     const string Prefabs = "Assets/_Project/Prefabs";
+    const string CargoFolder = "Assets/_Project/Data/Cargo";
+
+    static readonly string[] Potholes = { "VatCan/OGa_1", "VatCan/OGa_2", "VatCan/OGa_Cum" };
+    static readonly string[] LightBarriers = { "VatCan/RaoChan_SocDo", "VatCan/NonGiaoThong" };
+    static readonly string[] HeavyBarriers = { "VatCan/LoCot_1Lan" };
+    static readonly string[] WideBarriers = { "VatCan/LoCot_2Lan" };
 
     static readonly string[] Houses = { "Pho/NhaOng_1", "Pho/NhaOng_2", "Pho/NhaOng_3", "Pho/NhaOng_4", "Pho/NhaOng_5",
                                         "Pho/NhaOng_6", "Pho/NhaOng_7", "Pho/NhaOng_8", "Pho/NhaTret_1", "Pho/NhaTret_2",
@@ -32,10 +39,12 @@ public static class RunSceneSetup
             return;
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
+        CreateCargo();
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         // Load after NewScene: opening a scene unloads assets loaded before it.
         var morning = AssetDatabase.LoadAssetAtPath<LightingPreset>("Assets/_Project/Data/Lighting/Lighting_QuietMorning.asset");
+        var coffee = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/CaPheSuaDa.asset");
 
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -60,18 +69,77 @@ public static class RunSceneSetup
         Set(player, "cameraAnchor", anchor);
         chase.target = anchor;
 
+        // Hits: the model owns the trigger and kinematic Rigidbody, so the sensor sits on it.
+        var cargo = player.gameObject.AddComponent<CargoComponent>();
+        Set(cargo, "cargo", coffee);
+        var mount = model != null ? model.GetComponent<AttachPoints>()?.Get("DiemGanThung") : null;
+        Set(cargo, "mount", mount);
+        var collisions = player.gameObject.AddComponent<CollisionHandler>();
+        Set(collisions, "cargo", cargo);
+        if (model != null)
+            model.AddComponent<HitSensor>();
+        var feedback = player.gameObject.AddComponent<HitFeedback>();
+        Set(feedback, "chase", chase);
+
+        var obstacles = new GameObject("Obstacles").AddComponent<ObstacleSpawner>();
+        SetArray(obstacles, "potholes", Potholes);
+        SetArray(obstacles, "lightBarriers", LightBarriers);
+        SetArray(obstacles, "heavyBarriers", HeavyBarriers);
+        SetArray(obstacles, "wideBarriers", WideBarriers);
+
         var track = new GameObject("Track").AddComponent<SegmentSpawner>();
         Set(track, "player", player.transform);
         Set(track, "road", Load("Duong/DuongLon_100m"));
         SetArray(track, "houses", Houses);
         SetArray(track, "tallProps", TallProps);
         SetArray(track, "shortProps", ShortProps);
+        Set(track, "obstacles", obstacles);
 
+        // HUD and a temporary run driver (order clock, Q%, cancel and restart) until the Delivery module.
+        var hudAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/UI/Hud.prefab");
+        var hud = hudAsset != null ? ((GameObject)PrefabUtility.InstantiatePrefab(hudAsset)).GetComponent<Hud>() : null;
         new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+        var timer = new GameObject("OrderTimer").AddComponent<OrderTimer>();
+        var session = timer.gameObject.AddComponent<RunSession>();
+        Set(session, "hud", hud);
+        Set(session, "timer", timer);
+        Set(session, "cargo", cargo);
+        Set(session, "vehicle", player);
 
         lighting.Apply();
         EditorSceneManager.SaveScene(scene, ScenePath);
         Debug.Log("[RunSceneSetup] Built Run.unity. Press Play here; swipe or press A/D to change lanes.");
+    }
+
+    // Cargo data from GDD tables 3.2 and 3.3; never overwrites an existing asset.
+    static void CreateCargo()
+    {
+        System.IO.Directory.CreateDirectory(CargoFolder);
+        CreateCargo("CaPheSuaDa", "Cà phê sữa đá", 720f, 0.10f, 8f, 3f, 220f, 25, 10, "KhayLy", "CaPhe", "Nguyen", "HuMotPhan", "SapHong", 2);
+        CreateCargo("BoHoa", "Bó hoa", 0f, 0.20f, 15f, 5f, 325f, 40, 16, "GioSau", "BoHoa", "Nguyen", "HuMotPhan", "SapHong", 1);
+        CreateCargo("DoGom", "Đồ gốm", 0f, 0.25f, 20f, 6f, 435f, 60, 24, "ThungHang", "BinhGom", "Nguyen", "Nut", "Vo", 1);
+        AssetDatabase.SaveAssets();
+    }
+
+    static void CreateCargo(string file, string name, float decay, float jolt, float hit, float pothole, float time,
+                            int pay, int exp, string carrier, string item, string good, string worn, string bad, int count)
+    {
+        string path = $"{CargoFolder}/{file}.asset";
+        if (AssetDatabase.LoadAssetAtPath<CargoData>(path) != null)
+            return;
+        var c = ScriptableObject.CreateInstance<CargoData>();
+        c.displayName = name;
+        c.decayTime = decay;
+        c.joltSensitivity = jolt;
+        c.hitDamage = hit;
+        c.potholeDamage = pothole;
+        c.timeLimit = time;
+        c.basePay = pay;
+        c.baseExp = exp;
+        c.carrier = Load($"XeShipper/{carrier}");
+        c.stages = new[] { Load($"HangHoa/{item}_{good}"), Load($"HangHoa/{item}_{worn}"), Load($"HangHoa/{item}_{bad}") };
+        c.count = count;
+        AssetDatabase.CreateAsset(c, path);
     }
 
     static GameObject Load(string prefab)
