@@ -29,7 +29,8 @@ public class Obstacle : MonoBehaviour
     {
         foreach (Collider c in GetComponentsInChildren<Collider>())
             c.enabled = false;
-        float side = transform.position.x >= from.x ? 1f : -1f;
-        gameObject.AddComponent<Knockback>().Launch(new Vector3(side * 3f, 5f, speed * 0.9f));
+        Vector3 right = transform.right, forward = transform.forward;  // obstacles face along the road
+        float side = Vector3.Dot(transform.position - from, right) >= 0f ? 1f : -1f;
+        gameObject.AddComponent<Knockback>().Launch(right * (side * 3f) + Vector3.up * 5f + forward * (speed * 0.9f));
     }
 }

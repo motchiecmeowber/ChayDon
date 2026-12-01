@@ -4,8 +4,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 
-// Rebuilds the Run scene: scooter with swipe lanes, cargo, hits and horn, chase camera, morning light, endless street
-// with obstacles and AI traffic, HUD and a temporary run driver. Also creates the three MVP cargo assets if missing.
+// Rebuilds the Run scene: scooter with swipe lanes, cargo, hits and horn, chase camera, morning light, a route with bends,
+// obstacles, AI traffic and the customer's stop, HUD and a temporary run driver. Also creates the three MVP cargo assets if missing.
 public static class RunSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Run.unity";
@@ -16,6 +16,8 @@ public static class RunSceneSetup
     static readonly string[] LightBarriers = { "VatCan/RaoChan_SocDo", "VatCan/NonGiaoThong" };
     static readonly string[] HeavyBarriers = { "VatCan/LoCot_1Lan" };
     static readonly string[] WideBarriers = { "VatCan/LoCot_2Lan" };
+    static readonly string[] GentleBends = { "Duong/DuongLon_CongTrai_30", "Duong/DuongLon_CongPhai_30" };
+    static readonly string[] SharpBends = { "Duong/DuongLon_CongTrai_90", "Duong/DuongLon_CongPhai_90" };
     // AI vehicle types and cruise speeds in m/s (all below the player's 11.11).
     static readonly (string prefab, float speed)[] Traffic =
     {
@@ -101,13 +103,25 @@ public static class RunSceneSetup
         SetArray(obstacles, "heavyBarriers", HeavyBarriers);
         SetArray(obstacles, "wideBarriers", WideBarriers);
 
-        var track = new GameObject("Track").AddComponent<SegmentSpawner>();
+        // Route: straights and bends ending at the customer's branch; the scooter and traffic follow its centre line.
+        var track = new GameObject("Track").AddComponent<RouteBuilder>();
         Set(track, "player", player.transform);
-        Set(track, "road", Load("Duong/DuongLon_100m"));
+        Set(track, "straight", Load("Duong/DuongLon_100m"));
+        SetArray(track, "gentleBends", GentleBends);
+        SetArray(track, "sharpBends", SharpBends);
+        Set(track, "branchEnd", Load("Duong/DuongLon_CuoiNhanh_30m"));
         SetArray(track, "houses", Houses);
         SetArray(track, "tallProps", TallProps);
         SetArray(track, "shortProps", ShortProps);
+        SetFolder(track, "cornerHouses", "PhoGoc");
+        Set(track, "customerHouse", Load("Pho/NhaOng_4"));
+        Set(track, "flag", Load("DiaDiem/CoDich"));
         Set(track, "obstacles", obstacles);
+        Set(player, "route", track);
+        Set(traffic, "route", track);
+        var stop = player.gameObject.AddComponent<DeliveryStop>();
+        Set(stop, "route", track);
+        Set(stop, "vehicle", player);
 
         // HUD and a temporary run driver (order clock, Q%, cancel and restart) until the Delivery module.
         var hudAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/UI/Hud.prefab");
@@ -184,6 +198,21 @@ public static class RunSceneSetup
             item.FindPropertyRelative("prefab").objectReferenceValue = Load(Traffic[i].prefab);
             item.FindPropertyRelative("speed").floatValue = Traffic[i].speed;
         }
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Fills an array with every prefab in a Prefabs subfolder.
+    static void SetFolder(Object target, string field, string folder)
+    {
+        string[] guids = AssetDatabase.FindAssets("t:Prefab", new[] { $"{Prefabs}/{folder}" });
+        if (guids.Length == 0)
+            Debug.LogWarning($"[RunSceneSetup] No prefabs in {Prefabs}/{folder}; run Chạy Đơn/Build Prefabs From Models first.");
+        var so = new SerializedObject(target);
+        SerializedProperty list = so.FindProperty(field);
+        list.arraySize = guids.Length;
+        for (int i = 0; i < guids.Length; i++)
+            list.GetArrayElementAtIndex(i).objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guids[i]));
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

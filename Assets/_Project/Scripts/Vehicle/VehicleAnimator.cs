@@ -23,7 +23,6 @@ public class VehicleAnimator : MonoBehaviour
     VehicleController vehicle;
     Vector3 basePosition;
     float lean;
-    float curveLean;
 
     void Awake()
     {
@@ -33,23 +32,23 @@ public class VehicleAnimator : MonoBehaviour
             basePosition = model.localPosition;
     }
 
-    // Current curve: direction -1 left, 1 right, 0 straight; radius in metres. Set by the road-following code (M2).
-    public void SetCurve(int direction, float radius)
+    // Lean into the road's curve: atan(v²/gR) scaled down, R measured at the scooter's lane.
+    float CurveLean()
     {
-        if (direction == 0 || radius <= 0f)
-        {
-            curveLean = 0f;
-            return;
-        }
-        float v = vehicle.Speed;
+        float k = vehicle.Curvature;
+        if (Mathf.Abs(k) < 1e-4f)
+            return 0f;
+        float radius = Mathf.Max(1f, 1f / Mathf.Abs(k) - Mathf.Sign(k) * lanes.Offset);
+        float v = vehicle.Speed * vehicle.SpeedFactor;
         float physical = Mathf.Atan(v * v / (Gravity * radius)) * Mathf.Rad2Deg;
-        curveLean = -direction * Mathf.Min(physical * curveLeanScale, maxCurveLean);
+        return -Mathf.Sign(k) * Mathf.Min(physical * curveLeanScale, maxCurveLean);
     }
 
     void LateUpdate()
     {
         if (model == null)
             return;
+        float curveLean = CurveLean();
         float laneLean = Mathf.Clamp(-lanes.LateralSpeed * laneLeanPerSpeed, -maxLaneLean, maxLaneLean);
         float target = Mathf.Clamp(curveLean + laneLean, -maxCurveLean, maxCurveLean);
         lean = Mathf.Lerp(lean, target, 1f - Mathf.Exp(-12f * Time.deltaTime));

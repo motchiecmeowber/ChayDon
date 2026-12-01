@@ -4,6 +4,7 @@ using UnityEngine;
 
 // AI scooters around the player from the very start: a fixed pool, recycled from behind the player to ahead.
 // Each vehicle type has its own cruise speed (all below the player's 11.11 m/s), varied ±10% per vehicle.
+// No traffic near the customer's stop: scooters past that point are parked out of sight.
 public class TrafficSpawner : MonoBehaviour
 {
     [Serializable]
@@ -15,6 +16,7 @@ public class TrafficSpawner : MonoBehaviour
     }
 
     [SerializeField] Transform player;
+    [SerializeField] RouteBuilder route;
     [SerializeField] VehicleType[] types;
     [Tooltip("Vehicles per 100 m (GDD 3.4: 3 quiet morning, 4 rush hour).")]
     [SerializeField] float density = 3f;
@@ -24,41 +26,62 @@ public class TrafficSpawner : MonoBehaviour
     [SerializeField] float despawnBehind = 25f;
     [Tooltip("No AI right in front of the player at the start.")]
     [SerializeField] float startClear = 25f;
+    [Tooltip("Traffic ends this far before the customer's stop.")]
+    [SerializeField] float endClear = 80f;
     [SerializeField] int seed = 5;
 
     readonly List<CarFollower> cars = new List<CarFollower>();
     readonly List<float> baseSpeeds = new List<float>();
     System.Random random;
-    float frontZ;
+    IRouteFollower follower;
+    float front;
+    float end = float.MaxValue;
 
     void Start()
     {
         random = new System.Random(seed);
-        CarFollower.Player = player;
-        float z = player.position.z + startClear;
-        while (z < player.position.z + spawnAhead)
+        follower = player.GetComponent<IRouteFollower>();
+        CarFollower.Player = follower;
+        if (route != null)
         {
-            Spawn(z);
-            z += Gap();
+            CarFollower.Route = route.Path;
+            end = route.DeliveryDistance - endClear;
         }
-        frontZ = z;
+        float s = follower.RouteDistance + startClear;
+        while (s < follower.RouteDistance + spawnAhead && s < end)
+        {
+            Spawn(s);
+            s += Gap();
+        }
+        front = s;
     }
 
-    // Moves scooters that fell behind the player to the front of the traffic.
+    // Moves scooters that fell behind the player to the front of the traffic; parks those past the end.
     void Update()
     {
-        float limit = player.position.z - despawnBehind;
-        frontZ = Mathf.Max(frontZ, player.position.z + spawnAhead * 0.6f);
+        float s = follower.RouteDistance;
+        front = Mathf.Max(front, s + spawnAhead * 0.6f);
         for (int i = 0; i < cars.Count; i++)
         {
-            if (cars[i].transform.position.z > limit)
+            CarFollower car = cars[i];
+            if (!car.gameObject.activeSelf)
                 continue;
-            cars[i].Place(random.Next(-1, 2), frontZ, Vary(baseSpeeds[i]));
-            frontZ += Gap();
+            bool behind = car.RouteDistance < s - despawnBehind;
+            if (!behind && car.RouteDistance < end)
+                continue;
+            if (front < end)
+            {
+                car.Place(random.Next(-1, 2), front, Vary(baseSpeeds[i]));
+                front += Gap();
+            }
+            else
+            {
+                car.gameObject.SetActive(false);
+            }
         }
     }
 
-    void Spawn(float z)
+    void Spawn(float routeDistance)
     {
         VehicleType type = types[random.Next(types.Length)];
         GameObject go = Instantiate(type.prefab, transform);
@@ -67,7 +90,7 @@ public class TrafficSpawner : MonoBehaviour
         var car = go.AddComponent<CarFollower>();
         if (PedalAnimator.HasFrames(go))
             go.AddComponent<PedalAnimator>();
-        car.Place(random.Next(-1, 2), z, Vary(type.speed));
+        car.Place(random.Next(-1, 2), routeDistance, Vary(type.speed));
         cars.Add(car);
         baseSpeeds.Add(type.speed);
     }

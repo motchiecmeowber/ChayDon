@@ -51,6 +51,16 @@ public struct HornUsed
     public int Moved;
 }
 
+// Raised when the scooter nears the customer's stop and starts pulling over by itself.
+public struct CustomerApproaching
+{
+}
+
+// Raised once when the scooter has stopped at the customer's door.
+public struct ArrivedAtCustomer
+{
+}
+
 // Raised after SceneLoader finishes loading a scene.
 public struct SceneLoaded
 {

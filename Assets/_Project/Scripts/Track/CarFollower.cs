@@ -2,21 +2,28 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // AI scooter on the main road (GDD 3.1.5, 4.3): keeps its lane below the player's speed, slows behind traffic
-// (target speed (d - d0) / τ from a forward ray), swerves to a free lane around barriers, on the horn or when hit.
+// (target speed (d - d0) / τ), swerves to a free lane around barriers, on the horn or when hit.
 // It never cuts in just ahead of the player; with nowhere to swerve it hurries ahead instead, so the player always has a way out.
+// Positions are route distance and lane offset; gaps to other vehicles are measured along the route, so bends work.
 [RequireComponent(typeof(Obstacle))]
-public class CarFollower : MonoBehaviour
+public class CarFollower : MonoBehaviour, IRouteFollower
 {
-    const float LaneWidth = 3f, RayRange = 25f, MinGap = 6f, Reaction = 1.2f;
+    const float LaneWidth = 3f, RayRange = 25f, MinGap = 6f, Reaction = 1.2f, BodyLength = 2f;
     const float Brake = 4f, Accel = 2f, SwerveTime = 0.5f, BarrierLookAhead = 14f, LaneClearance = 7f;
     const float SwerveRest = 1f;  // seconds after a swerve before another barrier swerve
     const float HurrySpeed = 13f, HurryTime = 2.5f, HurryAccel = 9f;  // pulls away from the player within about 1 s
+    const float HurryKick = 9f;                     // speed reached at once when told to hurry
+    const float HurryGap = 2.5f, HurryReaction = 0.5f;  // tailgates while hurrying, so a slow car ahead does not hold it back
     const float YieldBehind = 20f, YieldAhead = 5f;    // never cut into the player's lane this close
+    const float Gravity = 9.81f, CurveLeanScale = 0.6f, MaxCurveLean = 25f;  // same curve lean as the player
 
     public static readonly List<CarFollower> All = new List<CarFollower>();
 
     // The player's scooter, so AI never cuts in right in front of it; set by TrafficSpawner.
-    public static Transform Player;
+    public static IRouteFollower Player;
+
+    // The road everyone drives on; set by TrafficSpawner.
+    public static RoutePath Route;
 
     [SerializeField] float laneSpeed = 6f;
 
@@ -24,15 +31,20 @@ public class CarFollower : MonoBehaviour
     readonly Collider[] overlaps = new Collider[16];
     Obstacle obstacle;
     float speed;
-    float fromX, toX, swerve = 1f;
+    float distance;
+    float fromX, toX, offset, swerve = 1f;
     float restLeft;
     float hurryLeft;
     float wobbleLeft;
+    float lean;
 
     public int Lane { get; private set; }
 
     // Current forward speed in m/s.
     public float Speed => speed;
+
+    public float RouteDistance => distance;
+    public float LateralOffset => offset;
 
     void Awake() => obstacle = GetComponent<Obstacle>();
 
@@ -48,15 +60,16 @@ public class CarFollower : MonoBehaviour
         obstacle.Struck -= OnStruck;
     }
 
-    // Places the scooter in a lane at a z position with its own cruise speed.
-    public void Place(int lane, float z, float cruiseSpeed)
+    // Places the scooter in a lane at a route distance with its own cruise speed.
+    public void Place(int lane, float routeDistance, float cruiseSpeed)
     {
         Lane = lane;
         laneSpeed = speed = cruiseSpeed;
-        fromX = toX = lane * LaneWidth;
+        distance = routeDistance;
+        offset = fromX = toX = lane * LaneWidth;
         swerve = 1f;
-        wobbleLeft = hurryLeft = restLeft = 0f;
-        transform.SetPositionAndRotation(new Vector3(toX, 0f, z), Quaternion.identity);
+        wobbleLeft = hurryLeft = restLeft = lean = 0f;
+        Pose(0f, 1f);
         SyncObstacle();
     }
 
@@ -71,7 +84,7 @@ public class CarFollower : MonoBehaviour
             if (target < -1 || target > 1 || !LaneClear(target))
                 continue;
             Lane = target;
-            fromX = transform.position.x;
+            fromX = offset;
             toX = target * LaneWidth;
             swerve = 0f;
             restLeft = SwerveTime + SwerveRest;
@@ -82,50 +95,106 @@ public class CarFollower : MonoBehaviour
     }
 
     // Speeds up past the player's speed for a moment to clear a choke (horn or hit with no lane to swerve into).
-    public void Hurry() => hurryLeft = HurryTime;
+    // The slow scooter just ahead in the same lane hurries too, so the whole queue clears.
+    public void Hurry()
+    {
+        if (hurryLeft > HurryTime * 0.5f)
+            return;
+        hurryLeft = HurryTime;
+        speed = Mathf.Max(speed, HurryKick);
+        CarFollower ahead = null;
+        foreach (CarFollower car in All)
+        {
+            float d = car.distance - distance;
+            if (car != this && car.Lane == Lane && d > 0f && d < RayRange && (ahead == null || d < ahead.distance - distance))
+                ahead = car;
+        }
+        if (ahead != null)
+            ahead.Hurry();
+    }
 
     void Update()
     {
         float dt = Time.deltaTime;
         restLeft = Mathf.Max(0f, restLeft - dt);
         hurryLeft = Mathf.Max(0f, hurryLeft - dt);
-        float gap = GapAhead(out bool barrier);
-        if (barrier && gap < BarrierLookAhead && restLeft <= 0f)
+        float barrierGap = BarrierAhead();
+        if (barrierGap < BarrierLookAhead && restLeft <= 0f)
             Swerve();
         bool hurrying = hurryLeft > 0f;
-        float target = Mathf.Clamp((gap - MinGap) / Reaction, 0f, hurrying ? HurrySpeed : laneSpeed);
+        float gap = Mathf.Min(barrierGap, VehicleAhead());
+        float target = hurrying
+            ? Mathf.Clamp((gap - HurryGap) / HurryReaction, 0f, HurrySpeed)
+            : Mathf.Clamp((gap - MinGap) / Reaction, 0f, laneSpeed);
         speed += Mathf.Clamp(target - speed, -Brake * dt, (hurrying ? HurryAccel : Accel) * dt);
+        distance += speed * dt;
 
         swerve = Mathf.Min(1f, swerve + dt / SwerveTime);
         float s = swerve * swerve * (3f - 2f * swerve);
-        Vector3 p = transform.position;
-        p.x = Mathf.Lerp(fromX, toX, s);
-        p.z += speed * dt;
-        transform.position = p;
-
+        offset = Mathf.Lerp(fromX, toX, s);
         wobbleLeft = Mathf.Max(0f, wobbleLeft - dt);
-        float lean = (toX - fromX) * (1f - swerve) * -4f + Mathf.Sin(Time.time * 26f) * 16f * wobbleLeft;
-        transform.rotation = Quaternion.Euler(0f, 0f, lean);
+        Pose((toX - fromX) * (1f - swerve) * -4f, 1f - Mathf.Exp(-12f * dt));
     }
 
-    // Distance to the nearest vehicle, player or barrier ahead in this lane (potholes ignored).
-    float GapAhead(out bool barrier)
+    // Puts the scooter on the road at its distance and offset; leans for swerves and curves, eased by 'blend' (0..1).
+    void Pose(float swerveLean, float blend)
     {
-        barrier = false;
-        Vector3 origin = transform.position + new Vector3(0f, 0.8f, 1.2f);
-        int count = Physics.SphereCastNonAlloc(origin, 0.4f, Vector3.forward, hits, RayRange, ~0, QueryTriggerInteraction.Collide);
+        Vector3 center;
+        Quaternion heading;
+        float curvature = 0f;
+        if (Route != null)
+        {
+            center = Route.Sample(distance, out heading, out curvature);
+        }
+        else
+        {
+            center = new Vector3(0f, 0f, distance);
+            heading = Quaternion.identity;
+        }
+        lean = Mathf.Lerp(lean, Mathf.Clamp(CurveLean(curvature) + swerveLean, -MaxCurveLean, MaxCurveLean), blend);
+        float wobble = Mathf.Sin(Time.time * 26f) * 16f * wobbleLeft;
+        transform.SetPositionAndRotation(center + heading * Vector3.right * offset, heading * Quaternion.Euler(0f, 0f, lean + wobble));
+    }
+
+    // Lean into the road's curve: atan(v²/gR) scaled down, R measured at this lane (as VehicleAnimator does for the player).
+    float CurveLean(float curvature)
+    {
+        if (Mathf.Abs(curvature) < 1e-4f)
+            return 0f;
+        float radius = Mathf.Max(1f, 1f / Mathf.Abs(curvature) - Mathf.Sign(curvature) * offset);
+        float physical = Mathf.Atan(speed * speed / (Gravity * radius)) * Mathf.Rad2Deg;
+        return -Mathf.Sign(curvature) * Mathf.Min(physical * CurveLeanScale, MaxCurveLean);
+    }
+
+    // Route gap to the nearest scooter or the player ahead in this lane.
+    float VehicleAhead()
+    {
+        float nearest = RayRange;
+        foreach (CarFollower car in All)
+            if (car != this && Mathf.Abs(car.offset - offset) < LaneWidth * 0.5f)
+                nearest = Gap(car.distance, nearest);
+        if (Player != null && Mathf.Abs(Player.LateralOffset - offset) < LaneWidth * 0.5f)
+            nearest = Gap(Player.RouteDistance, nearest);
+        return nearest;
+    }
+
+    float Gap(float otherDistance, float nearest)
+    {
+        float d = otherDistance - distance;
+        return d > 0f ? Mathf.Min(nearest, Mathf.Max(0f, d - BodyLength)) : nearest;
+    }
+
+    // Distance to the nearest barrier ahead in this lane (potholes and vehicles ignored); barriers sit on straights only.
+    float BarrierAhead()
+    {
+        Vector3 origin = transform.position + Vector3.up * 0.8f + Heading * Vector3.forward * 1.2f;
+        int count = Physics.SphereCastNonAlloc(origin, 0.4f, Heading * Vector3.forward, hits, RayRange, ~0, QueryTriggerInteraction.Collide);
         float nearest = RayRange;
         for (int i = 0; i < count; i++)
         {
             var other = hits[i].collider.GetComponentInParent<Obstacle>();
-            bool player = other == null && hits[i].rigidbody != null;  // the player's scooter: a Rigidbody, no Obstacle
-            if (other == obstacle || (other == null && !player) || (other != null && other.kind == ObstacleKind.Pothole))
-                continue;
-            if (hits[i].distance < nearest)
-            {
-                nearest = hits[i].distance;
-                barrier = other != null && other.kind != ObstacleKind.Vehicle;
-            }
+            if (other != null && other.kind != ObstacleKind.Pothole && other.kind != ObstacleKind.Vehicle)
+                nearest = Mathf.Min(nearest, hits[i].distance);
         }
         return nearest;
     }
@@ -133,21 +202,21 @@ public class CarFollower : MonoBehaviour
     // True if no scooter is within ±7 m, no barrier lies in the next ~18 m and the player is not just behind in that lane.
     bool LaneClear(int lane)
     {
-        float z = transform.position.z;
-        if (Player != null && Mathf.Abs(Player.position.x - lane * LaneWidth) < LaneWidth * 0.5f)
+        if (Player != null && Mathf.Abs(Player.LateralOffset - lane * LaneWidth) < LaneWidth * 0.5f)
         {
-            float behind = z - Player.position.z;
+            float behind = distance - Player.RouteDistance;
             if (behind > -YieldAhead && behind < YieldBehind)
                 return false;
         }
         foreach (CarFollower car in All)
-            if (car != this && car.Lane == lane && Mathf.Abs(car.transform.position.z - z) < LaneClearance)
+            if (car != this && car.Lane == lane && Mathf.Abs(car.distance - distance) < LaneClearance)
                 return false;
 
-        float zMin = z - 2f, zMax = z + BarrierLookAhead + 4f;
-        var center = new Vector3(lane * LaneWidth, 1f, (zMin + zMax) * 0.5f);
-        var half = new Vector3(1.2f, 1f, (zMax - zMin) * 0.5f);
-        int count = Physics.OverlapBoxNonAlloc(center, half, overlaps, Quaternion.identity, ~0, QueryTriggerInteraction.Collide);
+        float near = -2f, far = BarrierLookAhead + 4f;
+        Quaternion heading = Heading;
+        Vector3 center = transform.position + heading * new Vector3(lane * LaneWidth - offset, 1f - transform.position.y, (near + far) * 0.5f);
+        var half = new Vector3(1.2f, 1f, (far - near) * 0.5f);
+        int count = Physics.OverlapBoxNonAlloc(center, half, overlaps, heading, ~0, QueryTriggerInteraction.Collide);
         for (int i = 0; i < count; i++)
         {
             var other = overlaps[i].GetComponentInParent<Obstacle>();
@@ -157,12 +226,16 @@ public class CarFollower : MonoBehaviour
         return true;
     }
 
+    // Road direction without the lean.
+    Quaternion Heading => Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+
     // Hit by the player: wobble, lose speed and swerve away from the player's side.
     void OnStruck(Vector3 from)
     {
         wobbleLeft = 1f;
         speed *= 0.5f;
-        if (!Swerve(transform.position.x >= from.x ? 1 : -1))
+        float side = Vector3.Dot(transform.position - from, Heading * Vector3.right);
+        if (!Swerve(side >= 0f ? 1 : -1))
             Hurry();
     }
 

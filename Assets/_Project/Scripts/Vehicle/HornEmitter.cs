@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Horn (GDD formula 4): AI scooters inside a ±30°, 15 m cone ahead swerve to a free lane; 3 s cooldown.
+// Horn (GDD formula 4): AI scooters inside a ±30°, 15 m cone ahead swerve to a free lane and speed off; 3 s cooldown.
 // Triggered by HornRequested (HUD button) or Space on a keyboard.
 public class HornEmitter : MonoBehaviour
 {
@@ -11,11 +11,14 @@ public class HornEmitter : MonoBehaviour
     [SerializeField] float cooldown = 3f;
 
     float readyAt;
+    IRouteFollower self;
 
     public bool Ready => Time.time >= readyAt;
 
     // Reach of the horn in metres; the HUD hint uses the same distance.
     public float Range => range;
+
+    void Awake() => self = GetComponent<IRouteFollower>();
 
     void OnEnable() => EventBus.Subscribe<HornRequested>(OnRequested);
     void OnDisable() => EventBus.Unsubscribe<HornRequested>(OnRequested);
@@ -42,21 +45,23 @@ public class HornEmitter : MonoBehaviour
             float d = v.magnitude;
             if (d <= 0.1f || d > range || Vector3.Dot(transform.forward, v / d) < minDot)
                 continue;
-            if (!car.Swerve())
-                car.Hurry();  // nowhere to swerve: it speeds up out of the way
+            car.Swerve();
+            car.Hurry();  // honked drivers also speed off, so they never linger in the lane the player swerves into
             moved++;
         }
         EventBus.Publish(new HornUsed { Moved = moved });
         return moved;
     }
 
-    // True if a scooter blocks the player's lane within 'distance' metres; lights the horn button hint.
+    // True if a scooter blocks the player's lane within 'distance' metres of road; lights the horn button hint.
     public bool BlockedAhead(float distance)
     {
+        if (self == null)
+            return false;
         foreach (CarFollower car in CarFollower.All)
         {
-            Vector3 v = car.transform.position - transform.position;
-            if (v.z > 0f && v.z < distance && Mathf.Abs(v.x) < 1.2f)
+            float ahead = car.RouteDistance - self.RouteDistance;
+            if (ahead > 0f && ahead < distance && Mathf.Abs(car.LateralOffset - self.LateralOffset) < 1.2f)
                 return true;
         }
         return false;

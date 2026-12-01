@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
 // Temporary run driver until the Delivery module (M3): starts the order clock, feeds the HUD,
-// cancels the order when the cargo breaks or time runs out, then restarts on a tap or R.
+// ends the order on arrival (success) or when the cargo breaks or time runs out, then restarts on a tap or R.
 public class RunSession : MonoBehaviour
 {
     [SerializeField] Hud hud;
@@ -20,6 +20,7 @@ public class RunSession : MonoBehaviour
     {
         EventBus.Subscribe<CargoBroken>(OnCargoBroken);
         EventBus.Subscribe<OrderTimeUp>(OnTimeUp);
+        EventBus.Subscribe<ArrivedAtCustomer>(OnArrived);
         if (hud != null)
             hud.horn.Pressed += RequestHorn;
     }
@@ -28,6 +29,7 @@ public class RunSession : MonoBehaviour
     {
         EventBus.Unsubscribe<CargoBroken>(OnCargoBroken);
         EventBus.Unsubscribe<OrderTimeUp>(OnTimeUp);
+        EventBus.Unsubscribe<ArrivedAtCustomer>(OnArrived);
         if (hud != null)
             hud.horn.Pressed -= RequestHorn;
     }
@@ -60,15 +62,25 @@ public class RunSession : MonoBehaviour
     void OnCargoBroken(CargoBroken e) => End("Hàng hỏng, đơn bị hủy!");
     void OnTimeUp(OrderTimeUp e) => End("Hết giờ, đơn bị hủy!");
 
-    void End(string message)
+    void OnArrived(ArrivedAtCustomer e)
+    {
+        float left = timer.Remaining;
+        End($"Giao hàng thành công! Hàng còn {cargo.Q:0}%, dư {left:0} giây", false);
+    }
+
+    void End(string message, bool failed = true)
     {
         if (banner != null)
             return;
         banner = message + "\nChạm màn hình hoặc bấm R để chơi lại";
         endedAt = Time.time;
         vehicle.enabled = false;
+        cargo.enabled = false;
         timer.Stop();
-        Haptics.Fail();
+        if (failed)
+            Haptics.Fail();
+        else
+            Haptics.ConfirmTick();
     }
 
     void OnGUI()
