@@ -146,6 +146,7 @@ public static class RunSceneSetup
         var player = new GameObject("Player").AddComponent<VehicleController>();
         var animator = player.gameObject.AddComponent<VehicleAnimator>();
         GameObject model = LightingSetup.Place("XeShipper/XeShipper", Vector3.zero, Quaternion.identity, player.transform);
+        VfxBuilder.Build(player.transform);  // dust, crash sparks, horn ring
         Transform anchor = new GameObject("CameraAnchor").transform;
         Set(animator, "model", model != null ? model.transform : null);
         Set(player, "cameraAnchor", anchor);

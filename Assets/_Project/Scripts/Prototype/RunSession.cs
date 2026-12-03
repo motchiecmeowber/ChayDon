@@ -239,6 +239,9 @@ public class RunSession : MonoBehaviour
         PlayerProgress.AddExp(exp);
         earnedCoins = coins;
         earnedExp = exp;
+        if (hud != null && hud.coinFly != null)  // coins fly from the scooter at the door up to the coin pill
+            hud.coinFly.Fly(vehicle.transform.position + Vector3.up * 1.2f, Camera.main, PlayerProgress.Coins - coins,
+                            PlayerProgress.Coins);
         Haptics.ConfirmTick();
         StartCoroutine(Arrival());
     }

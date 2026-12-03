@@ -16,6 +16,8 @@ public class Hud : MonoBehaviour
     public Image cargoRing;
     public Button pauseButton;
     public HornButton horn;
+    [Tooltip("Coins flying to the coin pill on a delivery.")]
+    public CoinFly coinFly;
     public RouteMapView map;
 
     public event Action PausePressed;

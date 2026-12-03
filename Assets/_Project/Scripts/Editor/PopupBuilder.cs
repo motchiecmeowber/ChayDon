@@ -171,6 +171,7 @@ public static class PopupBuilder
         pad.childControlWidth = pad.childControlHeight = true;
         pad.childForceExpandHeight = false;
         Label(banner, "Lên cấp!", 20, Color.white, false).alignment = TextAlignmentOptions.Center;
+        banner.gameObject.AddComponent<UiConfetti>();  // a burst each time the banner shows
         p.levelUp = banner.gameObject;
 
         RectTransform levelRow = HudBuilder.Rect("Level", card);
@@ -196,6 +197,7 @@ public static class PopupBuilder
         RectTransform face = HudBuilder.Rect("Card", cardBox);
         HudBuilder.Fixed(face, 110, 150);
         HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
+        face.gameObject.AddComponent<UiSparkle>().star = VfxBuilder.Sprite("vfx_star");
         RectTransform nameRt = HudBuilder.Rect("Name", face);
         HudBuilder.Place(nameRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(100, 24));
         p.cardName = HudBuilder.Text(nameRt, font, null, 14, Color.white, TextAlignmentOptions.Center, "Lý Tự Trọng");
@@ -273,6 +275,7 @@ public static class PopupBuilder
         RectTransform face = HudBuilder.Rect("Card", faceRow);
         HudBuilder.Fixed(face, 150, 200);
         HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
+        face.gameObject.AddComponent<UiSparkle>().star = VfxBuilder.Sprite("vfx_star");
         RectTransform faceName = HudBuilder.Rect("Name", face);
         HudBuilder.Place(faceName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136, 80));
         p.cardName = HudBuilder.Text(faceName, font, null, 22, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");

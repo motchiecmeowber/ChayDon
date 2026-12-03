@@ -242,6 +242,14 @@ public static class HudBuilder
         ring.fillClockwise = true;
         horn.cooldownRing = ring;
         hud.horn = horn;
+
+        // Delivered: coins fly to the coin pill (over the whole HUD, on top of it)
+        RectTransform fly = Rect("CoinFly", root.transform);
+        Stretch(fly);
+        hud.coinFly = fly.gameObject.AddComponent<CoinFly>();
+        hud.coinFly.coin = S("coin");
+        hud.coinFly.target = coins;
+        hud.coinFly.hud = hud;
     }
 
     static readonly Color Ink = new Color32(0x2B, 0x2A, 0x33, 0xFF);
