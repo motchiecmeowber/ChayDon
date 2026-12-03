@@ -1184,8 +1184,8 @@ def xe_banh_mi():
 # ---------- Đường (thay greybox; mặt đường ở z = 0, đoạn kéo dài về -Y = +Z trong Unity) ----------
 def duong_lon(loi_hem=None):
     """Đường lớn 3 làn x 3 m, dài 100 m, vỉa hè 2 m cao 0,25 m có bó vỉa.
-    loi_hem = "trai" / "phai": ở giữa đoạn (z = 50 trong Unity) vỉa hè phía đó được thay bằng mặt nhựa rộng 4 m
-    nối thẳng vào miệng hẻm, để xe rẽ vào hẻm không phải leo vỉa hè."""
+    loi_hem = "trai" / "phai": ở giữa đoạn (z = 50 trong Unity) vỉa hè phía đó được thay bằng mặt nhựa rộng 6 m
+    nối thẳng vào miệng hẻm, để xe rẽ vào hẻm (đường cua rộng, không giảm tốc) không phải leo vỉa hè."""
     reset()
     L, lane, le = 100.0, 3.0, 2.0
     x_le = 1.5 * lane + le / 2
@@ -1197,8 +1197,8 @@ def duong_lon(loi_hem=None):
         x = s * x_le
         doan = [(0, L)]
         if (loi_hem == "trai" and s > 0) or (loi_hem == "phai" and s < 0):  # +X Blender = bên trái người lái trong Unity
-            doan = [(0, 48), (52, L)]
-            p.append(box((le, 4, 0.2), (x, -50, -0.1), "duong"))  # mặt nhựa nối vào hẻm
+            doan = [(0, 47), (53, L)]
+            p.append(box((le, 6, 0.2), (x, -50, -0.1), "duong"))  # mặt nhựa nối vào hẻm
         for a, b in doan:
             n = b - a
             p.append(box((le - 0.2, n, 0.45), (x + s * 0.1, -(a + n / 2), 0.025), "via_he"))
@@ -2053,6 +2053,7 @@ def mai_bang(L, D, H, wall, rng, bon=2):
 
 def goc_bo_tron(L, wall, awn, ten, seed):
     """Kiểu 1, nhà góc bo tròn: một khối 4 tầng có mặt tiền cong liền, giữa góc là tháp cao hơn một tầng mang biển lớn."""
+    random.seed(seed)  # chậu cây dùng random chung: cố định để mỗi lần xuất ra cùng một model
     rng = random.Random(seed)
     F, n, D, Wt = 3.2, 4, 10.0, 9.0
     H = n * F
@@ -2110,6 +2111,7 @@ def goc_day_pho(L, seed):
 
 def goc_chung_cu(L, wall, awn, seed):
     """Kiểu 3, chung cư cũ góc: khối 6 tầng uốn theo góc, ban công mỗi căn một màu, có đồ phơi, tầng trệt cửa hàng."""
+    random.seed(seed)
     rng = random.Random(seed)
     F, n, D = 3.2, 6, 12.0
     H = n * F
@@ -2145,6 +2147,7 @@ def goc_chung_cu(L, wall, awn, seed):
 def goc_ca_phe(L, wall, awn, ten, seed, tang=2):
     """Kiểu 4, cà phê góc ở phía trong khúc cua gắt: nhà hình quạt nông, tầng trệt kính khung gỗ, bàn ghế thấp
     trên vỉa hè, biển chữ trên lầu."""
+    random.seed(seed)
     rng = random.Random(seed)
     F, D = 3.2, 6.0
     H = tang * F
@@ -2184,6 +2187,7 @@ def goc_ca_phe(L, wall, awn, ten, seed, tang=2):
 def goc_tiem_xanh(L, wall, awn, ten, seed, D=6.0):
     """Kiểu 5, tiệm góc và mảng xanh: tiệm một tầng mái tôn ở một đầu, phần còn lại là sân cỏ có cây, hàng rào thấp,
     ghế đá. Thấp nên không che tầm nhìn vào cua."""
+    random.seed(seed)
     rng = random.Random(seed)
     Wk = min(7.0, L * 0.45)
     xk = (L / 2 - Wk / 2) * rng.choice([-1, 1])
@@ -3646,11 +3650,12 @@ def preview_xe_dong(png):
 def preview_nha_goc(png, gan=None):
     """Bốn khúc cua, mỗi khúc một cặp nhà góc trong và ngoài; gan = (vị trí camera, điểm nhìn) để xem gần."""
     reset()
-    ground((260, 220, 0.1), (-40, 0, -0.3), "co")
-    for (x, y), cong, kieu in (((-80, 40), "CongTrai_90", ("BoTron_1", "CaPhe_1")),
-                               ((0, 40), "CongPhai_90", ("DayPho_2", "TiemXanh_2")),
-                               ((-80, -40), "CongTrai_30", ("ChungCu_1", "TiemXanh_3")),
-                               ((0, -40), "CongPhai_30", ("DayPho_3", "DayPho_1"))):
+    ground((260, 360, 0.1), (-40, 0, -0.3), "co")
+    # hai hàng cách nhau 170 m: đoạn thẳng 100 m dẫn vào hàng dưới không chạm nhà góc của hàng trên
+    for (x, y), cong, kieu in (((-80, 85), "CongTrai_90", ("BoTron_1", "CaPhe_1")),
+                               ((0, 85), "CongPhai_90", ("DayPho_2", "TiemXanh_2")),
+                               ((-80, -85), "CongTrai_30", ("ChungCu_1", "TiemXanh_3")),
+                               ((0, -85), "CongPhai_30", ("DayPho_3", "DayPho_1"))):
         place(f"Models/Duong/DuongLon_{cong}.fbx", (x, y, 0))
         place("Models/Duong/DuongLon_100m.fbx", (x, y + 100, 0))
         for k, phia in zip(kieu, ("Ngoai", "Trong")):
@@ -3658,7 +3663,7 @@ def preview_nha_goc(png, gan=None):
     if gan:
         setup_render(png, (1920, 1080), HEX["bau_troi"], gan[0], gan[1], None)
     else:
-        setup_render(png, (1920, 1400), HEX["bau_troi"], (-40, 150, 170), (-40, -5, 0), 200)
+        setup_render(png, (1920, 1400), HEX["bau_troi"], (-40, 190, 240), (-40, -10, 0), 300)
 
 
 def preview_nha_moi(png):
@@ -3936,8 +3941,8 @@ if lam("hem"):
 if lam("nha_goc"):
     bo_nha_goc()
     preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc.png"))
-    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc_gan.png"), ((-78, 66, 7), (-70, 30, 4)))
-    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc_gan2.png"), ((-2, -10, 7), (-4, -45, 4)))
+    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc_gan.png"), ((-78, 111, 7), (-70, 75, 4)))
+    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc_gan2.png"), ((-2, -55, 7), (-4, -90, 4)))
 if lam("nga_re"):
     nga_re("trai"); nga_re("phai"); nga_re("tu")
     cuoi_nhanh(); cuoi_hem(); tiem_sua_xe_chu_bay()
