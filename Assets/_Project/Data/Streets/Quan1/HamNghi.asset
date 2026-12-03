@@ -15,3 +15,29 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "H\xE0m Nghi"
   houseNumbers: {x: 1, y: 200}
+  questions:
+  - code: 8a
+    prompt: "Sau khi b\u1ECB Ph\xE1p b\u1EAFt, vua H\xE0m Nghi b\u1ECB \u0111\u01B0a
+      \u0111i l\u01B0u \u0111\xE0y \u1EDF \u0111\xE2u?"
+    answers:
+    - Madagascar
+    - Algeria
+    - "\u0110\u1EA3o R\xE9union"
+    correct: 1
+    page: "H\xE0m Nghi sinh n\u0103m 1871, l\xEAn ng\xF4i n\u0103m 1884. N\u0103m
+      1885 tri\u1EC1u \u0111\xECnh r\u1EDDi kinh th\xE0nh Hu\u1EBF v\xE0 kh\xE1ng
+      chi\u1EBFn ch\u1ED1ng Ph\xE1p \u0111\u01B0\u1EE3c ph\xE1t \u0111\u1ED9ng nh\xE2n
+      danh nh\xE0 vua. Sau ba n\u0103m b\u1ECB truy t\xECm, \xF4ng b\u1ECB b\u1EAFt
+      ng\xE0y 29/10/1888 v\xE0 b\u1ECB \u0111\u01B0a sang Algeria, t\u1EDBi Alger
+      ng\xE0y 13/1/1889."
+  - code: 8b
+    prompt: "Trong nh\u1EEFng n\u0103m l\u01B0u \u0111\xE0y, vua H\xE0m Nghi theo
+      \u0111u\u1ED5i ngh\u1EC1 n\xE0o?"
+    answers:
+    - "Th\u1EE3 r\xE8n"
+    - "Nh\u1EA1c c\xF4ng"
+    - "H\u1ECDa s\u0129"
+    correct: 2
+    page: "\u1EDE Algeria \xF4ng h\u1ECDc v\u1EBD, tr\u1EDF th\xE0nh h\u1ECDa s\u0129
+      v\xE0 nh\xE0 \u0111i\xEAu kh\u1EAFc, k\xFD t\xEAn T\u1EED Xu\xE2n, v\xE0 m\u1EA5t
+      n\u0103m 1944."

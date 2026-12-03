@@ -15,3 +15,30 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "\u0110\u1ED3ng Kh\u1EDFi"
   houseNumbers: {x: 1, y: 200}
+  questions:
+  - code: 3a
+    prompt: "Tr\u01B0\u1EDBc khi mang t\xEAn \u0110\u1ED3ng Kh\u1EDFi, ng\u01B0\u1EDDi
+      S\xE0i G\xF2n g\u1ECDi con \u0111\u01B0\u1EDDng n\xE0y l\xE0 \u0111\u01B0\u1EDDng
+      g\xEC?"
+    answers:
+    - "T\u1EF1 Do"
+    - "Th\u1ED1ng Nh\u1EA5t"
+    - "\u0110\u1ED9c L\u1EADp"
+    correct: 0
+    page: "Th\u1EDDi Ph\xE1p \u0111\u01B0\u1EDDng mang t\xEAn Catinat, theo t\xEAn
+      m\u1ED9t t\xE0u chi\u1EBFn Ph\xE1p. Sau \u0111\xF3 ng\u01B0\u1EDDi S\xE0i G\xF2n
+      g\u1ECDi l\xE0 \u0111\u01B0\u1EDDng T\u1EF1 Do, v\xE0 v\u1EC1 sau \u0111\u1ED5i
+      th\xE0nh \u0110\u1ED3ng Kh\u1EDFi."
+  - code: 3b
+    prompt: "T\xEAn \u201C\u0110\u1ED3ng Kh\u1EDFi\u201D nh\u1EAFc t\u1EDBi \u0111i\u1EC1u
+      g\xEC?"
+    answers:
+    - "M\u1ED9t lo\xE0i hoa"
+    - "M\u1ED9t phong tr\xE0o n\u1ED5i d\u1EADy"
+    - "M\u1ED9t v\u1ECB t\u01B0\u1EDBng"
+    correct: 1
+    page: "T\xEAn \u0111\u01B0\u1EDDng nh\u1EAFc t\u1EDBi phong tr\xE0o \u0110\u1ED3ng
+      Kh\u1EDFi. \u0110\u01B0\u1EDDng d\xE0i kho\u1EA3ng 670 m, t\u1EEB ph\xEDa \u0111\u1ED1i
+      di\u1EC7n c\xF4ng tr\u01B0\u1EDDng C\xF4ng x\xE3 Paris t\u1EDBi b\u1EBFn B\u1EA1ch
+      \u0110\u1EB1ng. S\u1ED1 164 \u0110\u1ED3ng Kh\u1EDFi t\u1EEBng l\xE0 b\xF3t
+      Catinat."

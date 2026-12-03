@@ -29,7 +29,7 @@ public class ObstacleSpawner : MonoBehaviour
     [SerializeField] GameObject alleyPole;
     [Tooltip("People walking in an alley sub-lane; hitting one slows the scooter, then they step aside.")]
     [SerializeField] GameObject[] alleyPeople;
-    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.25f;
+    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.6f;
     [Tooltip("Sagging wire bundle; stretched between poles and hung across the alley at each pole.")]
     [SerializeField] GameObject alleyWires;
     [Tooltip("Average obstacle rows per 100 m.")]

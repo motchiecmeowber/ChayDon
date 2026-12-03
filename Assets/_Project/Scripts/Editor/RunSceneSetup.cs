@@ -49,14 +49,16 @@ public static class RunSceneSetup
     static readonly Vector2 OrangeCell = new Vector2(0.8125f, 0.6875f);    // palette cell 22 "cam"
     static readonly Vector2 SidewalkCell = new Vector2(0.0625f, 0.3125f);  // palette cell 40 "via_he"
     static readonly Vector2 YellowCell = new Vector2(0.6875f, 0.6875f);  // centre of palette cell 21 "vang" (8 x 8 grid)
-    // AI vehicle types and cruise speeds in m/s (all below the player's 11.11).
-    static readonly (string prefab, float speed)[] Traffic =
+    // AI two-wheelers and three-wheelers: cruise speed in m/s (all below the player's 11.11) and how common each is
+    // among them (plain scooters most, bicycles and cargo three-wheelers few).
+    static readonly (string prefab, float speed, float weight)[] Traffic =
     {
-        ("XeAI/XeDap_1", 3.5f), ("XeAI/XeDap_2", 3.5f), ("XeAI/XeBaGac_1", 4f), ("XeAI/XeBaGac_2", 4f),
-        ("XeAI/XeChoHang_1", 4.5f), ("XeAI/XeChoHang_2", 4.5f),
-        ("XeAI/XeHaiNguoi_A1", 5.5f), ("XeAI/XeHaiNguoi_B1", 5.5f), ("XeAI/XeSo_A1", 6f), ("XeAI/XeSo_A2", 6f),
-        ("XeAI/XeSo_B1", 6f), ("XeAI/XeSo_B2", 6f), ("XeAI/XeMayAI_1", 6.5f), ("XeAI/XeMayAI_2", 6.5f),
-        ("XeAI/XeTayGaLon_1", 7.5f), ("XeAI/XeTayGaLon_2", 7.5f), ("XeAI/XeShipperKhac_1", 8.5f), ("XeAI/XeShipperKhac_2", 8.5f),
+        ("XeAI/XeDap_1", 3.5f, 0.4f), ("XeAI/XeDap_2", 3.5f, 0.4f), ("XeAI/XeBaGac_1", 4f, 0.2f), ("XeAI/XeBaGac_2", 4f, 0.2f),
+        ("XeAI/XeChoHang_1", 4.5f, 0.35f), ("XeAI/XeChoHang_2", 4.5f, 0.35f),
+        ("XeAI/XeHaiNguoi_A1", 5.5f, 0.4f), ("XeAI/XeHaiNguoi_B1", 5.5f, 1.2f), ("XeAI/XeSo_A1", 6f, 1.5f),
+        ("XeAI/XeSo_A2", 6f, 1.5f), ("XeAI/XeSo_B1", 6f, 1.5f), ("XeAI/XeSo_B2", 6f, 1.5f), ("XeAI/XeMayAI_1", 6.5f, 1.5f),
+        ("XeAI/XeMayAI_2", 6.5f, 1.5f), ("XeAI/XeTayGaLon_1", 7.5f, 1f), ("XeAI/XeTayGaLon_2", 7.5f, 1f),
+        ("XeAI/XeShipperKhac_1", 8.5f, 0.5f), ("XeAI/XeShipperKhac_2", 8.5f, 0.5f),
     };
     // Cars, trucks and buses from the Low Poly Cars pack (Asset Store, not in git): speed in m/s. Their models lie along
     // X with the front at −X, so they are turned 90° (trucks face +X: −90°). Every colour of each model is used.
@@ -70,12 +72,15 @@ public static class RunSceneSetup
         ("Truck_1", 6.5f, TrafficKind.Car, -CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, -CarPackYaw), ("Bus", 6f, TrafficKind.Bus, CarPackYaw),
     };
     // Share of each kind in the traffic (Sài Gòn: mostly scooters), split evenly between that kind's prefabs.
-    const float ScooterShare = 0.72f, CarShare = 0.22f, BusShare = 0.06f;
+    const float ScooterShare = 0.779f, CarShare = 0.174f, BusShare = 0.047f;
     static readonly string[] Pedestrians = { "Nguoi/NguoiDiBo_1", "Nguoi/NguoiDiBo_2", "Nguoi/HocSinh", "Nguoi/NhanVienVanPhong",
                                              "Nguoi/NuSinhAoDai", "Nguoi/OngCu", "Nguoi/TreEm", "Nguoi/NguoiGanhHang",
-                                             "Nguoi/NguoiBanVeSo", "Nguoi/NguoiTapTheDuc" };
+                                             "Nguoi/NguoiBanVeSo", "Nguoi/NguoiTapTheDuc", "Nguoi/NguoiDiBo_3",
+                                             "Nguoi/NguoiDiBo_4", "Nguoi/NguoiDiBo_5", "Nguoi/NguoiDiBo_6", "Nguoi/HocSinh_2",
+                                             "Nguoi/NuSinhAoDai_2", "Nguoi/BaCu", "Nguoi/TreEm_2" };
     static readonly string[] AlleyPeople = { "Nguoi/NguoiDiBo_1", "Nguoi/NguoiDiBo_2", "Nguoi/OngCu", "Nguoi/TreEm",
-                                             "Nguoi/NguoiGanhHang", "Nguoi/NguoiBanVeSo" };
+                                             "Nguoi/NguoiGanhHang", "Nguoi/NguoiBanVeSo", "Nguoi/NguoiDiBo_3",
+                                             "Nguoi/NguoiDiBo_5", "Nguoi/BaCu", "Nguoi/TreEm_2", "Nguoi/HocSinh" };
 
     static readonly string[] Houses = { "Pho/NhaOng_1", "Pho/NhaOng_2", "Pho/NhaOng_3", "Pho/NhaOng_4", "Pho/NhaOng_5",
                                         "Pho/NhaOng_6", "Pho/NhaOng_7", "Pho/NhaOng_8", "Pho/NhaTret_1", "Pho/NhaTret_2",
@@ -180,10 +185,11 @@ public static class RunSceneSetup
         SetArray(track, "shortProps", ShortProps);
         SetFolder(track, "cornerHouses", "PhoGoc");
         Set(track, "customerHouse", Load("Pho/NhaOng_4"));
-        Set(track, "flag", Load("DiaDiem/CoDich"));
         Set(track, "obstacles", obstacles);
         Set(track, "busStop", Load("Pho/TramXeBuyt"));
-        SetArray(track, "alleyFillers", new[] { "Hem/MieuNho", "Hem/XeMayDau_1", "Hem/XeMayDau_2", "Hem/XeNuocMia" });
+        Set(track, "waitingCustomer", Load("Nguoi/KhachVayTay"));
+        SetArray(track, "alleyFillers", new[] { "Hem/MieuNho", "Hem/XeMayDau_1", "Hem/XeMayDau_2", "Hem/XeNuocMia",
+                                                "Nguoi/NguoiNgoiGhe_1", "Nguoi/NguoiNgoiGhe_2" });
         SetArray(track, "pedestrians", Pedestrians);
         Set(player, "route", track);
         Set(traffic, "route", track);
@@ -254,6 +260,18 @@ public static class RunSceneSetup
         EditorUtility.SetDirty(c);
     }
 
+    static void FillQuestions(StreetData street)
+    {
+        var list = new System.Collections.Generic.List<QuizQuestion>();
+        foreach (var q in StreetContent.Questions)
+            if (q.street == street.streetName)
+                list.Add(new QuizQuestion { code = q.code, prompt = q.prompt, answers = q.answers, correct = q.correct, page = q.page });
+        if (list.Count == 0)
+            Debug.LogWarning($"[RunSceneSetup] No questions for {street.streetName} in StreetContent.");
+        street.questions = list.ToArray();
+        EditorUtility.SetDirty(street);
+    }
+
     // The 12 street assets and the order catalog (the three cargos, the streets); existing assets are kept.
     static void CreateCatalog()
     {
@@ -270,6 +288,8 @@ public static class RunSceneSetup
             streets[i].streetName = Streets[i].name;
             AssetDatabase.CreateAsset(streets[i], path);
         }
+        foreach (StreetData street in streets)  // questions and pages always follow the GDD table in StreetContent
+            FillQuestions(street);
         if (AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath) == null)
         {
             var catalog = ScriptableObject.CreateInstance<OrderCatalog>();
@@ -325,21 +345,21 @@ public static class RunSceneSetup
     // Scooters, then cars and buses if the car pack is imported (missing ones are left out with a warning).
     static void SetTraffic(TrafficSpawner target)
     {
-        var entries = new System.Collections.Generic.List<(GameObject prefab, float speed, TrafficKind kind, float yaw)>();
+        var entries = new System.Collections.Generic.List<(GameObject prefab, float speed, TrafficKind kind, float yaw, float w)>();
         foreach (var t in Traffic)
-            entries.Add((Load(t.prefab), t.speed, TrafficKind.Scooter, 0f));
+            entries.Add((Load(t.prefab), t.speed, TrafficKind.Scooter, 0f, t.weight));
         foreach (var t in BigTraffic)
             foreach (string colour in CarColours)
             {
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarPack}/{t.model}_{colour}.prefab");
                 if (prefab != null)
-                    entries.Add((prefab, t.speed, t.kind, t.yaw));
+                    entries.Add((prefab, t.speed, t.kind, t.yaw, 1f));
             }
         if (entries.Count == Traffic.Length)
             Debug.LogWarning("[RunSceneSetup] Low Poly Cars pack not found: import it for cars, trucks and buses.");
-        var counts = new System.Collections.Generic.Dictionary<TrafficKind, int>();
+        var totals = new System.Collections.Generic.Dictionary<TrafficKind, float>();  // sum of weights per kind
         foreach (var e in entries)
-            counts[e.kind] = counts.TryGetValue(e.kind, out int n) ? n + 1 : 1;
+            totals[e.kind] = (totals.TryGetValue(e.kind, out float n) ? n : 0f) + e.w;
         var so = new SerializedObject(target);
         SerializedProperty list = so.FindProperty("types");
         list.arraySize = entries.Count;
@@ -351,7 +371,7 @@ public static class RunSceneSetup
             item.FindPropertyRelative("kind").enumValueIndex = (int)entries[i].kind;
             item.FindPropertyRelative("yawOffset").floatValue = entries[i].yaw;
             float share = entries[i].kind == TrafficKind.Bus ? BusShare : entries[i].kind == TrafficKind.Car ? CarShare : ScooterShare;
-            item.FindPropertyRelative("weight").floatValue = share / counts[entries[i].kind];
+            item.FindPropertyRelative("weight").floatValue = share * entries[i].w / totals[entries[i].kind];
         }
         so.ApplyModifiedPropertiesWithoutUndo();
     }

@@ -26,7 +26,7 @@ public class TrafficSpawner : MonoBehaviour
     [SerializeField] RouteBuilder route;
     [SerializeField] VehicleType[] types;
     [Tooltip("Vehicles per 100 m (4.5 quiet morning, 6 rush hour).")]
-    [SerializeField] float density = 4.5f;
+    [SerializeField] float density = 5.7f;
     [Tooltip("Scales every type's speed (1 quiet morning, about 0.75 rush hour).")]
     [SerializeField] float speedScale = 1f;
     [SerializeField] float spawnAhead = 220f;
@@ -38,7 +38,7 @@ public class TrafficSpawner : MonoBehaviour
     [SerializeField] int seed = 5;
 
     const float MinSpacing = 8f;
-    static readonly int[] AnyLane = { -1, 0, 1 }, CarLanes = { 0, 1 };
+    static readonly int[] AnyLane = { -1, 0, 1 }, CarLanes = { 0, 1 }, OuterLanes = { -1, 1 };
 
     readonly List<CarFollower> cars = new List<CarFollower>();
     readonly List<VehicleType> carTypes = new List<VehicleType>();
@@ -73,6 +73,9 @@ public class TrafficSpawner : MonoBehaviour
             end = route.DeliveryDistance - endClear;
             CarFollower.ParkLimit = route.DeliveryDistance - 15f;  // parked traffic stays clear of the door
         }
+        // Scooters already riding in the outer lanes beside and just ahead of the player at the start
+        for (float b = follower.RouteDistance - 10f; b < follower.RouteDistance + startClear; b += 2.5f + 2.5f * (float)random.NextDouble())
+            Spawn(b, true);
         float s = follower.RouteDistance + startClear;
         while (s < follower.RouteDistance + spawnAhead && s < end)
         {
@@ -97,7 +100,7 @@ public class TrafficSpawner : MonoBehaviour
             if (car.RouteDistance >= s - despawnBehind)
                 continue;
             float cruise = Vary(carTypes[i].speed);
-            if (front < end && TryLane(carTypes[i].kind, front, cruise, halfLengths[i], out int lane))
+            if (front < end && TryLane(carTypes[i].kind, front, cruise, halfLengths[i], false, out int lane))
             {
                 car.Place(lane, front, cruise);
                 front += Gap();
@@ -114,9 +117,9 @@ public class TrafficSpawner : MonoBehaviour
     }
 
     // A random lane allowed for 'kind' and free at route distance s for a vehicle at 'speed', if any.
-    bool TryLane(TrafficKind kind, float s, float speed, float half, out int lane)
+    bool TryLane(TrafficKind kind, float s, float speed, float half, bool outerOnly, out int lane)
     {
-        int[] lanes = kind == TrafficKind.Scooter ? AnyLane : CarLanes;
+        int[] lanes = outerOnly ? OuterLanes : kind == TrafficKind.Scooter ? AnyLane : CarLanes;
         int first = random.Next(lanes.Length);
         for (int k = 0; k < lanes.Length; k++)
         {
@@ -130,9 +133,14 @@ public class TrafficSpawner : MonoBehaviour
 
     // A new vehicle at route distance s, in a free lane; none if every allowed lane is taken there. The model sits
     // under a root that carries the AI, turned by the type's yawOffset; a model without colliders gets a trigger box.
-    void Spawn(float routeDistance)
+    // 'besideStart': a scooter in an outer lane (the player starts in the middle one).
+    void Spawn(float routeDistance, bool besideStart = false)
     {
         VehicleType type = PickType();
+        for (int tries = 0; besideStart && type.kind != TrafficKind.Scooter && tries < 20; tries++)
+            type = PickType();
+        if (besideStart && type.kind != TrafficKind.Scooter)
+            return;
         if (type.prefab == null)
             return;
         float cruise = Vary(type.speed);
@@ -147,7 +155,7 @@ public class TrafficSpawner : MonoBehaviour
             body.center += new Vector3(0f, -body.min.y, 0f);
         }
         float half = body.extents.z;
-        if (!TryLane(type.kind, routeDistance, cruise, half, out int lane))
+        if (!TryLane(type.kind, routeDistance, cruise, half, besideStart, out int lane))
         {
             Destroy(root);
             return;
@@ -202,6 +210,6 @@ public class TrafficSpawner : MonoBehaviour
         return types[types.Length - 1];
     }
 
-    float Gap() => 100f / Mathf.Max(density, 0.1f) * (0.6f + 0.8f * (float)random.NextDouble());
+    float Gap() => 100f / Mathf.Max(density, 0.1f) * (0.8f + 0.4f * (float)random.NextDouble());  // fairly even spacing
     float Vary(float speed) => speed * speedScale * (0.9f + 0.2f * (float)random.NextDouble());
 }

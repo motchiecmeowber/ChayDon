@@ -15,3 +15,30 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "L\xEA L\u1EE3i"
   houseNumbers: {x: 1, y: 200}
+  questions:
+  - code: 2a
+    prompt: "Vua L\xEA L\u1EE3i n\u1ED5i ti\u1EBFng v\u1EDBi cu\u1ED9c kh\u1EDFi
+      ngh\u0129a n\xE0o?"
+    answers:
+    - "Lam S\u01A1n"
+    - "T\xE2y S\u01A1n"
+    - "Y\xEAn Th\u1EBF"
+    correct: 0
+    page: "\u0110\u1EA1i l\u1ED9 mang t\xEAn vua L\xEA L\u1EE3i, ng\u01B0\u1EDDi
+      l\xE3nh \u0111\u1EA1o kh\u1EDFi ngh\u0129a Lam S\u01A1n. T\xEAn n\xE0y c\xF3
+      t\u1EEB n\u0103m 1955."
+  - code: 2b
+    prompt: "Tr\u01B0\u1EDBc n\u0103m 1955, \u0111\u1EA1i l\u1ED9 n\xE0y mang t\xEAn
+      m\u1ED9t th\u1ED1ng \u0111\u1ED1c ng\u01B0\u1EDDi Ph\xE1p. \u0110\xF3 l\xE0
+      t\xEAn n\xE0o?"
+    answers:
+    - Quang Trung
+    - "Lam S\u01A1n"
+    - Bonard
+    correct: 2
+    page: "Ng\u01B0\u1EDDi Ph\xE1p cho \u0111\xE0o m\u1ED9t con k\xEAnh \u1EDF \u0111\xE2y
+      v\xE0o nh\u1EEFng n\u0103m 1860, sau \u0111\xF3 l\u1EA5p \u0111i v\xE0 g\u1ECDi
+      l\xE0 \u0111\u1EA1i l\u1ED9 Bonard, theo t\xEAn Louis-Adolphe Bonard, th\u1ED1ng
+      \u0111\u1ED1c qu\xE2n s\u1EF1 \u0111\u1EA7u ti\xEAn c\u1EE7a Nam K\u1EF3. N\u0103m
+      1914 \u0111\u1EA1i l\u1ED9 \u0111\u01B0\u1EE3c k\xE9o d\xE0i t\u1EDBi ch\u1EE3
+      trung t\xE2m (ch\u1EE3 B\u1EBFn Th\xE0nh)."

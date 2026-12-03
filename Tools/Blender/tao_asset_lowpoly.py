@@ -1277,11 +1277,13 @@ def nguoi(name, ao, quan, kieu="thuong", k=1.0, toc="toc", phu="nhan_do"):
     """Người đi bộ dáng chibi cùng phong cách với shipper. kieu: thuong (tóc ngắn), toc_dai,
     ganh (nón lá, đòn gánh hai thúng trái cây), hoc_sinh (nhỏ hơn, cặp sau lưng, khăn quàng đỏ),
     ong_cu (tóc bạc, chống gậy), ve_so (mũ lưỡi trai, cầm bảng vé số), van_phong (cà vạt, túi đeo chéo),
-    ao_dai (tà áo dài trước sau, tóc dài), the_duc (quần đùi, giày thể thao), tre_em (mũ lưỡi trai).
+    ao_dai (tà áo dài trước sau, tóc dài), the_duc (quần đùi, giày thể thao), tre_em (mũ lưỡi trai),
+    vay_tay (khách đứng chờ: tay phải giơ cao vẫy, khung Vay_0..3 để Unity bật lần lượt).
     phu: màu mũ lưỡi trai (ve_so, tre_em)."""
     reset()
     v = lambda x, y, z: (x * k, y * k, z * k)
     p = []
+    khung = None
     giay = "trim" if kieu in ("hoc_sinh", "the_duc", "ao_dai", "tre_em") else "vien"
     for s_, dy in ((-1, -0.16), (1, 0.14)):  # chân: một chân bước tới, một chân sau
         if kieu == "the_duc":
@@ -1334,6 +1336,14 @@ def nguoi(name, ao, quan, kieu="thuong", k=1.0, toc="toc", phu="nhan_do"):
               ball(0.06 * k, v(0.3, -0.22, 0.7), "da_nguoi", sub=2),
               limb(v(0.3, -0.22, 0.72), v(0.33, -0.32, 0.0), 0.04 * k, "than_cay", bev=0),
               limb(v(0.28, -0.22, 0.74), v(0.33, -0.22, 0.74), 0.04 * k, "than_cay", bev=0)]
+    elif kieu == "vay_tay":  # tay trái buông, tay phải giơ cao vẫy qua lại (4 khung)
+        tay_dua(trai=True, phai=False)
+        vai = v(0.23, 0, 1.04)
+        khung = {}
+        for i, goc in enumerate((15, 35, 55, 35)):
+            a = math.radians(goc)
+            tay = v(0.23 + 0.42 * math.sin(a), -0.04, 1.04 + 0.42 * math.cos(a))
+            khung[f"Vay_{i}"] = [limb(vai, tay, 0.11 * k, ao, bev=0.035 * k), ball(0.07 * k, tay, "da_nguoi", sub=2)]
     else:
         tay_dua()
     p.append(bo_tron(0.208 * k, v(0, 0.03, 1.35), toc, (1, 1, 0.85)))
@@ -1354,7 +1364,7 @@ def nguoi(name, ao, quan, kieu="thuong", k=1.0, toc="toc", phu="nhan_do"):
               limb(v(-0.13, 0.1, 1.06), v(-0.13, 0.2, 1.02), 0.03 * k, "vien", bev=0),
               limb(v(0.13, 0.1, 1.06), v(0.13, 0.2, 1.02), 0.03 * k, "vien", bev=0),
               cyl(0.09 * k, 0.03 * k, v(0, -0.14, 1.05), "nhan_do", v=3, rot=(90, 0, 180))]
-    done(name, "Models/Nguoi", p)
+    done(name, "Models/Nguoi", p, khung=khung)
 
 
 def nguoi_ngoi_ghe(name, ao, quan, toc_dai=False, ghe="nhan_do"):
@@ -3827,6 +3837,17 @@ lam = lambda g: not NHOM or g in NHOM
 
 make_palette()
 make_palette(os.path.join(ROOT, "Textures", "BangMau_Quan3.png"), QUAN3)
+if lam("nguoi_them"):  # thêm kiểu người đi bộ cho vỉa hè và hẻm (khác màu áo, kiểu tóc)
+    nguoi("NguoiDiBo_3", "tuong_xanh", "vien")
+    nguoi("NguoiDiBo_4", "vang", "quan", "toc_dai")
+    nguoi("NguoiDiBo_5", "tim", "quan")
+    nguoi("NguoiDiBo_6", "la2", "vien", "toc_dai", toc="caphe")
+    nguoi("HocSinh_2", "trim", "vien", "hoc_sinh", k=0.72, toc="caphe")
+    nguoi("NuSinhAoDai_2", "tuong_xanh", "trim", "ao_dai")
+    nguoi("BaCu", "nhan_do", "vien", "toc_dai", k=0.95, toc="xam_nhat")
+    nguoi("TreEm_2", "hong", "quan", "tre_em", k=0.62, phu="vang")
+if lam("khach"):  # khách đứng chờ trước nhà khách
+    nguoi("KhachVayTay", "cam", "quan", "vay_tay")
 if lam("cu"):
     for s in range(3):
         caphe(s); bohoa(s); gom(s); tra_sua(s); banh_kem(s); vi_trung(s)

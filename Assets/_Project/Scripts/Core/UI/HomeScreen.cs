@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Main screen (GDD 6.2, MVP): level with its EXP bar, coins and the Chạy đơn button. The area map, card book,
+// Main screen (GDD 6.2, MVP): level with its EXP bar, coins, the Chạy đơn button and the Sổ Thẻ. The area map,
 // leaderboard and settings come later.
 public class HomeScreen : MonoBehaviour
 {
@@ -10,12 +10,18 @@ public class HomeScreen : MonoBehaviour
     public RectTransform expFill;
     public TMP_Text coins;
     public Button run;
+    public Button book;
+    public CardBook cardBook;
 
-    void Awake() => run.onClick.AddListener(() =>
+    void Awake()
     {
-        run.interactable = false;  // one press: the Run scene loads in the background
-        GameFlow.Go(GameState.PreRun);
-    });
+        run.onClick.AddListener(() =>
+        {
+            run.interactable = false;  // one press: the Run scene loads in the background
+            GameFlow.Go(GameState.PreRun);
+        });
+        book.onClick.AddListener(cardBook.Open);
+    }
 
     void Start()
     {

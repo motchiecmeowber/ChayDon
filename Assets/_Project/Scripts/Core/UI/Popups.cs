@@ -4,14 +4,16 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Popups of a run (GDD 6.2.4): new order, order cancelled, delivery summary, and the 3-2-1 countdown. One at a time,
-// over a dim layer that also blocks touches to the game. Display only: the run driver fills them and hears the buttons.
+// Popups of a run (GDD 6.2.4): new order, order cancelled, question, card page, delivery summary, and the 3-2-1
+// countdown. One at a time, over a dim layer that also blocks touches to the game. Display only: the run driver fills them and hears the buttons.
 public class Popups : MonoBehaviour
 {
     public Image dim;
     public OrderPopup order;
     public CancelPopup cancel;
     public SummaryPopup summary;
+    public QuizPopup quiz;
+    public PagePopup page;
     public TMP_Text countdown;
 
     void Awake() => HideAll();
@@ -22,6 +24,8 @@ public class Popups : MonoBehaviour
         order.gameObject.SetActive(false);
         cancel.gameObject.SetActive(false);
         summary.gameObject.SetActive(false);
+        quiz.gameObject.SetActive(false);
+        page.gameObject.SetActive(false);
         countdown.gameObject.SetActive(false);
     }
 

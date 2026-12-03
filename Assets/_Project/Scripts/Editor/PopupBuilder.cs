@@ -72,6 +72,8 @@ public static class PopupBuilder
         popups.order = BuildOrder(safe);
         popups.cancel = BuildCancel(safe);
         popups.summary = BuildSummary(safe);
+        popups.quiz = BuildQuiz(safe);
+        popups.page = BuildPage(safe);
 
         RectTransform count = HudBuilder.Rect("Countdown", safe);
         HudBuilder.Place(count, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 160));
@@ -124,7 +126,7 @@ public static class PopupBuilder
         p.penalty = Pair(card, "Phạt", "-10 xu");
         p.penalty.color = Red;
         Pair(card, "EXP", "0");
-        p.next = MakeButton(card, "Màn kế", true);
+        p.next = MakeButton(card, "Thử lại", true);
         p.home = MakeButton(card, "Về màn hình chính", false);
         return p;
     }
@@ -167,6 +169,87 @@ public static class PopupBuilder
 
         p.next = MakeButton(card, "Màn kế", true);
         p.home = MakeButton(card, "Về màn hình chính", false);
+        return p;
+    }
+
+    static QuizPopup BuildQuiz(RectTransform parent)
+    {
+        RectTransform card = Card(parent, "Quiz");
+        var p = card.gameObject.AddComponent<QuizPopup>();
+        RectTransform head = HudBuilder.Rect("Head", card);
+        HudBuilder.Row(head, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
+        head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        p.street = Label(head, "Câu hỏi về đường Lê Duẩn", 15, Muted, true, FontStyles.Normal);
+        p.street.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+        p.clock = Label(head, "15", 20, Ink, false);
+        p.clock.alignment = TextAlignmentOptions.MidlineRight;
+
+        RectTransform track = HudBuilder.Rect("ClockTrack", card);
+        HudBuilder.Fixed(track, 0, 8);
+        HudBuilder.Sliced(HudBuilder.Img(track, HudBuilder.S("pill"), Track, false), 63f / 4f);
+        p.clockFill = HudBuilder.Rect("Fill", track);
+        p.clockFill.anchorMin = Vector2.zero;
+        p.clockFill.anchorMax = Vector2.one;
+        p.clockFill.offsetMin = p.clockFill.offsetMax = Vector2.zero;
+        HudBuilder.Sliced(HudBuilder.Img(p.clockFill, HudBuilder.S("pill"), Yellow, false), 63f / 4f);
+
+        p.prompt = Label(card, "Ông sinh ra ở tỉnh nào?", 18, Ink, true);
+        Spacer(card, 4f);
+        p.answers = new Button[3];
+        p.answerTexts = new TMP_Text[3];
+        for (int i = 0; i < 3; i++)
+        {
+            RectTransform rt = HudBuilder.Rect($"Answer{i + 1}", card);
+            var le = rt.gameObject.AddComponent<LayoutElement>();
+            le.minHeight = 48f;
+            Image bg = HudBuilder.Img(rt, HudBuilder.S("panel"), Note, true);
+            HudBuilder.Sliced(bg, 46f / 14f);
+            var pad = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+            pad.padding = new RectOffset(14, 14, 10, 10);
+            pad.childControlWidth = pad.childControlHeight = true;
+            pad.childForceExpandHeight = false;
+            pad.childAlignment = TextAnchor.MiddleLeft;
+            p.answers[i] = rt.gameObject.AddComponent<Button>();
+            p.answers[i].targetGraphic = bg;
+            p.answerTexts[i] = Label(rt, "Đáp án", 16, Ink, true, FontStyles.Normal);
+        }
+        p.skip = MakeButton(card, "Bỏ qua", false);
+        return p;
+    }
+
+    static PagePopup BuildPage(RectTransform parent)
+    {
+        RectTransform card = Card(parent, "Page");
+        var p = card.gameObject.AddComponent<PagePopup>();
+        p.title = Label(card, "Chính xác!", 24, Ink, false);
+        p.title.alignment = TextAlignmentOptions.Center;
+        p.result = Label(card, "Thẻ đã vào Sổ Thẻ.", 15, Ink, true, FontStyles.Normal);
+        p.result.alignment = TextAlignmentOptions.Center;
+
+        RectTransform faceRow = Column(card, "CardFace", 0);
+        faceRow.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+        faceRow.GetComponent<VerticalLayoutGroup>().childControlWidth = false;
+        RectTransform face = HudBuilder.Rect("Card", faceRow);
+        HudBuilder.Fixed(face, 150, 200);
+        HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), new Color32(0x6E, 0xA8, 0x7C, 0xFF), false), 46f / 16f);
+        RectTransform faceName = HudBuilder.Rect("Name", face);
+        HudBuilder.Place(faceName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136, 80));
+        p.cardName = HudBuilder.Text(faceName, font, null, 22, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
+        p.cardName.textWrappingMode = TextWrappingModes.Normal;
+        p.cardFace = faceRow.gameObject;
+
+        RectTransform box = HudBuilder.Rect("PageBox", card);
+        HudBuilder.Sliced(HudBuilder.Img(box, HudBuilder.S("panel"), Note, false), 46f / 14f);
+        var pad = box.gameObject.AddComponent<VerticalLayoutGroup>();
+        pad.padding = new RectOffset(12, 12, 10, 10);
+        pad.childControlWidth = pad.childControlHeight = true;
+        pad.childForceExpandHeight = false;
+        p.page = Label(box, "Trang thông tin của câu hỏi.", 15, Ink, true, FontStyles.Normal);
+        p.pageBox = box.gameObject;
+        p.note = Label(card, "Trang này chỉ xem được lần này.", 13, Muted, true, FontStyles.Italic);
+        p.note.alignment = TextAlignmentOptions.Center;
+        p.next = MakeButton(card, "Tiếp tục", true);
+        p.nextLabel = p.next.GetComponentInChildren<TMP_Text>();
         return p;
     }
 

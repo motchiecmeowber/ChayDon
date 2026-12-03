@@ -1,7 +1,19 @@
+using System;
 using UnityEngine;
 
-// A street orders are delivered to (GDD 5.x). Its key for the Memory Card is area + street, so a street of the same
-// name in another area is a different entry. Cards and questions are added to it in a later step.
+// One quiz question about a street (GDD 5.x), with the Memory Card page it unlocks.
+[Serializable]
+public class QuizQuestion
+{
+    public string code;
+    [TextArea] public string prompt;
+    public string[] answers = new string[3];
+    public int correct;
+    [TextArea(3, 8)] public string page;
+}
+
+// A street orders are delivered to (GDD 5.x), with its quiz questions; each question's page belongs to the street's
+// Memory Card. Its key is area + street, so a street of the same name in another area is a different card.
 [CreateAssetMenu(menuName = "Chạy Đơn/Street")]
 public class StreetData : ScriptableObject
 {
@@ -10,6 +22,7 @@ public class StreetData : ScriptableObject
     public string streetName;
     [Tooltip("House numbers used for addresses on this street.")]
     public Vector2Int houseNumbers = new Vector2Int(1, 200);
+    public QuizQuestion[] questions;
 
     public string Key => $"{area}/{streetName}";
 }
