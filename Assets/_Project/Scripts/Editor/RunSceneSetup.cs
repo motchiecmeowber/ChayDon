@@ -12,6 +12,18 @@ public static class RunSceneSetup
     const string ScenePath = "Assets/Scenes/Run.unity";
     const string Prefabs = "Assets/_Project/Prefabs";
     const string CargoFolder = "Assets/_Project/Data/Cargo";
+    const string StreetFolder = "Assets/_Project/Data/Streets/Quan1";
+    const string CatalogPath = "Assets/_Project/Data/OrderCatalog.asset";
+    const string Area = "Quận 1";
+
+    // The 12 MVP streets of Quận 1 (GDD 5.x, "Khách quen ứng với từng đường"): asset name, street name.
+    static readonly (string file, string name)[] Streets =
+    {
+        ("LeDuan", "Lê Duẩn"), ("LyTuTrong", "Lý Tự Trọng"), ("Pasteur", "Pasteur"), ("LeLoi", "Lê Lợi"),
+        ("DongKhoi", "Đồng Khởi"), ("NguyenHue", "Nguyễn Huệ"), ("HaiBaTrung", "Hai Bà Trưng"), ("HamNghi", "Hàm Nghi"),
+        ("TonDucThang", "Tôn Đức Thắng"), ("TranHungDao", "Trần Hưng Đạo"), ("PhamNguLao", "Phạm Ngũ Lão"),
+        ("ThaiVanLung", "Thái Văn Lung"),
+    };
 
     static readonly string[] Potholes = { "VatCan/OGa_1", "VatCan/OGa_2", "VatCan/OGa_Cum" };
     static readonly string[] LightBarriers = { "VatCan/RaoChan_SocDo", "VatCan/NonGiaoThong" };
@@ -32,6 +44,10 @@ public static class RunSceneSetup
                                              "Hem/NhaHem_Co", "Hem/NhaHem_Tret_1", "Hem/NhaHem_Tret_2" };
     const string CommitLinePath = "Assets/_Project/Art/Materials/M_CommitLine.mat";
     const string PaletteMaterialPath = "Assets/_Project/Art/Materials/M_Palette_LowPoly.mat";
+    const string BeaconPath = "Assets/_Project/Art/Materials/M_Beacon.mat";
+    const string GroundPath = "Assets/_Project/Art/Materials/M_Ground.mat";
+    static readonly Vector2 OrangeCell = new Vector2(0.8125f, 0.6875f);    // palette cell 22 "cam"
+    static readonly Vector2 SidewalkCell = new Vector2(0.0625f, 0.3125f);  // palette cell 40 "via_he"
     static readonly Vector2 YellowCell = new Vector2(0.6875f, 0.6875f);  // centre of palette cell 21 "vang" (8 x 8 grid)
     // AI vehicle types and cruise speeds in m/s (all below the player's 11.11).
     static readonly (string prefab, float speed)[] Traffic =
@@ -42,6 +58,24 @@ public static class RunSceneSetup
         ("XeAI/XeSo_B1", 6f), ("XeAI/XeSo_B2", 6f), ("XeAI/XeMayAI_1", 6.5f), ("XeAI/XeMayAI_2", 6.5f),
         ("XeAI/XeTayGaLon_1", 7.5f), ("XeAI/XeTayGaLon_2", 7.5f), ("XeAI/XeShipperKhac_1", 8.5f), ("XeAI/XeShipperKhac_2", 8.5f),
     };
+    // Cars, trucks and buses from the Low Poly Cars pack (Asset Store, not in git): speed in m/s. Their models lie along
+    // X with the front at −X, so they are turned 90° (trucks face +X: −90°). Every colour of each model is used.
+    const string CarPack = "Assets/BrokenVector/LowPolyCarPack/Prefabs";
+    const float CarPackYaw = 90f;
+    static readonly string[] CarColours = { "Blue", "Green", "Purple", "Red", "Silver", "Yellow" };
+    static readonly (string model, float speed, TrafficKind kind, float yaw)[] BigTraffic =
+    {
+        ("Car_1", 8f, TrafficKind.Car, CarPackYaw), ("Car_2", 8f, TrafficKind.Car, CarPackYaw), ("Car_3", 8f, TrafficKind.Car, CarPackYaw),
+        ("Car_4", 8f, TrafficKind.Car, CarPackYaw), ("Car_5", 8f, TrafficKind.Car, CarPackYaw), ("Car_6", 8f, TrafficKind.Car, CarPackYaw),
+        ("Truck_1", 6.5f, TrafficKind.Car, -CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, -CarPackYaw), ("Bus", 6f, TrafficKind.Bus, CarPackYaw),
+    };
+    // Share of each kind in the traffic (Sài Gòn: mostly scooters), split evenly between that kind's prefabs.
+    const float ScooterShare = 0.72f, CarShare = 0.22f, BusShare = 0.06f;
+    static readonly string[] Pedestrians = { "Nguoi/NguoiDiBo_1", "Nguoi/NguoiDiBo_2", "Nguoi/HocSinh", "Nguoi/NhanVienVanPhong",
+                                             "Nguoi/NuSinhAoDai", "Nguoi/OngCu", "Nguoi/TreEm", "Nguoi/NguoiGanhHang",
+                                             "Nguoi/NguoiBanVeSo", "Nguoi/NguoiTapTheDuc" };
+    static readonly string[] AlleyPeople = { "Nguoi/NguoiDiBo_1", "Nguoi/NguoiDiBo_2", "Nguoi/OngCu", "Nguoi/TreEm",
+                                             "Nguoi/NguoiGanhHang", "Nguoi/NguoiBanVeSo" };
 
     static readonly string[] Houses = { "Pho/NhaOng_1", "Pho/NhaOng_2", "Pho/NhaOng_3", "Pho/NhaOng_4", "Pho/NhaOng_5",
                                         "Pho/NhaOng_6", "Pho/NhaOng_7", "Pho/NhaOng_8", "Pho/NhaTret_1", "Pho/NhaTret_2",
@@ -66,11 +100,13 @@ public static class RunSceneSetup
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
         CreateCargo();
+        CreateCatalog();
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         // Load after NewScene: opening a scene unloads assets loaded before it.
         var morning = AssetDatabase.LoadAssetAtPath<LightingPreset>("Assets/_Project/Data/Lighting/Lighting_QuietMorning.asset");
         var coffee = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/CaPheSuaDa.asset");
+        var catalog = AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath);
 
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -119,6 +155,7 @@ public static class RunSceneSetup
         SetArray(obstacles, "wideBarriers", WideBarriers);
         SetArray(obstacles, "puddles", Puddles);
         SetArray(obstacles, "alleyBlocks", AlleyBlocks);
+        SetArray(obstacles, "alleyPeople", AlleyPeople);
         Set(obstacles, "alleyPole", Load("Pho/CotDien"));
         Set(obstacles, "alleyWires", Load("Hem/DayDien_Hem"));
 
@@ -128,7 +165,6 @@ public static class RunSceneSetup
         Set(track, "straight", Load("Duong/DuongLon_100m"));
         SetArray(track, "gentleBends", GentleBends);
         SetArray(track, "sharpBends", SharpBends);
-        Set(track, "branchEnd", Load("Duong/DuongLon_CuoiNhanh_30m"));
         SetArray(track, "alleyMouths", AlleyMouths);
         Set(track, "alleyStraight", Load("Duong/Hem_50m"));
         SetArray(track, "alleyBends", AlleyBends);
@@ -137,6 +173,8 @@ public static class RunSceneSetup
         SetArray(track, "parkedScooters", ParkedScooters);
         SetArray(track, "alleyHouses", AlleyHouses);
         Set(track, "commitLine", CommitLineMaterial());
+        Set(track, "beaconMaterial", CellMaterial(BeaconPath, OrangeCell, new Color(1f, 0.54f, 0.24f) * 1.5f));
+        Set(track, "groundMaterial", CellMaterial(GroundPath, SidewalkCell, null));
         SetArray(track, "houses", Houses);
         SetArray(track, "tallProps", TallProps);
         SetArray(track, "shortProps", ShortProps);
@@ -144,15 +182,25 @@ public static class RunSceneSetup
         Set(track, "customerHouse", Load("Pho/NhaOng_4"));
         Set(track, "flag", Load("DiaDiem/CoDich"));
         Set(track, "obstacles", obstacles);
+        Set(track, "busStop", Load("Pho/TramXeBuyt"));
+        SetArray(track, "alleyFillers", new[] { "Hem/MieuNho", "Hem/XeMayDau_1", "Hem/XeMayDau_2", "Hem/XeNuocMia" });
+        SetArray(track, "pedestrians", Pedestrians);
         Set(player, "route", track);
         Set(traffic, "route", track);
         var stop = player.gameObject.AddComponent<DeliveryStop>();
         Set(stop, "route", track);
         Set(stop, "vehicle", player);
 
-        // HUD and a temporary run driver (order clock, Q%, cancel and restart) until the Delivery module.
+        // HUD, popups and the run driver (order, countdown, clock, summary or cancel) until the Delivery module.
         var hudAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/UI/Hud.prefab");
         var hud = hudAsset != null ? ((GameObject)PrefabUtility.InstantiatePrefab(hudAsset)).GetComponent<Hud>() : null;
+        var popupsAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/UI/Popups.prefab");
+        if (popupsAsset == null)
+        {
+            Debug.LogError("[RunSceneSetup] Popups.prefab missing; run Chạy Đơn/Build Popups Prefab first. Run.unity not saved.");
+            return;
+        }
+        var popups = popupsAsset != null ? ((GameObject)PrefabUtility.InstantiatePrefab(popupsAsset)).GetComponent<Popups>() : null;
         new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
         var timer = new GameObject("OrderTimer").AddComponent<OrderTimer>();
         var session = timer.gameObject.AddComponent<RunSession>();
@@ -161,6 +209,10 @@ public static class RunSceneSetup
         Set(session, "cargo", cargo);
         Set(session, "vehicle", player);
         Set(session, "horn", horn);
+        Set(session, "popups", popups);
+        Set(session, "route", track);
+        Set(session, "catalog", catalog);
+        Set(session, "traffic", traffic);
         var mapFeed = timer.gameObject.AddComponent<RouteMapFeed>();
         Set(mapFeed, "route", track);
         Set(mapFeed, "hud", hud);
@@ -178,6 +230,58 @@ public static class RunSceneSetup
         CreateCargo("CaPheSuaDa", "Cà phê sữa đá", 720f, 0.10f, 8f, 3f, 220f, 25, 10, "KhayLy", "CaPhe", "Nguyen", "HuMotPhan", "SapHong", 2);
         CreateCargo("BoHoa", "Bó hoa", 0f, 0.20f, 15f, 5f, 325f, 40, 16, "GioSau", "BoHoa", "Nguyen", "HuMotPhan", "SapHong", 1);
         CreateCargo("DoGom", "Đồ gốm", 0f, 0.25f, 20f, 6f, 435f, 60, 24, "ThungHang", "BinhGom", "Nguyen", "Nut", "Vo", 1);
+        // Order texts and levels (GDD 3.2–3.3, 5.x); filled once, so edits made in the Inspector stay.
+        FillOrder("CaPheSuaDa", "Quán nước Ngon", "Đá tan theo thời gian",
+                  "Cô Ba: “Ly này khách đợi lâu rồi, chạy lẹ kẻo tan đá nghen!”", 1, 2000f);
+        FillOrder("BoHoa", "Tiệm hoa Bốn Mùa", "Hoa dập khi va chạm",
+                  "Cô Ba: “Bó hoa này người ta tặng nhau đó, Út chạy êm kẻo dập hoa nghen!”", 2, 3000f);
+        FillOrder("DoGom", "Tiệm gốm Cô Tư", "Gốm nứt khi xóc, vỡ khi va mạnh",
+                  "Cô Ba: “Gốm cô Tư dễ nứt lắm, né ổ gà, cầm nhẹ tay nghen!”", 3, 4000f);
+        AssetDatabase.SaveAssets();
+    }
+
+    static void FillOrder(string file, string shop, string hint, string line, int unlockLevel, float routeLength)
+    {
+        var c = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/{file}.asset");
+        if (c == null || !string.IsNullOrEmpty(c.shopName))
+            return;
+        c.shopName = shop;
+        c.damageHint = hint;
+        c.orderLine = line;
+        c.unlockLevel = unlockLevel;
+        c.routeLength = routeLength;
+        c.icon = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/UI/Sprites/ui_cup.png");
+        EditorUtility.SetDirty(c);
+    }
+
+    // The 12 street assets and the order catalog (the three cargos, the streets); existing assets are kept.
+    static void CreateCatalog()
+    {
+        System.IO.Directory.CreateDirectory(StreetFolder);
+        var streets = new StreetData[Streets.Length];
+        for (int i = 0; i < Streets.Length; i++)
+        {
+            string path = $"{StreetFolder}/{Streets[i].file}.asset";
+            streets[i] = AssetDatabase.LoadAssetAtPath<StreetData>(path);
+            if (streets[i] != null)
+                continue;
+            streets[i] = ScriptableObject.CreateInstance<StreetData>();
+            streets[i].area = Area;
+            streets[i].streetName = Streets[i].name;
+            AssetDatabase.CreateAsset(streets[i], path);
+        }
+        if (AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath) == null)
+        {
+            var catalog = ScriptableObject.CreateInstance<OrderCatalog>();
+            catalog.cargos = new[]
+            {
+                AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/CaPheSuaDa.asset"),
+                AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/BoHoa.asset"),
+                AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/DoGom.asset"),
+            };
+            catalog.streets = streets;
+            AssetDatabase.CreateAsset(catalog, CatalogPath);
+        }
         AssetDatabase.SaveAssets();
     }
 
@@ -218,18 +322,69 @@ public static class RunSceneSetup
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // Scooters, then cars and buses if the car pack is imported (missing ones are left out with a warning).
     static void SetTraffic(TrafficSpawner target)
     {
+        var entries = new System.Collections.Generic.List<(GameObject prefab, float speed, TrafficKind kind, float yaw)>();
+        foreach (var t in Traffic)
+            entries.Add((Load(t.prefab), t.speed, TrafficKind.Scooter, 0f));
+        foreach (var t in BigTraffic)
+            foreach (string colour in CarColours)
+            {
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{CarPack}/{t.model}_{colour}.prefab");
+                if (prefab != null)
+                    entries.Add((prefab, t.speed, t.kind, t.yaw));
+            }
+        if (entries.Count == Traffic.Length)
+            Debug.LogWarning("[RunSceneSetup] Low Poly Cars pack not found: import it for cars, trucks and buses.");
+        var counts = new System.Collections.Generic.Dictionary<TrafficKind, int>();
+        foreach (var e in entries)
+            counts[e.kind] = counts.TryGetValue(e.kind, out int n) ? n + 1 : 1;
         var so = new SerializedObject(target);
         SerializedProperty list = so.FindProperty("types");
-        list.arraySize = Traffic.Length;
-        for (int i = 0; i < Traffic.Length; i++)
+        list.arraySize = entries.Count;
+        for (int i = 0; i < entries.Count; i++)
         {
             SerializedProperty item = list.GetArrayElementAtIndex(i);
-            item.FindPropertyRelative("prefab").objectReferenceValue = Load(Traffic[i].prefab);
-            item.FindPropertyRelative("speed").floatValue = Traffic[i].speed;
+            item.FindPropertyRelative("prefab").objectReferenceValue = entries[i].prefab;
+            item.FindPropertyRelative("speed").floatValue = entries[i].speed;
+            item.FindPropertyRelative("kind").enumValueIndex = (int)entries[i].kind;
+            item.FindPropertyRelative("yawOffset").floatValue = entries[i].yaw;
+            float share = entries[i].kind == TrafficKind.Bus ? BusShare : entries[i].kind == TrafficKind.Car ? CarShare : ScooterShare;
+            item.FindPropertyRelative("weight").floatValue = share / counts[entries[i].kind];
         }
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // A palette material reading one cell (palette colour standard), optionally glowing; created once, refreshed from
+    // the palette material on every build.
+    static Material CellMaterial(string path, Vector2 cell, Color? glow)
+    {
+        var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
+        if (palette == null)
+            return null;
+        var m = AssetDatabase.LoadAssetAtPath<Material>(path);
+        bool created = m == null;
+        if (created)
+            m = new Material(palette);
+        else
+        {
+            m.shader = palette.shader;
+            m.CopyPropertiesFromMaterial(palette);
+        }
+        m.SetTextureScale("_BaseMap", Vector2.zero);
+        m.SetTextureOffset("_BaseMap", cell);
+        if (glow.HasValue)
+        {
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", glow.Value);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+        }
+        if (created)
+            AssetDatabase.CreateAsset(m, path);
+        EditorUtility.SetDirty(m);
+        AssetDatabase.SaveAssets();
+        return m;
     }
 
     // Commit-line material: the palette material reading only the "vang" cell (palette colour standard); created once,

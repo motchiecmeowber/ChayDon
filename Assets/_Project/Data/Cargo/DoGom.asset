@@ -13,6 +13,13 @@ MonoBehaviour:
   m_Name: DoGom
   m_EditorClassIdentifier: Assembly-CSharp::CargoData
   displayName: "\u0110\u1ED3 g\u1ED1m"
+  shopName: "Ti\u1EC7m g\u1ED1m C\xF4 T\u01B0"
+  damageHint: "G\u1ED1m n\u1EE9t khi x\xF3c, v\u1EE1 khi va m\u1EA1nh"
+  orderLine: "C\xF4 Ba: \u201CG\u1ED1m c\xF4 T\u01B0 d\u1EC5 n\u1EE9t l\u1EAFm, n\xE9
+    \u1ED5 g\xE0, c\u1EA7m nh\u1EB9 tay nghen!\u201D"
+  icon: {fileID: 21300000, guid: 40e06cee1eb612743aefc20382d95384, type: 3}
+  unlockLevel: 3
+  routeLength: 4000
   decayTime: 0
   joltSensitivity: 0.25
   hitDamage: 20

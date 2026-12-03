@@ -16,10 +16,10 @@ public static class HudBuilder
     const string VietnameseChars = "0123456789:%.,- aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệghiìíỉĩịklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvxyỳýỷỹỵ" +
                                    "AÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬBCDĐEÈÉẺẼẸÊỀẾỂỄỆGHIÌÍỈĨỊKLMNOÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢPQRSTUÙÚỦŨỤƯỪỨỬỮỰVXYỲÝỶỸỴ";
 
-    static readonly Color DarkGlass = new Color32(0x2B, 0x2A, 0x33, 0x8C);
-    static readonly Color Cream = new Color32(0xFB, 0xF4, 0xE6, 0xFF);
-    static readonly Color Blue = new Color32(0x3F, 0xA7, 0xD6, 0xFF);
-    static readonly Color Green = new Color32(0x63, 0xBF, 0x5E, 0xFF);
+    internal static readonly Color DarkGlass = new Color32(0x2B, 0x2A, 0x33, 0x8C);
+    internal static readonly Color Cream = new Color32(0xFB, 0xF4, 0xE6, 0xFF);
+    internal static readonly Color Blue = new Color32(0x3F, 0xA7, 0xD6, 0xFF);
+    internal static readonly Color Green = new Color32(0x63, 0xBF, 0x5E, 0xFF);
 
     [MenuItem("Chạy Đơn/Build HUD Prefab")]
     static void Build()
@@ -67,7 +67,7 @@ public static class HudBuilder
     }
 
     // Sprites: no mipmaps, transparent edges; pill and panel are 9-sliced around their rounded corners.
-    static void ConfigureSprites()
+    internal static void ConfigureSprites()
     {
         foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { SpritesFolder }))
         {
@@ -85,10 +85,10 @@ public static class HudBuilder
         }
     }
 
-    static Sprite S(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{SpritesFolder}/ui_{name}.png");
+    internal static Sprite S(string name) => AssetDatabase.LoadAssetAtPath<Sprite>($"{SpritesFolder}/ui_{name}.png");
 
     // Dynamic SDF font asset with the Vietnamese alphabet pre-added; other glyphs are added on demand.
-    static TMP_FontAsset CreateFontAsset()
+    internal static TMP_FontAsset CreateFontAsset()
     {
         var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath);
         if (existing != null)
@@ -108,7 +108,7 @@ public static class HudBuilder
     }
 
     // White text over the scene: hard dark drop shadow (underlay), as in mockup style A.
-    static Material CreateShadowMaterial(TMP_FontAsset font)
+    internal static Material CreateShadowMaterial(TMP_FontAsset font)
     {
         var m = AssetDatabase.LoadAssetAtPath<Material>(ShadowMaterialPath);
         if (m == null)
@@ -242,22 +242,22 @@ public static class HudBuilder
         hud.horn = horn;
     }
 
-    // ---------- small layout helpers ----------
-    static RectTransform Rect(string name, Transform parent)
+    // ---------- small layout helpers (also used by PopupBuilder and HomeSceneSetup) ----------
+    internal static RectTransform Rect(string name, Transform parent)
     {
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         return (RectTransform)go.transform;
     }
 
-    static void Stretch(RectTransform rt)
+    internal static void Stretch(RectTransform rt)
     {
         rt.anchorMin = Vector2.zero;
         rt.anchorMax = Vector2.one;
         rt.offsetMin = rt.offsetMax = Vector2.zero;
     }
 
-    static void Place(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
+    internal static void Place(RectTransform rt, Vector2 anchor, Vector2 pivot, Vector2 pos, Vector2 size)
     {
         rt.anchorMin = rt.anchorMax = anchor;
         rt.pivot = pivot;
@@ -265,7 +265,7 @@ public static class HudBuilder
         rt.sizeDelta = size;
     }
 
-    static Image Img(RectTransform rt, Sprite sprite, Color color, bool raycast)
+    internal static Image Img(RectTransform rt, Sprite sprite, Color color, bool raycast)
     {
         var img = rt.gameObject.AddComponent<Image>();
         img.sprite = sprite;
@@ -275,7 +275,7 @@ public static class HudBuilder
     }
 
     // Centered child image of a fixed size.
-    static RectTransform Child(RectTransform parent, string name, Sprite sprite, Color color, Vector2 size)
+    internal static RectTransform Child(RectTransform parent, string name, Sprite sprite, Color color, Vector2 size)
     {
         RectTransform rt = Rect(name, parent);
         Place(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, size);
@@ -283,13 +283,13 @@ public static class HudBuilder
         return rt;
     }
 
-    static void Sliced(Image img, float pixelsPerUnit)
+    internal static void Sliced(Image img, float pixelsPerUnit)
     {
         img.type = Image.Type.Sliced;
         img.pixelsPerUnitMultiplier = pixelsPerUnit;
     }
 
-    static void Row(RectTransform rt, float spacing, TextAnchor align, RectOffset padding)
+    internal static void Row(RectTransform rt, float spacing, TextAnchor align, RectOffset padding)
     {
         var row = rt.gameObject.AddComponent<HorizontalLayoutGroup>();
         row.spacing = spacing;
@@ -299,14 +299,14 @@ public static class HudBuilder
         row.childForceExpandWidth = row.childForceExpandHeight = false;
     }
 
-    static void Fixed(RectTransform rt, float w, float h)
+    internal static void Fixed(RectTransform rt, float w, float h)
     {
         var le = rt.gameObject.AddComponent<LayoutElement>();
         le.minWidth = le.preferredWidth = w;
         le.minHeight = le.preferredHeight = h;
     }
 
-    static TMP_Text Text(RectTransform rt, TMP_FontAsset font, Material material, float size, Color color, TextAlignmentOptions align, string sample)
+    internal static TMP_Text Text(RectTransform rt, TMP_FontAsset font, Material material, float size, Color color, TextAlignmentOptions align, string sample)
     {
         var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
         t.font = font;

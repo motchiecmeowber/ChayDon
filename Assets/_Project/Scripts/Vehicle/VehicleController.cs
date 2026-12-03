@@ -12,6 +12,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     const float RecoilTime = 0.25f;
     const float LaneWidth = 3f, ExitClearBehind = 35f, ExitClearAhead = 10f;  // traffic cleared from the rejoin lane
     const float ExitWarning = 15f;  // metres before the exit mouth where traffic starts to see the scooter
+    const float PullOverPause = 0.6f;  // seconds between lane changes when pulling over at the customer
     const float IntentWindow = 100f; // metres before a commit line where a swipe toward the alley asks to turn in
     const float AlleyLaneX = 0.85f, AlleyFade = 6f;  // alley sub-lanes ±0.85 m; eased in and out over 6 m at the mouths
 
@@ -19,6 +20,8 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     [SerializeField] float speed = 11.11f;
     [Tooltip("Road to follow; without one the scooter drives along +Z.")]
     [SerializeField] RouteBuilder route;
+    [Tooltip("Metres along the route where the scooter starts (the road begins at 0).")]
+    [SerializeField] float startDistance = 8f;
     [Tooltip("Camera follow point: on the road, half way toward the current lane.")]
     [SerializeField] Transform cameraAnchor;
 
@@ -31,6 +34,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     float staggerLeft, staggerTime;         // wobble and hit immunity
     float stopAt = -1f, stopLength;         // pulling over at the customer
     int stopLane;
+    float pullOverWait;                     // pause between lane changes while pulling over
     int nextShortcut;                       // index of the next shortcut ahead
     RouteBuilder.Shortcut alley;            // chosen alley, from the commit line until rejoining
     bool inAlley;                           // on the shortcut's path (lane runs included)
@@ -84,6 +88,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
         lanes = GetComponent<LaneChanger>();
         input = GetComponent<SwipeInput>();
         start = transform.position;
+        Distance = startDistance;
     }
 
     void OnEnable() => input.Swiped += OnSwiped;
@@ -220,8 +225,12 @@ public class VehicleController : MonoBehaviour, IRouteFollower
         }
 
         CheckShortcut();
-        if (stopAt >= 0f && lanes.Lane != stopLane)
-            lanes.Shift(stopLane > lanes.Lane ? 1 : -1);
+        pullOverWait -= dt;
+        if (stopAt >= 0f && lanes.Lane != stopLane && !lanes.Moving && pullOverWait <= 0f)
+        {
+            lanes.Shift(stopLane > lanes.Lane ? 1 : -1);  // one lane at a time, with a short pause between
+            pullOverWait = PullOverPause;
+        }
         lanes.Step(dt);
         StepAlleyLane(dt);
         Place();
@@ -299,7 +308,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
             float d = car.RouteDistance - alley.RejoinDistance;
             if (car.Lane != alley.Side || d <= -ExitClearBehind || d >= ExitClearAhead || car.Swerve())
                 continue;
-            if (car.RouteDistance > reported)
+            if (car.Yields && car.RouteDistance > reported)  // cars and buses still change lane, but never hurry
                 car.Hurry();
         }
     }
@@ -338,6 +347,9 @@ public class VehicleController : MonoBehaviour, IRouteFollower
         }
         return Mathf.Max(0.6f, speed * Mathf.Sqrt(left / stopLength));
     }
+
+    // Puts the scooter on the road now (used before driving starts, while this component is still disabled).
+    public void SnapToRoad() => Place();
 
     // Puts the scooter and the camera anchor on the road at the current distance and lane offset.
     // The anchor sits half a lane toward the road centre on the main road; on a shortcut it eases onto the path

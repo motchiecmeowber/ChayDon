@@ -8,7 +8,8 @@ using UnityEngine;
 // A yellow commit line lies 25 m before the alley mouth; the lane at that line decides alley or main road.
 public class RouteBuilder : MonoBehaviour
 {
-    const float FacadeX = 6.5f, PropDepth = 1.4f, SidewalkY = 0.25f, StraightLength = 100f, BranchLength = 30f;
+    const float FacadeX = 6.5f, PropDepth = 1.4f, SidewalkY = 0.25f, StraightLength = 100f;
+    const float DeliveryZ = 55f;  // the customer's door along the delivery straight
     const float LaneWidth = 3f;
     // Turn into an alley at full speed: from the side lane an arc of R 6.5 m to 76°, then R 6 m back to 45° where the
     // alley's first bend ends (about 1.1 s at 40 km/h). Points relative to the mouth (x toward the alley, y along the
@@ -67,7 +68,12 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] GameObject[] gentleBends;
     [Tooltip("90° bends: left, right.")]
     [SerializeField] GameObject[] sharpBends;
-    [SerializeField] GameObject branchEnd;
+    [Tooltip("Share of routes that end in a dead end just past the customer; the rest run on 200 m before one.")]
+    [SerializeField, Range(0f, 1f)] float deadEndShare = 0.5f;
+    [Tooltip("Glowing column at the kerb in front of the customer's house.")]
+    [SerializeField] Material beaconMaterial;
+    [Tooltip("Ground under the whole route, so no sky shows through gaps between houses.")]
+    [SerializeField] Material groundMaterial;
     [Tooltip("Straights with an alley mouth half way: mouth on the left, on the right.")]
     [SerializeField] GameObject[] alleyMouths;
     [Header("Alley")]
@@ -76,6 +82,8 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] GameObject[] alleyBends;
     [SerializeField] GameObject alleyGate;
     [SerializeField] GameObject[] alleyHouses;
+    [Tooltip("Small alley decor (shrine, parked scooters, plants) where no alley house fits, mostly near the mouths.")]
+    [SerializeField] GameObject[] alleyFillers;
     [Tooltip("At each alley mouth: a convex traffic mirror on the corner.")]
     [SerializeField] GameObject mouthMirror;
     [Tooltip("Parked scooters on the sidewalk beside alley mouths.")]
@@ -90,6 +98,12 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] GameObject customerHouse;
     [SerializeField] GameObject flag;
     [SerializeField] ObstacleSpawner obstacles;
+    [Tooltip("Bus shelter on the right sidewalk, about every busStopSpacing metres.")]
+    [SerializeField] GameObject busStop;
+    [SerializeField] float busStopSpacing = 350f;
+    [Tooltip("People walking on the main road's sidewalks (decoration).")]
+    [SerializeField] GameObject[] pedestrians;
+    [SerializeField] int walkersPerSide = 2;
     [Header("Layout")]
     [Tooltip("Main-road length in metres (GDD 3.2: 2000 coffee, 3000 flowers, 4000 pottery).")]
     [SerializeField] float length = 2000f;
@@ -123,9 +137,13 @@ public class RouteBuilder : MonoBehaviour
 
     readonly List<Built> built = new List<Built>();
     readonly List<Shortcut> shortcutList = new List<Shortcut>();
+    readonly List<float> busStops = new List<float>();
+    readonly List<bool> busStopWaiting = new List<bool>();
+    const float BusStopBusyShare = 0.7f;
     readonly Dictionary<GameObject, Bounds> localBoxes = new Dictionary<GameObject, Bounds>();
     readonly List<Footprint> blockers = new List<Footprint>();  // main-road houses and roads of the current shortcut block
     readonly List<Footprint> alleyRoad = new List<Footprint>(); // the current alley's road surface, mouth to mouth
+    readonly List<Footprint> alleyPoles = new List<Footprint>(); // electric poles of the current alley, against the walls
     readonly List<Footprint> mouthProps = new List<Footprint>(); // mirrors and parked scooters at the current alley's mouths
     bool recordHouses;
     Transform alleyRoot;  // alley being built: its diagonal, where alley houses go
@@ -140,17 +158,26 @@ public class RouteBuilder : MonoBehaviour
 
     public RoutePath Path { get; private set; }
 
-    // Route distance of the delivery stop box and its lane (right lane).
+    // Route distance of the customer's door and the lane the player pulls over into (-1 left, 1 right: the house's side).
     public float DeliveryDistance { get; private set; }
-    public int DeliveryLane => 1;
+    public int DeliveryLane { get; private set; } = 1;
 
-    // World position of the stop box, for the route map pin.
+    // World position of the stop, for the route map pin.
     public Vector3 DeliveryPoint { get; private set; }
 
     // Alley shortcuts in route order.
     public IReadOnlyList<Shortcut> Shortcuts => shortcutList;
 
+    // Route distances of the bus stops (right side), in order; buses stop there.
+    public IReadOnlyList<float> BusStops => busStops;
+
+    // For each bus stop: whether people wait there (buses pass empty stops).
+    public IReadOnlyList<bool> BusStopWaiting => busStopWaiting;
+
     void Awake() => Build();
+
+    // Main-road length of this run's order (GDD L by cargo); call before Awake (the run driver runs earlier).
+    public void SetLength(float metres) => length = metres;
 
     void Start()
     {
@@ -205,7 +232,8 @@ public class RouteBuilder : MonoBehaviour
         if (placed < shortcuts)
             Debug.LogWarning($"[RouteBuilder] Only {placed} of {shortcuts} shortcuts fit in {length:0} m.");
         PlaceStraight(false);  // calm last 100 m (GDD 4.2.1)
-        PlaceBranchEnd();
+        PlaceDeliveryStretch();
+        PlaceGround();
     }
 
     bool HasAlleyMouths => alleyMouths != null && alleyMouths.Length == 2 && alleyMouths[0] != null && alleyMouths[1] != null;
@@ -218,13 +246,18 @@ public class RouteBuilder : MonoBehaviour
         GameObject root = PlacePiece(straight);
         lastSharp = false;
         RecordRoad(root.transform);
-        PlaceRow(root.transform, 1f);
+        List<Footprint> stop = PlaceBusStop(root.transform, start);
+        PlaceRow(root.transform, 1f, stop);
         PlaceRow(root.transform, -1f);
+        if (stop == null)  // walkers would pass through the bus shelter
+            PlaceWalkers(root.transform, 1f);
+        PlaceWalkers(root.transform, -1f);
         if (withObstacles && obstacles != null)
         {
             Transform container = new GameObject("Obstacles").transform;
             container.SetParent(root.transform, false);
-            obstacles.Populate(container, start, StraightLength, allowWide, clearHead);
+            // No two-lane barrier beside a bus stop: a waiting bus plus a wide barrier would shut all three lanes.
+            obstacles.Populate(container, start, StraightLength, allowWide && stop == null, clearHead);
         }
     }
 
@@ -264,6 +297,7 @@ public class RouteBuilder : MonoBehaviour
         GameObject mouth = alleyMouths[side > 0 ? 1 : 0];
         blockers.Clear();
         alleyRoad.Clear();
+        alleyPoles.Clear();
         mouthProps.Clear();
         recordHouses = true;  // the block's main-road houses, which alley houses must not overlap
         PlaceStraight(true, false);  // no two-lane barriers in the 45 m before the commit line (GDD d_trong)
@@ -397,6 +431,9 @@ public class RouteBuilder : MonoBehaviour
             container.SetParent(root, false);
             container.SetPositionAndRotation(p1, h1);
             obstacles.PopulateAlley(container, diagonal);
+            alleyPoles.Clear();
+            foreach (Vector3 pole in obstacles.AlleyPoles)
+                alleyPoles.Add(Rectangle(pole, h1, 0.3f, 0.3f));
         }
         // The sidewalk openings (6 m, model DuongLon_100m_Hem*) stay clear of houses and sidewalk props.
         alleyRoad.Add(Rectangle(AtMouth(mouthIn.position, f, aIn, new Vector2(-1f, 0f)), hIn, 1.3f, 3f));
@@ -461,12 +498,13 @@ public class RouteBuilder : MonoBehaviour
                     continue;
                 width = AlleyWidthOf(prefab);
                 at = alleyStart + alleyHeading * new Vector3(side * AlleyHalf, 0f, z + width / 2f);
-                if (z + width <= alleyLength - AlleyHouseMargin && !Blocked(FootprintOf(prefab, at, face, true)))
+                if (z + width <= alleyLength - AlleyHouseMargin && !Blocked(FootprintOf(prefab, at, face, true)) &&
+                    !Hits(FootprintOf(prefab, at, face), alleyPoles))  // an awning would swallow a pole
                     chosen = prefab;
             }
             if (chosen == null)
             {
-                z += 1f;
+                z += PlaceAlleyFiller(side, face, z) ? 2f : 1f;
                 continue;
             }
             Instantiate(chosen, at, face, alleyRoot);
@@ -474,6 +512,22 @@ public class RouteBuilder : MonoBehaviour
             if (random.NextDouble() < GapChance)
                 z += 0.4f + (float)random.NextDouble();
         }
+    }
+
+    // Small decor against the alley's edge at z if it stays off the main road, its houses and the alley road.
+    bool PlaceAlleyFiller(float side, Quaternion face, float z)
+    {
+        if (alleyFillers == null || alleyFillers.Length == 0)
+            return false;
+        GameObject prefab = alleyFillers[random.Next(alleyFillers.Length)];
+        if (prefab == null)
+            return false;
+        Vector3 at = alleyStart + alleyHeading * new Vector3(side * (AlleyHalf + 0.6f), 0f, z + 1f);
+        Footprint spot = Rectangle(at, alleyHeading, 0.5f, 0.8f);
+        if (Blocked(spot) || Hits(spot, alleyPoles) || Hits(spot, mouthProps))
+            return false;
+        Instantiate(prefab, at, face, alleyRoot);
+        return true;
     }
 
     // Corner furniture of an alley mouth: a convex mirror facing out of the alley, a couple of parked scooters on the
@@ -623,21 +677,93 @@ public class RouteBuilder : MonoBehaviour
         return true;
     }
 
-    // The dead-end branch: stop box, customer's house and flag at its attach points.
-    void PlaceBranchEnd()
+    // The customer's straight: their house on a random side with a glowing beacon and the flag at the kerb in front.
+    // Then the road either ends in a row of houses across it, or runs on 200 m before one.
+    void PlaceDeliveryStretch()
     {
+        DeliveryLane = random.Next(2) == 0 ? -1 : 1;
+        float side = DeliveryLane;
         float start = Path.Length;
-        GameObject root = Instantiate(branchEnd, position, Quaternion.Euler(0f, yaw, 0f), transform);
-        Vector3 end = position + Quaternion.Euler(0f, yaw, 0f) * Vector3.forward * BranchLength;
-        Path.Add(position, yaw, end, yaw);
-        built.Add(new Built { root = root, start = start, end = Path.Length });
+        GameObject root = PlacePiece(straight);
+        lastSharp = false;
+        RecordRoad(root.transform);
+        Transform piece = root.transform;
+        var keepClear = new List<Footprint>();
+        if (customerHouse != null)
+        {
+            GameObject house = SpawnLocal(customerHouse, piece, new Vector3(side * FacadeX, SidewalkY, DeliveryZ),
+                                          Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f));
+            keepClear.Add(FootprintOf(customerHouse, house.transform.position, house.transform.rotation));
+        }
+        var kerb = new Vector3(side * (FacadeX - 1.2f), SidewalkY, DeliveryZ);
+        float frontage = customerHouse != null ? WidthOf(customerHouse, out _) * 0.5f + 1f : 4f;
+        keepClear.Add(Rectangle(piece.TransformPoint(kerb), piece.rotation, 1.2f, Mathf.Max(4f, frontage)));  // no props
+        PlaceBeacon(piece, kerb);
+        SpawnLocal(flag, piece, kerb + new Vector3(0f, 0f, 2.5f), Quaternion.identity);
+        PlaceRow(piece, side, keepClear);
+        PlaceRow(piece, -side);
+        PlaceWalkers(piece, -side);
+        DeliveryDistance = start + DeliveryZ;
+        DeliveryPoint = piece.TransformPoint(new Vector3(side * LaneWidth, 0f, DeliveryZ));
+        if (random.NextDouble() >= deadEndShare)
+        {
+            PlaceStraight(false);
+            PlaceStraight(false);
+        }
+        PlaceEndWall();
+    }
 
-        var points = root.GetComponent<AttachPoints>();
-        Transform stop = points != null ? points.Get("DiemGiao") : null;
-        DeliveryDistance = stop != null ? start + Vector3.Dot(stop.position - position, root.transform.forward) : Path.Length - 10f;
-        DeliveryPoint = stop != null ? stop.position : end;
-        Spawn(customerHouse, points != null ? points.Get("DiemNhaKhach") : null, root.transform);
-        Spawn(flag, points != null ? points.Get("DiemCoDich") : null, root.transform);
+    // A tall glowing column (no collider) that marks the stop from far away.
+    void PlaceBeacon(Transform piece, Vector3 local)
+    {
+        GameObject beacon = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+        Destroy(beacon.GetComponent<Collider>());
+        beacon.name = "Beacon";
+        beacon.transform.SetParent(piece, false);
+        beacon.transform.localPosition = local + Vector3.up * 4f;
+        beacon.transform.localScale = new Vector3(0.45f, 4f, 0.45f);  // the cylinder is 2 m tall: 8 m
+        if (beaconMaterial != null)
+            beacon.GetComponent<Renderer>().sharedMaterial = beaconMaterial;
+        beacon.AddComponent<Beacon>();
+    }
+
+    // Houses side by side across the road where it ends, facing back down the road.
+    void PlaceEndWall()
+    {
+        Built last = built[built.Count - 1];
+        var wall = new GameObject("EndWall").transform;
+        wall.SetParent(last.root.transform, false);
+        wall.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+        float halfWidth = FacadeX + 6f, x = -halfWidth;
+        for (int tries = 0; tries < 40 && x < halfWidth; tries++)
+        {
+            GameObject house = houses[random.Next(houses.Length)];
+            float width = WidthOf(house, out _);
+            SpawnLocal(house, wall, new Vector3(x + width / 2f, SidewalkY, 1f), Quaternion.Euler(0f, 180f, 0f));
+            x += width;
+        }
+    }
+
+    // One plane under everything built, a little below the road.
+    void PlaceGround()
+    {
+        if (groundMaterial == null)
+            return;
+        Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+        for (float s = 0f; s <= Path.Length; s += 10f)
+        {
+            Vector3 p = Path.Sample(s, out Quaternion _);
+            min = Vector3.Min(min, p);
+            max = Vector3.Max(max, p);
+        }
+        GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+        Destroy(ground.GetComponent<Collider>());
+        ground.name = "Ground";
+        ground.transform.SetParent(transform, true);
+        ground.transform.position = new Vector3((min.x + max.x) * 0.5f, -0.05f, (min.z + max.z) * 0.5f);
+        const float margin = 120f;  // the plane is 10 m across at scale 1
+        ground.transform.localScale = new Vector3((max.x - min.x + margin) / 10f, 1f, (max.z - min.z + margin) / 10f);
+        ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
     }
 
     // Places a road piece at the current pose and advances the pose to its DiemNoi point.
@@ -689,6 +815,11 @@ public class RouteBuilder : MonoBehaviour
             if (recordHouses && placed != null)
                 blockers.Add(FootprintOf(house, placed.transform.position, placed.transform.rotation));
             Vector3 propPosition = new Vector3(side * (FacadeX - PropDepth), SidewalkY, middle);
+            if (avoid != null && Hits(Rectangle(parent.TransformPoint(propPosition), parent.rotation, 0.6f, 0.6f), avoid))
+            {
+                z += width;  // a bus stop or an alley stands where the prop would go
+                continue;
+            }
             if (frontage == null || frontage.AllowsTallProps)
                 SpawnLocal(tallProps[random.Next(tallProps.Length)], parent, propPosition, propRotation);
             else if (random.Next(2) == 0)
@@ -750,6 +881,47 @@ public class RouteBuilder : MonoBehaviour
         return true;
     }
 
+    // A bus shelter half way along this straight's right sidewalk, if one is due; returns its footprint for the row's
+    // props to keep clear of (null if none).
+    List<Footprint> PlaceBusStop(Transform piece, float start)
+    {
+        float at = start + StraightLength * 0.5f;
+        bool due = busStop != null && at >= 200f && at < length - 300f &&
+                   (busStops.Count == 0 || at - busStops[busStops.Count - 1] >= busStopSpacing);
+        if (!due)
+            return null;
+        var local = new Vector3(FacadeX - 1.1f, SidewalkY, StraightLength * 0.5f);
+        SpawnLocal(busStop, piece, local, Quaternion.Euler(0f, -90f, 0f));
+        busStops.Add(at);
+        bool waiting = pedestrians != null && pedestrians.Length > 0 && random.NextDouble() < BusStopBusyShare;
+        busStopWaiting.Add(waiting);
+        for (int i = 0, count = waiting ? 1 + random.Next(3) : 0; i < count; i++)  // people waiting beside the shelter
+        {
+            GameObject prefab = pedestrians[random.Next(pedestrians.Length)];
+            if (prefab != null)
+                SpawnLocal(prefab, piece, new Vector3(FacadeX - 1.4f, SidewalkY, local.z + 2.4f + i * 0.8f),
+                           Quaternion.Euler(0f, -90f, 0f));
+        }
+        return new List<Footprint> { Rectangle(piece.TransformPoint(local), piece.rotation, 1f, 3f) };
+    }
+
+    // People walking up and down one sidewalk of a straight (decoration, no collisions with the scooter).
+    void PlaceWalkers(Transform piece, float side)
+    {
+        if (pedestrians == null || pedestrians.Length == 0)
+            return;
+        for (int i = 0; i < walkersPerSide; i++)
+        {
+            GameObject prefab = pedestrians[random.Next(pedestrians.Length)];
+            if (prefab == null)
+                continue;
+            float z = 5f + (float)random.NextDouble() * (StraightLength - 10f);
+            GameObject person = SpawnLocal(prefab, piece, new Vector3(side * (FacadeX - 0.5f), SidewalkY, z), Quaternion.identity);
+            person.AddComponent<Walker>().Begin(2f, StraightLength - 2f, 1f + 0.4f * (float)random.NextDouble(),
+                                                random.Next(2) == 0);
+        }
+    }
+
     static float WidthOf(GameObject house, out StreetFrontage frontage)
     {
         frontage = house.GetComponent<StreetFrontage>();
@@ -765,9 +937,4 @@ public class RouteBuilder : MonoBehaviour
         return go;
     }
 
-    static void Spawn(GameObject prefab, Transform point, Transform parent)
-    {
-        if (prefab != null && point != null)
-            Instantiate(prefab, point.position, point.rotation, parent);
-    }
 }

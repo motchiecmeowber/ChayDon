@@ -1,0 +1,247 @@
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+// Builds Prefabs/UI/Popups.prefab (GDD 6.2.4, figure "popup đơn, đơn bị hủy, tổng kết"): white rounded cards over a dim
+// layer on their own canvas above the HUD, laid out with layout groups so texts of any length fit. Same font, sprites
+// and dp units (360 x 780) as the HUD.
+public static class PopupBuilder
+{
+    const string PrefabPath = "Assets/_Project/Prefabs/UI/Popups.prefab";
+    const float CardWidth = 300f;
+
+    static readonly Color Ink = new Color32(0x2B, 0x2A, 0x33, 0xFF);
+    static readonly Color Muted = new Color32(0x6E, 0x6A, 0x73, 0xFF);
+    static readonly Color Red = new Color32(0xE5, 0x39, 0x35, 0xFF);
+    static readonly Color Gold = new Color32(0xC0, 0x8A, 0x10, 0xFF);
+    static readonly Color Note = new Color32(0xF3, 0xEF, 0xE8, 0xFF);
+    static readonly Color Track = new Color32(0xE4, 0xE0, 0xD8, 0xFF);
+    static readonly Color Yellow = new Color32(0xFF, 0xD5, 0x4F, 0xFF);
+
+    static TMP_FontAsset font;
+
+    [MenuItem("Chạy Đơn/Build Popups Prefab")]
+    static void Build()
+    {
+        HudBuilder.ConfigureSprites();
+        font = HudBuilder.CreateFontAsset();
+        Material shadow = HudBuilder.CreateShadowMaterial(font);
+
+        var root = new GameObject("Popups", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        root.SetActive(false);  // as in HudBuilder: nothing registers with the open scene while it is assembled
+        try
+        {
+            BuildLayout(root, shadow);
+            PrefabBuilder.EnsureFolder("Assets/_Project/Prefabs/UI");
+            PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+        GameObject contents = PrefabUtility.LoadPrefabContents(PrefabPath);
+        contents.SetActive(true);
+        PrefabUtility.SaveAsPrefabAsset(contents, PrefabPath);
+        PrefabUtility.UnloadPrefabContents(contents);
+        AssetDatabase.SaveAssets();
+        Debug.Log($"[PopupBuilder] Built {PrefabPath}.");
+    }
+
+    static void BuildLayout(GameObject root, Material shadow)
+    {
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 10;  // above the HUD
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(360f, 780f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0f;
+        root.AddComponent<CanvasScaleByAspect>();
+        var popups = root.AddComponent<Popups>();
+
+        RectTransform dim = HudBuilder.Rect("Dim", root.transform);
+        HudBuilder.Stretch(dim);
+        popups.dim = HudBuilder.Img(dim, null, new Color(0.08f, 0.08f, 0.1f, 0.45f), true);  // also blocks touches
+
+        RectTransform safe = HudBuilder.Rect("SafeArea", root.transform);
+        HudBuilder.Stretch(safe);
+        safe.gameObject.AddComponent<SafeAreaFitter>();
+
+        popups.order = BuildOrder(safe);
+        popups.cancel = BuildCancel(safe);
+        popups.summary = BuildSummary(safe);
+
+        RectTransform count = HudBuilder.Rect("Countdown", safe);
+        HudBuilder.Place(count, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 160));
+        popups.countdown = HudBuilder.Text(count, font, shadow, 120, Color.white, TextAlignmentOptions.Center, "3");
+    }
+
+    static OrderPopup BuildOrder(RectTransform parent)
+    {
+        RectTransform card = Card(parent, "Order");
+        var p = card.gameObject.AddComponent<OrderPopup>();
+        Label(card, "Đơn mới", 22, Ink, false);
+
+        RectTransform head = HudBuilder.Rect("Cargo", card);
+        HudBuilder.Row(head, 12, TextAnchor.UpperLeft, new RectOffset(0, 0, 0, 0));
+        RectTransform tile = HudBuilder.Rect("IconTile", head);
+        HudBuilder.Fixed(tile, 56, 56);
+        HudBuilder.Sliced(HudBuilder.Img(tile, HudBuilder.S("panel"), Yellow, false), 46f / 14f);
+        p.icon = HudBuilder.Child(tile, "Icon", HudBuilder.S("cup"), Color.white, new Vector2(38, 38)).GetComponent<Image>();
+        RectTransform names = Column(head, "Names", 2);
+        names.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+        p.cargoName = Label(names, "Cà phê sữa đá", 17, Ink, false);
+        p.damageHint = Label(names, "Đá tan theo thời gian", 14, Muted, true, FontStyles.Normal);
+
+        p.pickup = Pair(card, "Lấy tại", "Quán nước Ngon");
+        p.address = Pair(card, "Giao tới", "27 Lý Tự Trọng, Quận 1");
+        p.time = Pair(card, "Thời gian", "03:40");
+        p.pay = Pair(card, "Tiền công", "25 xu");
+        p.slot = Pair(card, "Khung giờ", "Sáng vắng");
+
+        RectTransform bubble = HudBuilder.Rect("Line", card);
+        HudBuilder.Sliced(HudBuilder.Img(bubble, HudBuilder.S("panel"), Note, false), 46f / 14f);
+        var pad = bubble.gameObject.AddComponent<VerticalLayoutGroup>();
+        pad.padding = new RectOffset(12, 12, 10, 10);
+        pad.childControlWidth = pad.childControlHeight = true;
+        pad.childForceExpandHeight = false;
+        p.line = Label(bubble, "Cô Ba: “Ly này khách đợi lâu rồi, chạy lẹ kẻo tan đá nghen!”", 14, Muted, true, FontStyles.Italic);
+
+        p.accept = MakeButton(card, "Nhận đơn", true);
+        return p;
+    }
+
+    static CancelPopup BuildCancel(RectTransform parent)
+    {
+        RectTransform card = Card(parent, "Cancel");
+        var p = card.gameObject.AddComponent<CancelPopup>();
+        Label(card, "Đơn bị hủy", 24, Red, false).alignment = TextAlignmentOptions.Center;
+        p.reason = Label(card, "Hết thời gian giao. Khách đã hủy đơn.", 15, Ink, true, FontStyles.Normal);
+        p.reason.alignment = TextAlignmentOptions.Center;
+        Pair(card, "Tiền công", "0 xu");
+        p.penalty = Pair(card, "Phạt", "-10 xu");
+        p.penalty.color = Red;
+        Pair(card, "EXP", "0");
+        p.next = MakeButton(card, "Màn kế", true);
+        p.home = MakeButton(card, "Về màn hình chính", false);
+        return p;
+    }
+
+    static SummaryPopup BuildSummary(RectTransform parent)
+    {
+        RectTransform card = Card(parent, "Summary");
+        var p = card.gameObject.AddComponent<SummaryPopup>();
+        Label(card, "Giao thành công", 22, Ink, false).alignment = TextAlignmentOptions.Center;
+        p.coins = Label(card, "+25 xu", 40, Gold, false);
+        p.coins.alignment = TextAlignmentOptions.Center;
+
+        RectTransform levelRow = HudBuilder.Rect("Level", card);
+        HudBuilder.Row(levelRow, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
+        levelRow.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        p.level = Label(levelRow, "Cấp 1", 16, Ink, false);
+        p.exp = Label(levelRow, "+10 EXP", 15, Ink, false, FontStyles.Normal);
+        p.exp.alignment = TextAlignmentOptions.MidlineRight;
+
+        RectTransform track = HudBuilder.Rect("ExpTrack", card);
+        HudBuilder.Fixed(track, 0, 10);
+        HudBuilder.Sliced(HudBuilder.Img(track, HudBuilder.S("pill"), Track, false), 63f / 5f);
+        p.expFill = HudBuilder.Rect("Fill", track);
+        p.expFill.anchorMin = Vector2.zero;
+        p.expFill.anchorMax = new Vector2(0.4f, 1f);
+        p.expFill.offsetMin = p.expFill.offsetMax = Vector2.zero;
+        HudBuilder.Sliced(HudBuilder.Img(p.expFill, HudBuilder.S("pill"), HudBuilder.Blue, false), 63f / 5f);
+
+        // New Memory Card (filled in the next step; hidden when no card was earned)
+        RectTransform cardBox = Column(card, "NewCard", 6);
+        cardBox.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+        Label(cardBox, "Thẻ mới", 15, Muted, false, FontStyles.Normal).alignment = TextAlignmentOptions.Center;
+        RectTransform face = HudBuilder.Rect("Card", cardBox);
+        HudBuilder.Fixed(face, 110, 150);
+        HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), new Color32(0x6E, 0xA8, 0x7C, 0xFF), false), 46f / 16f);
+        RectTransform nameRt = HudBuilder.Rect("Name", face);
+        HudBuilder.Place(nameRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(100, 24));
+        p.cardName = HudBuilder.Text(nameRt, font, null, 14, Color.white, TextAlignmentOptions.Center, "Lý Tự Trọng");
+        p.card = cardBox.gameObject;
+
+        p.next = MakeButton(card, "Màn kế", true);
+        p.home = MakeButton(card, "Về màn hình chính", false);
+        return p;
+    }
+
+    // ---------- card pieces ----------
+
+    // White rounded card in the middle of the screen; its height follows its content.
+    static RectTransform Card(RectTransform parent, string name)
+    {
+        RectTransform card = HudBuilder.Rect(name, parent);
+        HudBuilder.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CardWidth, 0));
+        HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), Color.white, true), 46f / 20f);
+        card.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -4);
+        var col = card.gameObject.AddComponent<VerticalLayoutGroup>();
+        col.padding = new RectOffset(16, 16, 16, 16);
+        col.spacing = 10;
+        col.childControlWidth = col.childControlHeight = true;
+        col.childForceExpandWidth = true;
+        col.childForceExpandHeight = false;
+        card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        return card;
+    }
+
+    static RectTransform Column(RectTransform parent, string name, float spacing)
+    {
+        RectTransform rt = HudBuilder.Rect(name, parent);
+        var col = rt.gameObject.AddComponent<VerticalLayoutGroup>();
+        col.spacing = spacing;
+        col.childControlWidth = col.childControlHeight = true;
+        col.childForceExpandWidth = true;
+        col.childForceExpandHeight = false;
+        return rt;
+    }
+
+    static TMP_Text Label(RectTransform parent, string text, float size, Color color, bool wrap, FontStyles style = FontStyles.Bold)
+    {
+        TMP_Text t = HudBuilder.Text(HudBuilder.Rect("Text", parent), font, null, size, color, TextAlignmentOptions.TopLeft, text);
+        t.fontStyle = style;
+        if (wrap)
+            t.textWrappingMode = TextWrappingModes.Normal;
+        return t;
+    }
+
+    // "Label ........ value" row; returns the value text.
+    static TMP_Text Pair(RectTransform parent, string label, string value)
+    {
+        RectTransform row = HudBuilder.Rect(label, parent);
+        HudBuilder.Row(row, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 2, 2));
+        row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        Label(row, label, 15, Ink, false, FontStyles.Normal);
+        TMP_Text v = Label(row, value, 15, Ink, true);  // long addresses wrap instead of overlapping the label
+        v.alignment = TextAlignmentOptions.MidlineRight;
+        v.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+        return v;
+    }
+
+    static void Spacer(RectTransform parent, float height)
+    {
+        var le = HudBuilder.Rect("Space", parent).gameObject.AddComponent<LayoutElement>();
+        le.minHeight = le.preferredHeight = height;
+    }
+
+    // Pill button: primary (blue, white text) or secondary (cream, dark text).
+    static Button MakeButton(RectTransform parent, string label, bool primary)
+    {
+        if (primary)
+            Spacer(parent, 6f);  // a little more room above the first button
+        RectTransform rt = HudBuilder.Rect(label, parent);
+        HudBuilder.Fixed(rt, 0, 48);
+        Image bg = HudBuilder.Img(rt, HudBuilder.S("pill"), primary ? HudBuilder.Blue : HudBuilder.Cream, true);
+        HudBuilder.Sliced(bg, 63f / 24f);
+        var button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = bg;
+        RectTransform text = HudBuilder.Rect("Label", rt);
+        HudBuilder.Stretch(text);
+        HudBuilder.Text(text, font, null, 18, primary ? Color.white : Ink, TextAlignmentOptions.Center, label);
+        return button;
+    }
+}

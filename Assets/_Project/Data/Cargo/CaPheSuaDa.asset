@@ -13,6 +13,13 @@ MonoBehaviour:
   m_Name: CaPheSuaDa
   m_EditorClassIdentifier: Assembly-CSharp::CargoData
   displayName: "C\xE0 ph\xEA s\u1EEFa \u0111\xE1"
+  shopName: "Qu\xE1n n\u01B0\u1EDBc Ngon"
+  damageHint: "\u0110\xE1 tan theo th\u1EDDi gian"
+  orderLine: "C\xF4 Ba: \u201CLy n\xE0y kh\xE1ch \u0111\u1EE3i l\xE2u r\u1ED3i, ch\u1EA1y
+    l\u1EB9 k\u1EBBo tan \u0111\xE1 nghen!\u201D"
+  icon: {fileID: 21300000, guid: 40e06cee1eb612743aefc20382d95384, type: 3}
+  unlockLevel: 1
+  routeLength: 2000
   decayTime: 720
   joltSensitivity: 0.1
   hitDamage: 8

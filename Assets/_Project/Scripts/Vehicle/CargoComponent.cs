@@ -18,6 +18,9 @@ public class CargoComponent : MonoBehaviour
 
     public CargoData Data => cargo;
 
+    // Sets the cargo of this run's order; call before Start (the run driver does it in Awake).
+    public void SetCargo(CargoData data) => cargo = data;
+
     // Integrity in percent, 100 at pick-up.
     public float Q { get; private set; } = 100f;
 
@@ -35,9 +38,12 @@ public class CargoComponent : MonoBehaviour
         ShowStage();
     }
 
+    // False before the run starts and after it ends: no wear, no damage (the cargo still shows on the scooter).
+    public bool Wearing { get; set; } = true;
+
     void Update()
     {
-        if (broken || cargo == null)
+        if (broken || cargo == null || !Wearing)
             return;
         float loss = cargo.joltSensitivity * Mathf.Max(0f, RoadShake - SafeShake) * Time.deltaTime;
         if (cargo.decayTime > 0f)
@@ -53,7 +59,7 @@ public class CargoComponent : MonoBehaviour
 
     float Damage(float amount)
     {
-        if (broken || !enabled || amount <= 0f)  // disabled once the order is over
+        if (broken || !enabled || !Wearing || amount <= 0f)  // not during the order popup or after the order
             return 0f;
         float before = Q;
         Q = Mathf.Max(0f, Q - amount);

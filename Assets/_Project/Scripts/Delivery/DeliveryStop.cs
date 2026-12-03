@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// The customer's stop at the end of the route (DiemGiao): near it the scooter pulls over into the right lane by itself,
+// The customer's stop at the end of the route (DiemGiao): near it the scooter pulls over into the lane on the house's side by itself,
 // then ArrivedAtCustomer is raised once it stands still.
 public class DeliveryStop : MonoBehaviour
 {

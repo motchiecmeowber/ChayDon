@@ -5,6 +5,17 @@ using UnityEngine;
 public class CargoData : ScriptableObject
 {
     public string displayName;
+    [Tooltip("Shop it is picked up from (GDD 3.2), shown on the order popup.")]
+    public string shopName;
+    [Tooltip("How it gets damaged, one short line for the order popup.")]
+    public string damageHint;
+    [Tooltip("Cô Ba's line on the order popup.")]
+    [TextArea] public string orderLine;
+    public Sprite icon;
+    [Tooltip("Player level from which this cargo is ordered.")]
+    public int unlockLevel = 1;
+    [Tooltip("Main-road length of its route in metres (GDD L).")]
+    public float routeLength = 2000f;
     [Tooltip("Seconds until it spoils from time alone; 0 = never (GDD τ_decay).")]
     public float decayTime;
     [Tooltip("Q% lost per second per m/s² of road shake above 2 m/s² (GDD β_jolt).")]

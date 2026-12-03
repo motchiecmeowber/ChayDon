@@ -15,6 +15,9 @@ public class LaneChanger : MonoBehaviour
     // Metres from the road centre line.
     public float Offset { get; private set; }
 
+    // True while a lane change is under way.
+    public bool Moving => elapsed < changeTime;
+
     // Sideways speed in m/s, used for the lean.
     public float LateralSpeed { get; private set; }
 

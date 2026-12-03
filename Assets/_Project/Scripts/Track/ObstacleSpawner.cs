@@ -27,6 +27,9 @@ public class ObstacleSpawner : MonoBehaviour
     [Tooltip("Share of alley rows between poles that are blocks rather than potholes or puddles.")]
     [SerializeField, Range(0f, 1f)] float alleyBlockShare = 0.4f;
     [SerializeField] GameObject alleyPole;
+    [Tooltip("People walking in an alley sub-lane; hitting one slows the scooter, then they step aside.")]
+    [SerializeField] GameObject[] alleyPeople;
+    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.25f;
     [Tooltip("Sagging wire bundle; stretched between poles and hung across the alley at each pole.")]
     [SerializeField] GameObject alleyWires;
     [Tooltip("Average obstacle rows per 100 m.")]
@@ -62,9 +65,13 @@ public class ObstacleSpawner : MonoBehaviour
     }
 
     // Obstacle rows along an alley of 'length' metres that runs along the container's +Z.
+    // World positions of the poles placed by the last PopulateAlley (alley houses with awnings keep clear of them).
+    public readonly System.Collections.Generic.List<Vector3> AlleyPoles = new System.Collections.Generic.List<Vector3>();
+
     public void PopulateAlley(Transform container, float length)
     {
         random ??= new System.Random(seed);
+        AlleyPoles.Clear();
         float poleSide = random.Next(2) == 0 ? -1f : 1f;
         bool hasPole = false;
         Vector3 lastPole = Vector3.zero;
@@ -75,6 +82,7 @@ public class ObstacleSpawner : MonoBehaviour
             {
                 Vector3 at = new Vector3(poleSide * AlleyWallX, 0f, z);
                 PlacePole(container, at, hasPole ? lastPole : (Vector3?)null);
+                AlleyPoles.Add(container.TransformPoint(at));
                 lastPole = at;
                 hasPole = true;
                 poleSide = -poleSide;
@@ -92,6 +100,16 @@ public class ObstacleSpawner : MonoBehaviour
                     block.transform.SetLocalPositionAndRotation(new Vector3(side * AlleyWallX, 0f, z),
                                                                 Quaternion.Euler(0f, side < 0f ? 180f : 0f, 0f));
                     AddTrigger(block, new Vector3(BlockWidth, BlockHeight, BlockLength));
+                }
+                continue;
+            }
+            if (alleyPeople != null && alleyPeople.Length > 0 && random.NextDouble() < alleyPersonShare)
+            {
+                GameObject person = Spawn(Pick(alleyPeople), container, z, 0, 0, ObstacleKind.Vehicle);
+                if (person != null)
+                {
+                    person.transform.localPosition = new Vector3(side * AlleyLaneX, 0f, z);
+                    person.AddComponent<Walker>().Begin(z - 3f, z + 3f, 0.8f, random.Next(2) == 0);
                 }
                 continue;
             }

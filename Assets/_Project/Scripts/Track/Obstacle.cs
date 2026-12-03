@@ -18,6 +18,8 @@ public class Obstacle : MonoBehaviour
     public ObstacleKind kind;
     public int minLane;
     public int maxLane;
+    [Tooltip("Vehicle that a hit treats like a heavy barrier (cars, buses).")]
+    public bool heavy;
 
     // Raised when the scooter hits it, with the scooter's position; AI vehicles use it to swerve.
     public event Action<Vector3> Struck;

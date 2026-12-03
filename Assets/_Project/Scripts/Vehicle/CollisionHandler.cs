@@ -56,6 +56,10 @@ public class CollisionHandler : MonoBehaviour
                 vehicle.Crash(heavyRecoil, heavyHold, heavyRecover);
                 Report(obstacle.kind, Crash());
                 break;
+            case ObstacleKind.Vehicle when obstacle.heavy:  // car or bus: like a concrete block
+                vehicle.Crash(heavyRecoil, heavyHold, heavyRecover);
+                Report(obstacle.kind, Crash());
+                break;
             case ObstacleKind.Vehicle:
                 vehicle.Slow(vehicleTime, vehicleSpeed, vehicleTime);
                 obstacle.Strike(transform.position);

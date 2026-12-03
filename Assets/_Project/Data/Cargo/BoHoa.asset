@@ -13,6 +13,13 @@ MonoBehaviour:
   m_Name: BoHoa
   m_EditorClassIdentifier: Assembly-CSharp::CargoData
   displayName: "B\xF3 hoa"
+  shopName: "Ti\u1EC7m hoa B\u1ED1n M\xF9a"
+  damageHint: "Hoa d\u1EADp khi va ch\u1EA1m"
+  orderLine: "C\xF4 Ba: \u201CB\xF3 hoa n\xE0y ng\u01B0\u1EDDi ta t\u1EB7ng nhau
+    \u0111\xF3, \xDAt ch\u1EA1y \xEAm k\u1EBBo d\u1EADp hoa nghen!\u201D"
+  icon: {fileID: 21300000, guid: 40e06cee1eb612743aefc20382d95384, type: 3}
+  unlockLevel: 2
+  routeLength: 3000
   decayTime: 0
   joltSensitivity: 0.2
   hitDamage: 15
