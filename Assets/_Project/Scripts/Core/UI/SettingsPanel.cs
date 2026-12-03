@@ -1,10 +1,11 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Cài đặt: switches for vibration, music and sound; in a run also Về nhà and Chơi lại. The close button, a tap
-// outside or Back closes it (in a run that resumes the order). Opened from the gear on the main screen and from the
-// pause button in a run.
+// Cài đặt: switches for vibration, music and sound; in a run also Về nhà and Chơi lại, each asked once more in a small
+// confirm card first (the order in progress is dropped). The close button, a tap outside or Back closes it (in a run
+// that resumes the order). Opened from the gear on the main screen and from the pause button in a run.
 public class SettingsPanel : MonoBehaviour
 {
     [Serializable]
@@ -23,6 +24,16 @@ public class SettingsPanel : MonoBehaviour
     public Switch vibrate, music, sound;
     public Button home;    // only in a run
     public Button replay;  // only in a run
+
+    [Header("Confirm card (only in a run)")]
+    public GameObject confirm;
+    public TMP_Text confirmTitle;
+    public TMP_Text confirmText;
+    public TMP_Text confirmYesLabel;
+    public Button confirmYes;
+    public Button confirmNo;
+
+    Action confirmed;
 
     public event Action Closed;
     public event Action HomePressed;
@@ -49,14 +60,27 @@ public class SettingsPanel : MonoBehaviour
         music.button.onClick.AddListener(() => { MusicOn = !MusicOn; Refresh(); });
         sound.button.onClick.AddListener(() => { SoundOn = !SoundOn; Refresh(); });
         if (home != null)
-            home.onClick.AddListener(() => HomePressed?.Invoke());
+            home.onClick.AddListener(() => Ask("Về nhà?", "Đơn đang chạy sẽ bị bỏ. Bạn không mất xu nhưng cũng không " +
+                                               "nhận được gì.", "Về nhà", () => HomePressed?.Invoke()));
         if (replay != null)
-            replay.onClick.AddListener(() => ReplayPressed?.Invoke());
+            replay.onClick.AddListener(() => Ask("Chơi lại đơn này?", "Đơn sẽ bắt đầu lại từ đầu, thời gian và hàng " +
+                                                 "như lúc mới nhận.", "Chơi lại", () => ReplayPressed?.Invoke()));
+        if (confirm != null)
+        {
+            confirmNo.onClick.AddListener(() => confirm.SetActive(false));
+            confirmYes.onClick.AddListener(() =>
+            {
+                confirm.SetActive(false);
+                confirmed?.Invoke();
+            });
+        }
     }
 
     public void Show()
     {
         gameObject.SetActive(true);
+        if (confirm != null)
+            confirm.SetActive(false);
         transform.SetAsLastSibling();
         Refresh();
     }
@@ -68,6 +92,22 @@ public class SettingsPanel : MonoBehaviour
         PlayerPrefs.Save();
         gameObject.SetActive(false);
         Closed?.Invoke();
+    }
+
+    // The confirm card over the panel: title, what happens, Ở lại / the action.
+    void Ask(string title, string text, string yes, Action then)
+    {
+        if (confirm == null)
+        {
+            then();
+            return;
+        }
+        confirmTitle.text = title;
+        confirmText.text = text;
+        confirmYesLabel.text = yes;
+        confirmed = then;
+        confirm.SetActive(true);
+        confirm.transform.SetAsLastSibling();
     }
 
     void Refresh()

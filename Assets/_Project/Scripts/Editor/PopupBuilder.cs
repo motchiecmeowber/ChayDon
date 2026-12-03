@@ -98,7 +98,7 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Order");
         var p = card.gameObject.AddComponent<OrderPopup>();
-        Label(card, "Đơn mới", 22, Ink, false);
+        Band(card, "Đơn mới", Orange);
 
         RectTransform head = HudBuilder.Rect("Cargo", card);
         HudBuilder.Row(head, 12, TextAnchor.UpperLeft, new RectOffset(0, 0, 0, 0));
@@ -145,7 +145,7 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Cancel");
         var p = card.gameObject.AddComponent<CancelPopup>();
-        Label(card, "Đơn bị hủy", 24, Red, false).alignment = TextAlignmentOptions.Center;
+        Band(card, "Đơn bị hủy", Red);
         p.reason = Label(card, "Hết thời gian giao. Khách đã hủy đơn.", 15, Ink, true, FontStyles.Normal);
         p.reason.alignment = TextAlignmentOptions.Center;
         Pair(card, "Tiền công", "0 xu");
@@ -161,7 +161,7 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Summary");
         var p = card.gameObject.AddComponent<SummaryPopup>();
-        Label(card, "Giao thành công", 22, Ink, false).alignment = TextAlignmentOptions.Center;
+        Band(card, "Giao thành công", CardGreen);
         p.coins = Label(card, "+25 xu", 40, Gold, false);
         p.coins.alignment = TextAlignmentOptions.Center;
         RectTransform banner = HudBuilder.Rect("LevelUp", card);
@@ -209,12 +209,14 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Quiz");
         var p = card.gameObject.AddComponent<QuizPopup>();
-        RectTransform head = HudBuilder.Rect("Head", card);
-        HudBuilder.Row(head, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
-        head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-        p.street = Label(head, "Câu hỏi về đường Lê Duẩn", 15, Muted, true, FontStyles.Normal);
+        RectTransform head = Band(card, null, HudBuilder.Blue);  // the street on the band, the clock at its right
+        p.street = Label(head, "Câu hỏi về đường Lê Duẩn", 16, Color.white, false);
+        p.street.enableAutoSizing = true;
+        p.street.fontSizeMin = 12;
+        p.street.fontSizeMax = p.street.fontSize;
+        p.street.alignment = TextAlignmentOptions.MidlineLeft;
         p.street.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        p.clock = Label(head, "15", 20, Ink, false);
+        p.clock = Label(head, "15", 22, Color.white, false);
         p.clock.alignment = TextAlignmentOptions.MidlineRight;
 
         RectTransform track = HudBuilder.Rect("ClockTrack", card);
@@ -316,13 +318,28 @@ public static class PopupBuilder
 
     // ---------- card pieces ----------
 
+    // Coloured title band at the top of a card, white bold title (or, with no title, an empty row for its own content).
+    static RectTransform Band(RectTransform card, string title, Color color)
+    {
+        RectTransform band = HudBuilder.Rect("Band", card);
+        HudBuilder.Fixed(band, 0, 48);
+        HudBuilder.Sliced(HudBuilder.Img(band, HudBuilder.S("pill"), color, false), 63f / 24f);
+        HudBuilder.Row(band, 8, TextAnchor.MiddleCenter, new RectOffset(18, 18, 0, 0));
+        band.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        if (title != null)
+            Label(band, title, 20, Color.white, false).alignment = TextAlignmentOptions.Center;
+        return band;
+    }
+
     // White rounded card in the middle of the screen; its height follows its content.
     static RectTransform Card(RectTransform parent, string name)
     {
         RectTransform card = HudBuilder.Rect(name, parent);
         HudBuilder.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CardWidth, 0));
         HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), Color.white, true), 46f / 20f);
-        card.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -4);
+        var drop = card.gameObject.AddComponent<Shadow>();
+        drop.effectColor = new Color(0f, 0f, 0f, 0.3f);
+        drop.effectDistance = new Vector2(0, -6);
         var col = card.gameObject.AddComponent<VerticalLayoutGroup>();
         col.padding = new RectOffset(16, 16, 16, 16);
         col.spacing = 10;

@@ -72,7 +72,8 @@ public static class RunSceneSetup
         ("XeAI/XeShipperKhac_1", 8.5f, 0.5f), ("XeAI/XeShipperKhac_2", 8.5f, 0.5f),
     };
     // Cars, trucks and buses from the Low Poly Cars pack (Asset Store, not in git): speed in m/s. Their models lie along
-    // X with the front at −X, so they are turned 90° (Car_5, Car_6 and trucks face +X: −90°). Every colour of each model is used.
+    // X with the front at −X, so they are turned 90° (Car_5, Car_6, the trucks and the bus face +X: −90°). Every colour of
+    // each model is used.
     const string CarPack = "Assets/BrokenVector/LowPolyCarPack/Prefabs";
     const float CarPackYaw = 90f;
     static readonly string[] CarColours = { "Blue", "Green", "Purple", "Red", "Silver", "Yellow" };
@@ -80,7 +81,7 @@ public static class RunSceneSetup
     {
         ("Car_1", 8f, TrafficKind.Car, CarPackYaw), ("Car_2", 8f, TrafficKind.Car, CarPackYaw), ("Car_3", 8f, TrafficKind.Car, CarPackYaw),
         ("Car_4", 8f, TrafficKind.Car, CarPackYaw), ("Car_5", 8f, TrafficKind.Car, -CarPackYaw), ("Car_6", 8f, TrafficKind.Car, -CarPackYaw),
-        ("Truck_1", 6.5f, TrafficKind.Car, -CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, -CarPackYaw), ("Bus", 6f, TrafficKind.Bus, CarPackYaw),
+        ("Truck_1", 6.5f, TrafficKind.Car, -CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, -CarPackYaw), ("Bus", 6f, TrafficKind.Bus, -CarPackYaw),
     };
     // Share of each kind in the traffic (Sài Gòn: mostly scooters), split evenly between that kind's prefabs.
     const float ScooterShare = 0.779f, CarShare = 0.174f, BusShare = 0.047f;

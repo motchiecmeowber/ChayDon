@@ -142,53 +142,54 @@ public static class HudBuilder
         Stretch(safe);
         safe.gameObject.AddComponent<SafeAreaFitter>();
 
-        // Pause: translucent round button; it stops the order and opens Cài đặt
+        // Pause: white round button (as on the main screen); it stops the order and opens Cài đặt
         RectTransform pause = Rect("Pause", safe);
-        Place(pause, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -10), new Vector2(52, 52));
-        Image pauseBg = Img(pause, S("circle"), DarkGlass, true);
-        hud.pauseButton = pause.gameObject.AddComponent<Button>();
-        hud.pauseButton.targetGraphic = pauseBg;
-        Touch(hud.pauseButton);
-        Child(pause, "Ring", S("ring"), new Color(1f, 1f, 1f, 0.35f), new Vector2(52, 52));
-        Child(pause, "Icon", S("pause"), Color.white, new Vector2(28, 28));
+        Place(pause, new Vector2(0, 1), new Vector2(0.5f, 0.5f), new Vector2(35, -33), Vector2.zero);
+        hud.pauseButton = IconButton(pause, "pause", 46, Ink, 0f);
+        hud.pauseButton.targetGraphic.color = Color.white;
 
-        // Timer, coins
-        RectTransform timer = Rect("Timer", safe);
-        Place(timer, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -6), new Vector2(200, 50));
-        hud.timerText = Text(timer, font, shadow, 40, Color.white, TextAlignmentOptions.Center, "01:25");
+        // Timer and coins: white pills with a soft shadow, ink text
+        RectTransform timer = Pill(safe, "Timer", new Vector2(0.5f, 1), new Vector2(0, -10), new Vector2(112, 46));
+        hud.timerText = Text(Inner(timer), font, null, 28, Ink, TextAlignmentOptions.Center, "01:25");
 
-        RectTransform coins = Rect("Coins", safe);
-        Place(coins, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-14, -12), new Vector2(110, 32));
-        Row(coins, 6, TextAnchor.MiddleRight, new RectOffset(0, 0, 0, 0));
-        Fixed(Child(coins, "Coin", S("coin"), Color.white, new Vector2(24, 24)), 24, 24);
-        hud.coinsText = Text(Rect("Value", coins), font, shadow, 22, Color.white, TextAlignmentOptions.MidlineRight, "1.250");
+        RectTransform coins = Pill(safe, "Coins", new Vector2(1, 1), new Vector2(-12, -10), new Vector2(92, 46));  // clear of the timer
+        RectTransform coinIcon = Rect("Coin", coins);
+        Place(coinIcon, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(20, 0), new Vector2(24, 24));
+        Img(coinIcon, S("coin"), Color.white, false);
+        RectTransform coinValue = Inner(coins);
+        coinValue.offsetMin = new Vector2(34, 0);
+        coinValue.offsetMax = new Vector2(-12, 0);
+        hud.coinsText = Text(coinValue, font, null, 20, Ink, TextAlignmentOptions.MidlineRight, "1.250");
 
-        // Delivery address pill
+        // Delivery address: white pill under the timer, an orange house badge before the street
         RectTransform addr = Rect("Address", safe);
-        Place(addr, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -60), new Vector2(180, 30));
-        Sliced(Img(addr, S("pill"), DarkGlass, false), 63f / 15f);
+        Place(addr, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -62), new Vector2(180, 34));
+        Sliced(Img(addr, S("pill"), Color.white, false), 63f / 17f);
+        SoftShadow(addr);
         Row(addr, 6, TextAnchor.MiddleCenter, new RectOffset(4, 14, 3, 3));
         addr.gameObject.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
-        RectTransform badge = Child(addr, "Badge", S("circle"), Cream, new Vector2(24, 24));
-        Fixed(badge, 24, 24);
-        Child(badge, "Home", S("home"), Color.white, new Vector2(16, 16));
-        hud.addressText = Text(Rect("Text", addr), font, null, 14, Color.white, TextAlignmentOptions.MidlineLeft, "27 Lý Tự Trọng");
+        RectTransform badge = Child(addr, "Badge", S("circle"), Orange, new Vector2(26, 26));
+        Fixed(badge, 26, 26);
+        Child(badge, "Home", S("house"), Color.white, new Vector2(16, 16));
+        hud.addressText = Text(Rect("Text", addr), font, null, 15, Ink, TextAlignmentOptions.MidlineLeft, "27 Lý Tự Trọng");
 
-        // Q% row: cargo badge whose ring shows the state, bar, value
+        // Q% row on a white pill: cargo badge whose ring shows the state, bar, value
         RectTransform q = Rect("Integrity", safe);
-        Place(q, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -96), new Vector2(236, 38));
+        Place(q, new Vector2(0.5f, 1), new Vector2(0.5f, 1), new Vector2(0, -102), new Vector2(244, 42));
+        Sliced(Img(q, S("pill"), Color.white, false), 63f / 21f);
+        SoftShadow(q);
         RectTransform cargo = Child(q, "Cargo", S("circle"), Cream, new Vector2(38, 38));
         cargo.anchorMin = cargo.anchorMax = cargo.pivot = new Vector2(0, 0.5f);
-        cargo.anchoredPosition = Vector2.zero;
+        cargo.anchoredPosition = new Vector2(2f, 0f);
         cargo.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -3);
         hud.cargoRing = Child(cargo, "Ring", S("ring"), Green, new Vector2(40, 40)).GetComponent<Image>();
         Child(cargo, "Icon", S("cup"), Color.white, new Vector2(24, 24));
         RectTransform track = Rect("Track", q);
         track.anchorMin = new Vector2(0, 0.5f);
         track.anchorMax = new Vector2(1, 0.5f);
-        track.offsetMin = new Vector2(46, -6);
-        track.offsetMax = new Vector2(-48, 6);
-        Sliced(Img(track, S("pill"), new Color(0.17f, 0.16f, 0.2f, 0.5f), false), 63f / 6f);
+        track.offsetMin = new Vector2(48, -6);
+        track.offsetMax = new Vector2(-54, 6);
+        Sliced(Img(track, S("pill"), new Color32(0xE4, 0xE0, 0xD8, 0xFF), false), 63f / 6f);
         hud.qFill = Rect("Fill", track);
         hud.qFill.anchorMin = Vector2.zero;
         hud.qFill.anchorMax = new Vector2(0.82f, 1);
@@ -198,12 +199,12 @@ public static class HudBuilder
         RectTransform qVal = Rect("Value", q);
         qVal.anchorMin = qVal.anchorMax = qVal.pivot = new Vector2(1, 0.5f);
         qVal.sizeDelta = new Vector2(44, 24);
-        qVal.anchoredPosition = Vector2.zero;
-        hud.qText = Text(qVal, font, shadow, 16, Color.white, TextAlignmentOptions.MidlineRight, "82%");
+        qVal.anchoredPosition = new Vector2(-10f, 0f);
+        hud.qText = Text(qVal, font, null, 16, Ink, TextAlignmentOptions.MidlineRight, "82%");
 
         // Route map (style 2: translucent dark card): roads drawn by RouteMapGraphic, clipped to the card
         RectTransform map = Rect("Map", safe);
-        Place(map, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -150), new Vector2(112, 150));
+        Place(map, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-12, -158), new Vector2(112, 150));
         Sliced(Img(map, S("panel"), new Color(0.17f, 0.16f, 0.2f, 0.62f), false), 46f / 18f);
         RectTransform viewport = Rect("Viewport", map);
         Stretch(viewport);
@@ -241,6 +242,33 @@ public static class HudBuilder
         ring.fillClockwise = true;
         horn.cooldownRing = ring;
         hud.horn = horn;
+    }
+
+    static readonly Color Ink = new Color32(0x2B, 0x2A, 0x33, 0xFF);
+    static readonly Color Orange = new Color32(0xFF, 0x65, 0x00, 0xFF);  // palette "cam"
+
+    // White pill with a soft shadow at an anchor of the safe area (pivot on the same corner/edge).
+    static RectTransform Pill(RectTransform parent, string name, Vector2 anchor, Vector2 pos, Vector2 size)
+    {
+        RectTransform rt = Rect(name, parent);
+        Place(rt, anchor, anchor, pos, size);
+        Sliced(Img(rt, S("pill"), Color.white, false), 63f / 23f);
+        SoftShadow(rt);
+        return rt;
+    }
+
+    static RectTransform Inner(RectTransform parent)
+    {
+        RectTransform rt = Rect("Value", parent);
+        Stretch(rt);
+        return rt;
+    }
+
+    internal static void SoftShadow(RectTransform rt)
+    {
+        var s = rt.gameObject.AddComponent<Shadow>();
+        s.effectColor = new Color(0f, 0f, 0f, 0.2f);
+        s.effectDistance = new Vector2(0, -3);
     }
 
     // ---------- small layout helpers (also used by PopupBuilder and HomeSceneSetup) ----------

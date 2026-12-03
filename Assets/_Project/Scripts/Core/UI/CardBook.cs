@@ -8,7 +8,8 @@ using UnityEngine.UI;
 public class CardBook : MonoBehaviour
 {
     static readonly Color Owned = new Color32(0x19, 0xA6, 0x3E, 0xFF);
-    static readonly Color Missing = new Color32(0xC9, 0xCB, 0xD1, 0xFF);
+    static readonly Color Missing = new Color32(0xFF, 0xFF, 0xFF, 0xB0);  // white, half see-through
+    static readonly Color Ink = new Color32(0x2B, 0x2A, 0x33, 0xFF);
 
     public OrderCatalog catalog;
     public TMP_Text header;
@@ -66,7 +67,11 @@ public class CardBook : MonoBehaviour
             tile.targetGraphic.color = has ? Owned : Missing;
             TMP_Text[] texts = tile.GetComponentsInChildren<TMP_Text>();
             texts[0].text = street.streetName;
-            texts[1].text = has ? $"{CardCollection.PageCount(street)}/{street.questions?.Length ?? 0} trang" : "Chưa có";
+            texts[1].text = has ? $"{CardCollection.PageCount(street)}/{street.questions?.Length ?? 0} trang" : "";
+            texts[0].color = has ? Color.white : Ink;
+            Transform padlock = tile.transform.Find("Lock");
+            if (padlock != null)
+                padlock.gameObject.SetActive(!has);
             tile.interactable = has;
             StreetData s = street;
             tile.onClick.AddListener(() => Show(s));

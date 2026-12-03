@@ -24,6 +24,8 @@ public class RunSession : MonoBehaviour
     [SerializeField] AreaList areas;
     [SerializeField] TrafficSpawner traffic;
 
+    static Order again;          // the order to play once more in the next run scene (Chơi lại, Thử lại)
+
     Order order;
     bool running, ended, paused, accepted, leaving;
     int pauseFrame = -1;         // frame of the last pause change, so one Back press does not undo itself
@@ -35,7 +37,8 @@ public class RunSession : MonoBehaviour
     {
         AreaData area = AreaProgress.Current(areas);
         OrderCatalog source = area != null && area.catalog != null ? area.catalog : catalog;
-        order = source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null;
+        order = again ?? (source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null);
+        again = null;
         if (order == null)
         {
             Debug.LogError("[RunSession] No popups, or the order catalog has no cargo or street; run not started.");
@@ -73,7 +76,7 @@ public class RunSession : MonoBehaviour
         popups.order.Accepted += OnAccepted;
         popups.order.ChangePressed += ChangeOrder;
         popups.order.ClosePressed += GoHome;
-        popups.cancel.NextPressed += NextOrder;
+        popups.cancel.NextPressed += Retry;
         popups.cancel.HomePressed += GoHome;
         popups.summary.NextPressed += NextOrder;
         popups.summary.HomePressed += GoHome;
@@ -101,7 +104,7 @@ public class RunSession : MonoBehaviour
         popups.order.Accepted -= OnAccepted;
         popups.order.ChangePressed -= ChangeOrder;
         popups.order.ClosePressed -= GoHome;
-        popups.cancel.NextPressed -= NextOrder;
+        popups.cancel.NextPressed -= Retry;
         popups.cancel.HomePressed -= GoHome;
         popups.summary.NextPressed -= NextOrder;
         popups.summary.HomePressed -= GoHome;
@@ -351,6 +354,14 @@ public class RunSession : MonoBehaviour
 
     // One button press only: the next scene loads in the background while the popup is still on screen.
     void NextOrder() => Leave(GameState.PreRun);
+
+    // Thử lại after a cancelled order: the same cargo, street, house and time slot again.
+    void Retry()
+    {
+        again = order;
+        Leave(GameState.PreRun);
+    }
+
     void GoHome() => Leave(GameState.Home);
 
     // Closing Cài đặt (close button, tap outside, Back) resumes the order.
@@ -367,11 +378,13 @@ public class RunSession : MonoBehaviour
             Leave(GameState.Home);
     }
 
-    // Chơi lại from Cài đặt: a fresh run scene with a new order, no penalty.
+    // Chơi lại from Cài đặt: the same order from the start, in a fresh run scene, no penalty.
     void Replay()
     {
-        if (End())
-            Leave(GameState.PreRun);
+        if (!End())
+            return;
+        again = order;
+        Leave(GameState.PreRun);
     }
 
     void Leave(GameState to)

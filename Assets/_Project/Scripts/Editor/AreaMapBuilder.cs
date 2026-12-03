@@ -215,7 +215,12 @@ public static class AreaMapBuilder
         card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
         var p = root.gameObject.AddComponent<UnlockPopup>();
         p.backdrop = backdrop;
-        p.title = Line(card, font, "Mở Quận 3", 22, ink, true);
+        RectTransform band = HudBuilder.Rect("Band", card);  // coloured title band, as on the run's popups
+        band.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
+        HudBuilder.Sliced(HudBuilder.Img(band, HudBuilder.S("pill"), new Color32(0xFF, 0xC6, 0x10, 0xFF), false), 63f / 24f);
+        RectTransform bandText = HudBuilder.Rect("Text", band);
+        HudBuilder.Stretch(bandText);
+        p.title = HudBuilder.Text(bandText, font, null, 22, ink, TextAlignmentOptions.Center, "Mở Quận 3");
         p.level = Pair(card, font, "Cấp yêu cầu", ink);
         p.cards = Pair(card, font, "Thẻ Quận 1", ink);
         p.basePrice = Pair(card, font, "Giá khi đủ thẻ", ink);

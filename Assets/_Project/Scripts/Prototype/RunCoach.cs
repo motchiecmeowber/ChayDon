@@ -26,7 +26,9 @@ public class RunCoach : MonoBehaviour
         EventBus.Subscribe<TurnCommitted>(OnCommit);
         EventBus.Subscribe<HornUsed>(OnHorn);
         EventBus.Subscribe<CustomerApproaching>(OnApproach);
-        EventBus.Subscribe<GameStateChanged>(OnState);
+        EventBus.Subscribe<ArrivedAtCustomer>(OnDelivered);
+        EventBus.Subscribe<CargoBroken>(OnBroken);
+        EventBus.Subscribe<OrderTimeUp>(OnLate);
     }
 
     void OnDisable()
@@ -35,7 +37,9 @@ public class RunCoach : MonoBehaviour
         EventBus.Unsubscribe<TurnCommitted>(OnCommit);
         EventBus.Unsubscribe<HornUsed>(OnHorn);
         EventBus.Unsubscribe<CustomerApproaching>(OnApproach);
-        EventBus.Unsubscribe<GameStateChanged>(OnState);
+        EventBus.Unsubscribe<ArrivedAtCustomer>(OnDelivered);
+        EventBus.Unsubscribe<CargoBroken>(OnBroken);
+        EventBus.Unsubscribe<OrderTimeUp>(OnLate);
         if (slowed)
             Time.timeScale = 1f;  // never carry slow motion into the next scene
     }
@@ -45,12 +49,11 @@ public class RunCoach : MonoBehaviour
     void OnHorn(HornUsed e) => honked = true;
     void OnApproach(CustomerApproaching e) => approaching = true;
 
-    // The first order ends at the summary or the cancel popup, both in the Summary state.
-    static void OnState(GameStateChanged e)
-    {
-        if (e.To == GameState.Summary)
-            Tutorial.Mark(Tutorial.FirstOrder);
-    }
+    // The first order counts as done when it is delivered or cancelled, not when the player leaves it from Cài đặt
+    // (Về nhà, Chơi lại): then the next order is easy again and shows the hints not seen yet.
+    static void OnDelivered(ArrivedAtCustomer e) => Tutorial.Mark(Tutorial.FirstOrder);
+    static void OnBroken(CargoBroken e) => Tutorial.Mark(Tutorial.FirstOrder);
+    static void OnLate(OrderTimeUp e) => Tutorial.Mark(Tutorial.FirstOrder);
 
     void Start()
     {

@@ -56,7 +56,7 @@ public static class HomeSceneSetup
 
         // Top: floating white pills with a soft shadow (no bar, no rims): level and EXP on the left, coins and the gear
         // on the right; the map shows between them
-        RectTransform levelPill = Pill(safe, "Level", new Vector2(0, 1), new Vector2(12, -12), new Vector2(170, 46));
+        RectTransform levelPill = Pill(safe, "Level", new Vector2(0, 1), new Vector2(12, -12), new Vector2(160, 46));
         RectTransform badge = HudBuilder.Rect("Badge", levelPill);
         HudBuilder.Place(badge, new Vector2(0, 0.5f), new Vector2(0, 0.5f), new Vector2(5, 0), new Vector2(36, 36));
         HudBuilder.Img(badge, HudBuilder.S("circle"), Yellow, false);
@@ -67,7 +67,7 @@ public static class HomeSceneSetup
         HudBuilder.Place(caption, new Vector2(0, 1), new Vector2(0, 1), new Vector2(50, -3), new Vector2(110, 20));
         HudBuilder.Text(caption, font, null, 14, Ink, TextAlignmentOptions.MidlineLeft, "Cấp độ");
         RectTransform track = HudBuilder.Rect("ExpTrack", levelPill);
-        HudBuilder.Place(track, new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 9), new Vector2(108, 10));
+        HudBuilder.Place(track, new Vector2(0, 0), new Vector2(0, 0), new Vector2(50, 9), new Vector2(98, 10));
         HudBuilder.Sliced(HudBuilder.Img(track, HudBuilder.S("pill"), new Color32(0xE4, 0xE0, 0xD8, 0xFF), false), 63f / 5f);
         home.expFill = HudBuilder.Rect("Fill", track);
         home.expFill.anchorMin = Vector2.zero;
@@ -195,6 +195,11 @@ public static class HomeSceneSetup
         RectTransform tile = HudBuilder.Rect("TileTemplate", grid);
         Image tileBg = HudBuilder.Img(tile, HudBuilder.S("panel"), Color.white, true);
         HudBuilder.Sliced(tileBg, 46f / 16f);
+        HudBuilder.SoftShadow(tile);
+        RectTransform tileLock = HudBuilder.Rect("Lock", tile);  // where the page count goes, on cards not owned yet
+        HudBuilder.Place(tileLock, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 10), new Vector2(24, 24));
+        HudBuilder.Img(tileLock, AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_Project/Art/UI/Map/khoa.png"), Color.white, false)
+                  .preserveAspect = true;
         book.tileTemplate = tile.gameObject.AddComponent<Button>();
         book.tileTemplate.targetGraphic = tileBg;
         HudBuilder.Touch(book.tileTemplate);
