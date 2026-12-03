@@ -71,17 +71,17 @@ public static class RunSceneSetup
         ("XeAI/XeMayAI_2", 6.5f, 1.5f), ("XeAI/XeTayGaLon_1", 7.5f, 1f), ("XeAI/XeTayGaLon_2", 7.5f, 1f),
         ("XeAI/XeShipperKhac_1", 8.5f, 0.5f), ("XeAI/XeShipperKhac_2", 8.5f, 0.5f),
     };
-    // Cars, trucks and buses from the Low Poly Cars pack (Asset Store, not in git): speed in m/s. Their models lie along
-    // X with the front at −X, so they are turned 90° (Car_5, Car_6, the trucks and the bus face +X: −90°). Every colour of
-    // each model is used.
+    // Cars, trucks and buses from the Low Poly Cars pack (Asset Store, not in git): speed in m/s. Every model of the pack
+    // is built along X with its front at −X in the source file, which is +X once Unity imports it, so all are turned
+    // −90° to face +Z (checked on side renders of each model). Every colour of each model is used.
     const string CarPack = "Assets/BrokenVector/LowPolyCarPack/Prefabs";
-    const float CarPackYaw = 90f;
+    const float CarPackYaw = -90f;
     static readonly string[] CarColours = { "Blue", "Green", "Purple", "Red", "Silver", "Yellow" };
     static readonly (string model, float speed, TrafficKind kind, float yaw)[] BigTraffic =
     {
         ("Car_1", 8f, TrafficKind.Car, CarPackYaw), ("Car_2", 8f, TrafficKind.Car, CarPackYaw), ("Car_3", 8f, TrafficKind.Car, CarPackYaw),
-        ("Car_4", 8f, TrafficKind.Car, CarPackYaw), ("Car_5", 8f, TrafficKind.Car, -CarPackYaw), ("Car_6", 8f, TrafficKind.Car, -CarPackYaw),
-        ("Truck_1", 6.5f, TrafficKind.Car, -CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, -CarPackYaw), ("Bus", 6f, TrafficKind.Bus, -CarPackYaw),
+        ("Car_4", 8f, TrafficKind.Car, CarPackYaw), ("Car_5", 8f, TrafficKind.Car, CarPackYaw), ("Car_6", 8f, TrafficKind.Car, CarPackYaw),
+        ("Truck_1", 6.5f, TrafficKind.Car, CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, CarPackYaw), ("Bus", 6f, TrafficKind.Bus, CarPackYaw),
     };
     // Share of each kind in the traffic (Sài Gòn: mostly scooters), split evenly between that kind's prefabs.
     const float ScooterShare = 0.779f, CarShare = 0.174f, BusShare = 0.047f;
@@ -167,6 +167,9 @@ public static class RunSceneSetup
 
         var traffic = new GameObject("Traffic").AddComponent<TrafficSpawner>();
         Set(traffic, "player", player.transform);
+        var junctionTraffic = traffic.gameObject.AddComponent<JunctionTraffic>();  // vehicles merging in or turning off
+        Set(junctionTraffic, "traffic", traffic);
+        Set(junctionTraffic, "player", player.transform);
         SetTraffic(traffic);
 
         var obstacles = new GameObject("Obstacles").AddComponent<ObstacleSpawner>();
@@ -185,6 +188,8 @@ public static class RunSceneSetup
         var track = new GameObject("Track").AddComponent<RouteBuilder>();
         Set(track, "player", player.transform);
         Set(track, "straight", Load("Duong/DuongLon_100m"));
+        SetArray(track, "junctionPieces", new[] { "Duong/DuongLon_NgaBaTrai", "Duong/DuongLon_NgaBaPhai", "Duong/DuongLon_NgaTu" });
+        SetObjects(track, "junctionSigns", JunctionSignBuilder.Build());
         SetArray(track, "gentleBends", GentleBends);
         SetArray(track, "sharpBends", SharpBends);
         SetArray(track, "alleyMouths", AlleyMouths);
@@ -210,6 +215,7 @@ public static class RunSceneSetup
         SetArray(track, "pedestrians", Pedestrians);
         Set(player, "route", track);
         Set(traffic, "route", track);
+        Set(junctionTraffic, "route", track);
         var stop = player.gameObject.AddComponent<DeliveryStop>();
         Set(stop, "route", track);
         Set(stop, "vehicle", player);
@@ -237,6 +243,7 @@ public static class RunSceneSetup
         Set(session, "catalog", catalog);
         Set(session, "areas", areas);
         Set(session, "traffic", traffic);
+        Set(session, "junctions", junctionTraffic);
         var intro = timer.gameObject.AddComponent<RunIntro>();
         Set(intro, "route", track);
         Set(intro, "popups", popups);
@@ -581,6 +588,16 @@ public static class RunSceneSetup
         for (int i = 0; i < guids.Length; i++)
             list.GetArrayElementAtIndex(i).objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guids[i]));
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static void SetObjects(Object target, string field, Object[] values)
+    {
+        var so = new SerializedObject(target);
+        SerializedProperty list = so.FindProperty(field);
+        list.arraySize = values.Length;
+        for (int i = 0; i < values.Length; i++)
+            list.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 

@@ -52,6 +52,13 @@ public class RouteMapFeed : MonoBehaviour
         edges.Add(Edge(route.Path, 0f, route.Path.Length, MainStep));
         foreach (RouteBuilder.Shortcut shortcut in route.Shortcuts)
             edges.Add(Edge(shortcut.Path, 0f, shortcut.Path.Length, AlleyStep));
+        foreach (RouteBuilder.SideStreet street in route.SideStreets)  // a short stub, tinted by its traffic
+        {
+            var stub = new RouteMapView.Edge { flow = street.Merge ? 1 : -1 };
+            stub.points.Add(street.Mouth);
+            stub.points.Add(street.Mouth + street.Outward * 40f);
+            edges.Add(stub);
+        }
         map.SetEdges(edges);
         mapEdges = edges;
         streetCount = edges.Count;

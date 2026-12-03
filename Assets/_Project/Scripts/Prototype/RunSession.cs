@@ -23,6 +23,7 @@ public class RunSession : MonoBehaviour
     [Tooltip("Areas: orders come from the area chosen on the main screen (else from 'catalog').")]
     [SerializeField] AreaList areas;
     [SerializeField] TrafficSpawner traffic;
+    [SerializeField] JunctionTraffic junctions;
 
     static Order again;          // the order to play once more in the next run scene (Chơi lại, Thử lại)
 
@@ -52,6 +53,13 @@ public class RunSession : MonoBehaviour
             traffic.SetLevel(3.5f, 1f);
         else if (traffic != null)  // rush hour: denser and slower traffic (scooters about 80%, cars and buses as before)
             traffic.SetLevel(order.Slot == TimeSlot.RushHour ? 7.6f : 5.7f, order.Slot == TimeSlot.RushHour ? 0.75f : 1f);
+        // Junctions by time slot: rush hour has more, mostly side streets pouring in; a quiet morning has few, mostly
+        // traffic turning off; some routes have none. The first order has none.
+        bool rush = order.Slot == TimeSlot.RushHour;
+        int count = Tutorial.InFirstOrder ? 0 : rush ? Random.Range(1, 5) : Random.Range(0, 3);
+        route.SetJunctions(count, rush ? 0.7f : 0.35f);
+        if (junctions != null)
+            junctions.SetVehicles(rush ? 4 : 2);
         SetDriving(false);  // until the order is accepted and the countdown ends
     }
 

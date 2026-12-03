@@ -12,6 +12,7 @@ public class RouteMapView : MonoBehaviour
     {
         public readonly List<Vector3> points = new List<Vector3>();
         public int traffic;  // 0 free, 1 busy, 2 jam
+        public int flow;     // side street: 1 merging in (more traffic ahead), -1 splitting off (less)
     }
 
     public RectTransform viewport;
@@ -33,6 +34,7 @@ public class RouteMapView : MonoBehaviour
     static readonly Color RouteBlue = new Color32(0x3F, 0xA7, 0xD6, 0xFF);
     static readonly Color Busy = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
     static readonly Color Jam = new Color32(0xE5, 0x39, 0x35, 0xFF);
+    static readonly Color Lighter = new Color32(0x63, 0xBF, 0x5E, 0xFF);
 
     IList<Edge> edges = new List<Edge>();
     readonly List<Vector3> route = new List<Vector3>();
@@ -228,6 +230,8 @@ public class RouteMapView : MonoBehaviour
         for (int i = 0; i < edges.Count; i++)
             if (edges[i].traffic > 0)
                 Stroke(edges[i].points, r, 4.5f, edges[i].traffic > 1 ? Jam : Busy);
+            else if (edges[i].flow != 0)
+                Stroke(edges[i].points, r, 3.5f, edges[i].flow > 0 ? Busy : Lighter);
 
         Vector2 p = Map(player);
         puck.anchoredPosition = p + Vector2.right * (playerLateral * LateralScale);

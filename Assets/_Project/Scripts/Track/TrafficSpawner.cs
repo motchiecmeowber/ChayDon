@@ -96,6 +96,8 @@ public class TrafficSpawner : MonoBehaviour
         for (int i = 0; i < cars.Count; i++)
         {
             CarFollower car = cars[i];
+            if (car.gameObject.activeSelf && !car.enabled)
+                continue;  // on a side street, driven by JunctionTraffic
             if (!car.gameObject.activeSelf)
             {
                 // A vehicle dropped from a queue comes back ahead (others stay gone: they left past the customer)
@@ -134,6 +136,67 @@ public class TrafficSpawner : MonoBehaviour
         }
     }
 
+    // A vehicle for a side street (JunctionTraffic drives it until it joins the road): made like the others but not
+    // placed, its route follower off. It joins the pool, so once on the road it is recycled like any other. Null if the
+    // type picked has no prefab.
+    public CarFollower SpawnLoose(out float cruise, out float halfLength)
+    {
+        VehicleType type = PickType();
+        for (int tries = 0; type.kind == TrafficKind.Bus && tries < 20; tries++)  // buses keep to their line
+            type = PickType();
+        cruise = Vary(type.speed);
+        halfLength = 1f;
+        if (type.prefab == null || type.kind == TrafficKind.Bus)
+            return null;
+        CarFollower car = Make(type, out halfLength);
+        car.enabled = false;
+        cars.Add(car);
+        carTypes.Add(type);
+        halfLengths.Add(halfLength);
+        return car;
+    }
+
+    // A side-street vehicle joins the road: from now on it follows the route like the rest of the traffic.
+    public static void Adopt(CarFollower car, int lane, float routeDistance, float cruise)
+    {
+        car.enabled = true;
+        car.Place(lane, routeDistance, cruise);
+    }
+
+    // A vehicle turning off into a side street: JunctionTraffic drives it from here, then puts it away for good.
+    public static void Release(CarFollower car) => car.enabled = false;
+
+    // Root with the model (turned by yawOffset, lifted onto its wheels), the obstacle and the route follower.
+    CarFollower Make(VehicleType type, out float half)
+    {
+        var root = new GameObject(type.prefab.name);
+        root.transform.SetParent(transform, false);
+        GameObject model = Instantiate(type.prefab, root.transform);
+        model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, type.yawOffset, 0f));
+        Bounds body = LocalBounds(root.transform, model);
+        if (type.kind != TrafficKind.Scooter && Mathf.Abs(body.min.y) > 0.01f)
+        {
+            model.transform.localPosition = new Vector3(0f, -body.min.y, 0f);  // car pack pivots are not at the wheels
+            body.center += new Vector3(0f, -body.min.y, 0f);
+        }
+        half = body.extents.z;
+        if (model.GetComponentInChildren<Collider>() == null)
+        {
+            var box = root.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = body.center;
+            box.size = body.size;
+        }
+        var obstacle = root.AddComponent<Obstacle>();
+        obstacle.kind = ObstacleKind.Vehicle;
+        obstacle.heavy = type.kind != TrafficKind.Scooter;  // crashing into a car or bus is like a concrete block
+        var car = root.AddComponent<CarFollower>();
+        car.Configure(type.kind, body.size.z);
+        if (PedalAnimator.HasFrames(model))
+            root.AddComponent<PedalAnimator>();
+        return car;
+    }
+
     // A random lane allowed for 'kind' and free at route distance s for a vehicle at 'speed', if any.
     bool TryLane(TrafficKind kind, float s, float speed, float half, bool outerOnly, out int lane)
     {
@@ -163,36 +226,12 @@ public class TrafficSpawner : MonoBehaviour
         if (type.prefab == null)
             return;
         float cruise = Vary(type.speed);
-        var root = new GameObject(type.prefab.name);
-        root.transform.SetParent(transform, false);
-        GameObject model = Instantiate(type.prefab, root.transform);
-        model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, type.yawOffset, 0f));
-        Bounds body = LocalBounds(root.transform, model);
-        if (type.kind != TrafficKind.Scooter && Mathf.Abs(body.min.y) > 0.01f)
-        {
-            model.transform.localPosition = new Vector3(0f, -body.min.y, 0f);  // car pack pivots are not at the wheels
-            body.center += new Vector3(0f, -body.min.y, 0f);
-        }
-        float half = body.extents.z;
+        CarFollower car = Make(type, out float half);
         if (!TryLane(type.kind, routeDistance, cruise, half, besideStart, out int lane))
         {
-            Destroy(root);
+            Destroy(car.gameObject);
             return;
         }
-        if (model.GetComponentInChildren<Collider>() == null)
-        {
-            var box = root.AddComponent<BoxCollider>();
-            box.isTrigger = true;
-            box.center = body.center;
-            box.size = body.size;
-        }
-        var obstacle = root.AddComponent<Obstacle>();
-        obstacle.kind = ObstacleKind.Vehicle;
-        obstacle.heavy = type.kind != TrafficKind.Scooter;  // crashing into a car or bus is like a concrete block
-        var car = root.AddComponent<CarFollower>();
-        car.Configure(type.kind, body.size.z);
-        if (PedalAnimator.HasFrames(model))
-            root.AddComponent<PedalAnimator>();
         car.Place(lane, routeDistance, cruise);
         cars.Add(car);
         carTypes.Add(type);
