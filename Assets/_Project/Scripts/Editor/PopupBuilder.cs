@@ -15,9 +15,11 @@ public static class PopupBuilder
     static readonly Color Muted = new Color32(0x6E, 0x6A, 0x73, 0xFF);
     static readonly Color Red = new Color32(0xE5, 0x39, 0x35, 0xFF);
     static readonly Color Gold = new Color32(0xC0, 0x8A, 0x10, 0xFF);
-    static readonly Color Note = new Color32(0xF3, 0xEF, 0xE8, 0xFF);
+    static readonly Color Note = new Color32(0xFB, 0xF4, 0xE6, 0xFF);    // palette "trim"
     static readonly Color Track = new Color32(0xE4, 0xE0, 0xD8, 0xFF);
-    static readonly Color Yellow = new Color32(0xFF, 0xD5, 0x4F, 0xFF);
+    static readonly Color Yellow = new Color32(0xFF, 0xC6, 0x10, 0xFF);  // palette "vang" (as in BangMau_LowPoly)
+    static readonly Color Orange = new Color32(0xFF, 0x65, 0x00, 0xFF);  // palette "cam"
+    static readonly Color CardGreen = new Color32(0x19, 0xA6, 0x3E, 0xFF);  // palette "la_dam"
 
     static TMP_FontAsset font;
 
@@ -74,6 +76,15 @@ public static class PopupBuilder
         popups.summary = BuildSummary(safe);
         popups.quiz = BuildQuiz(safe);
         popups.page = BuildPage(safe);
+        popups.speech = BuildSpeech(safe);
+
+        RectTransform fade = HudBuilder.Rect("Fade", root.transform);  // over everything, safe area included
+        HudBuilder.Stretch(fade);
+        popups.fade = HudBuilder.Img(fade, null, new Color(0.08f, 0.08f, 0.1f, 0f), true);
+        RectTransform caption = HudBuilder.Rect("Caption", fade);
+        HudBuilder.Stretch(caption);
+        popups.fadeCaption = HudBuilder.Text(caption, font, null, 24, Color.white, TextAlignmentOptions.Center, "Tới Quán nước Ngon");
+        fade.gameObject.SetActive(false);
 
         RectTransform count = HudBuilder.Rect("Countdown", safe);
         HudBuilder.Place(count, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(200, 160));
@@ -138,6 +149,14 @@ public static class PopupBuilder
         Label(card, "Giao thành công", 22, Ink, false).alignment = TextAlignmentOptions.Center;
         p.coins = Label(card, "+25 xu", 40, Gold, false);
         p.coins.alignment = TextAlignmentOptions.Center;
+        RectTransform banner = HudBuilder.Rect("LevelUp", card);
+        HudBuilder.Sliced(HudBuilder.Img(banner, HudBuilder.S("panel"), Orange, false), 46f / 14f);
+        var pad = banner.gameObject.AddComponent<VerticalLayoutGroup>();
+        pad.padding = new RectOffset(12, 12, 6, 6);
+        pad.childControlWidth = pad.childControlHeight = true;
+        pad.childForceExpandHeight = false;
+        Label(banner, "Lên cấp!", 20, Color.white, false).alignment = TextAlignmentOptions.Center;
+        p.levelUp = banner.gameObject;
 
         RectTransform levelRow = HudBuilder.Rect("Level", card);
         HudBuilder.Row(levelRow, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
@@ -161,7 +180,7 @@ public static class PopupBuilder
         Label(cardBox, "Thẻ mới", 15, Muted, false, FontStyles.Normal).alignment = TextAlignmentOptions.Center;
         RectTransform face = HudBuilder.Rect("Card", cardBox);
         HudBuilder.Fixed(face, 110, 150);
-        HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), new Color32(0x6E, 0xA8, 0x7C, 0xFF), false), 46f / 16f);
+        HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
         RectTransform nameRt = HudBuilder.Rect("Name", face);
         HudBuilder.Place(nameRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(100, 24));
         p.cardName = HudBuilder.Text(nameRt, font, null, 14, Color.white, TextAlignmentOptions.Center, "Lý Tự Trọng");
@@ -191,8 +210,9 @@ public static class PopupBuilder
         p.clockFill.anchorMin = Vector2.zero;
         p.clockFill.anchorMax = Vector2.one;
         p.clockFill.offsetMin = p.clockFill.offsetMax = Vector2.zero;
-        HudBuilder.Sliced(HudBuilder.Img(p.clockFill, HudBuilder.S("pill"), Yellow, false), 63f / 4f);
+        HudBuilder.Sliced(HudBuilder.Img(p.clockFill, HudBuilder.S("pill"), Orange, false), 63f / 4f);
 
+        p.lead = Label(card, "Cô Lan: “Ông Lê Duẩn sinh ra ở tỉnh nào, con còn nhớ bài học không?”", 14, Muted, true, FontStyles.Italic);
         p.prompt = Label(card, "Ông sinh ra ở tỉnh nào?", 18, Ink, true);
         Spacer(card, 4f);
         p.answers = new Button[3];
@@ -202,7 +222,7 @@ public static class PopupBuilder
             RectTransform rt = HudBuilder.Rect($"Answer{i + 1}", card);
             var le = rt.gameObject.AddComponent<LayoutElement>();
             le.minHeight = 48f;
-            Image bg = HudBuilder.Img(rt, HudBuilder.S("panel"), Note, true);
+            Image bg = HudBuilder.Img(rt, HudBuilder.S("panel"), Yellow, true);
             HudBuilder.Sliced(bg, 46f / 14f);
             var pad = rt.gameObject.AddComponent<VerticalLayoutGroup>();
             pad.padding = new RectOffset(14, 14, 10, 10);
@@ -231,7 +251,7 @@ public static class PopupBuilder
         faceRow.GetComponent<VerticalLayoutGroup>().childControlWidth = false;
         RectTransform face = HudBuilder.Rect("Card", faceRow);
         HudBuilder.Fixed(face, 150, 200);
-        HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), new Color32(0x6E, 0xA8, 0x7C, 0xFF), false), 46f / 16f);
+        HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
         RectTransform faceName = HudBuilder.Rect("Name", face);
         HudBuilder.Place(faceName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136, 80));
         p.cardName = HudBuilder.Text(faceName, font, null, 22, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
@@ -250,6 +270,28 @@ public static class PopupBuilder
         p.note.alignment = TextAlignmentOptions.Center;
         p.next = MakeButton(card, "Tiếp tục", true);
         p.nextLabel = p.next.GetComponentInChildren<TMP_Text>();
+        return p;
+    }
+
+    // Speech bubble near the bottom, above the horn: speaker's name and line; it grows upward with the text.
+    static SpeechPopup BuildSpeech(RectTransform parent)
+    {
+        RectTransform bubble = HudBuilder.Rect("Speech", parent);
+        HudBuilder.Place(bubble, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 120), new Vector2(CardWidth, 0));
+        HudBuilder.Sliced(HudBuilder.Img(bubble, HudBuilder.S("panel"), Color.white, false), 46f / 20f);
+        bubble.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -4);
+        var col = bubble.gameObject.AddComponent<VerticalLayoutGroup>();
+        col.padding = new RectOffset(16, 16, 12, 12);
+        col.spacing = 4;
+        col.childControlWidth = col.childControlHeight = true;
+        col.childForceExpandWidth = true;
+        col.childForceExpandHeight = false;
+        bubble.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var p = bubble.gameObject.AddComponent<SpeechPopup>();
+        p.speaker = Label(bubble, "Chị Ngọc", 15, Orange, false);
+        p.line = Label(bubble, "“Ly của Út nè!”", 16, Ink, true, FontStyles.Normal);
+        TMP_Text hint = Label(bubble, "Chạm để tiếp", 12, Muted, false, FontStyles.Italic);
+        hint.alignment = TextAlignmentOptions.Right;
         return p;
     }
 

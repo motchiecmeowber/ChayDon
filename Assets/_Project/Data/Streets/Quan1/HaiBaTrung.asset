@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "Hai B\xE0 Tr\u01B0ng"
   houseNumbers: {x: 1, y: 200}
+  customer: "B\xE0 N\u0103m"
   questions:
   - code: 5a
     prompt: "Hai B\xE0 Tr\u01B0ng l\xE0 hai ch\u1ECB em n\xE0o?"
@@ -27,6 +28,10 @@ MonoBehaviour:
       v\xE0 Tr\u01B0ng Nh\u1ECB. N\u0103m 40, hai b\xE0 t\u1EADp h\u1EE3p qu\xE2n
       ph\u1EA3n \u0111\u1ED1i thu\u1EBF m\u1EDBi c\u1EE7a nh\xE0 H\xE1n v\xE0 \u0111\u01B0\u1EE3c
       h\u01A1n 65 huy\u1EC7n x\xE3 \u1EE7ng h\u1ED9."
+    lead: "Con \u0111\u01B0\u1EDDng n\xE0y mang t\xEAn hai ch\u1ECB em \u0111\xE1nh
+      gi\u1EB7c t\u1EEB x\u01B0a. Con nh\u1EDB hai b\xE0 t\xEAn g\xEC kh\xF4ng?"
+    praise: "Gi\u1ECFi, Tr\u01B0ng Tr\u1EAFc v\xE0 Tr\u01B0ng Nh\u1ECB. B\xE0 k\u1EC3
+      ti\u1EBFp nghe."
   - code: 5b
     prompt: "Hai B\xE0 Tr\u01B0ng kh\u1EDFi ngh\u0129a ch\u1ED1ng l\u1EA1i tri\u1EC1u
       \u0111\u1EA1i ph\u01B0\u01A1ng B\u1EAFc n\xE0o?"
@@ -40,3 +45,6 @@ MonoBehaviour:
       trong \u0111\xF3 c\xF3 M\xE3 Vi\u1EC7n, sang \u0111\xE0n \xE1p; sau h\u01A1n
       hai n\u0103m hai b\xE0 b\u1ECB \u0111\xE1nh b\u1EA1i, v\xE0 n\u0103m 43 M\xE3
       Vi\u1EC7n gi\xE0nh chi\u1EBFn th\u1EAFng."
+    lead: "H\u1ED3i \u0111\xF3 hai b\xE0 \u0111\u1EE9ng l\xEAn ch\u1ED1ng l\u1EA1i
+      tri\u1EC1u \u0111\u1EA1i n\xE0o ph\u01B0\u01A1ng B\u1EAFc, con nh\u1EDB kh\xF4ng?"
+    praise: "Gi\u1ECFi, nh\xE0 H\xE1n! B\xE0 k\u1EC3 th\xEAm nghe."

@@ -9,10 +9,12 @@ public class QuizPopup : MonoBehaviour
 {
     public const int Skipped = -1, TimedOut = -2;
 
-    static readonly Color Right = new Color32(0x3E, 0x9B, 0x57, 0xFF);
-    static readonly Color Wrong = new Color32(0xE5, 0x39, 0x35, 0xFF);
+    static readonly Color Right = new Color32(0x1C, 0x9B, 0x3E, 0xFF);
+    static readonly Color Wrong = new Color32(0xE7, 0x44, 0x1B, 0xFF);
 
     public TMP_Text street;
+    [Tooltip("The customer's lead-in, above the question.")]
+    public TMP_Text lead;
     public TMP_Text prompt;
     public TMP_Text clock;
     public RectTransform clockFill;
@@ -42,10 +44,12 @@ public class QuizPopup : MonoBehaviour
         normal = answers[0].targetGraphic.color;
     }
 
-    public void Ask(string streetName, string question, string[] options, float seconds)
+    public void Ask(string streetName, string question, string[] options, float seconds, string leadIn = null)
     {
         Init();
         street.text = $"Câu hỏi về đường {streetName}";
+        lead.text = leadIn ?? "";
+        lead.gameObject.SetActive(!string.IsNullOrEmpty(leadIn));
         prompt.text = question;
         for (int i = 0; i < answers.Length; i++)
         {

@@ -7,6 +7,8 @@ using UnityEngine;
 // scooter or street cart against a wall, or nothing. Poles, scooters and carts count as heavy barriers.
 public class ObstacleSpawner : MonoBehaviour
 {
+    const float RiderMargin = 12f;  // alley riders stay this far from the alley's ends
+    const float WideGap = 32f;  // rows next to a two-lane barrier: bus (about 12 m) plus room to change lane
     const float MinGap = 17f, LaneWidth = 3f, AlleyRowStep = 18f, AlleyRowJitter = 4f, AlleyEmptyShare = 0.3f;
     const float WireSpan = 5.2f;  // length of the wire bundle model
     const float AlleyLaneX = 0.85f, AlleyMaxWidth = 1.7f;  // same sub-lanes as VehicleController; widest that leaves room
@@ -29,7 +31,9 @@ public class ObstacleSpawner : MonoBehaviour
     [SerializeField] GameObject alleyPole;
     [Tooltip("People walking in an alley sub-lane; hitting one slows the scooter, then they step aside.")]
     [SerializeField] GameObject[] alleyPeople;
-    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.6f;
+    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.75f;
+    [Tooltip("Scooters ridden up and down the middle of an alley (decoration, 1–2 per alley).")]
+    [SerializeField] GameObject[] alleyRiders;
     [Tooltip("Sagging wire bundle; stretched between poles and hung across the alley at each pole.")]
     [SerializeField] GameObject alleyWires;
     [Tooltip("Average obstacle rows per 100 m.")]
@@ -44,6 +48,8 @@ public class ObstacleSpawner : MonoBehaviour
     [SerializeField] int seed = 11;
 
     System.Random random;
+    float lastRow = float.NegativeInfinity;  // route distance of the last main-road row
+    bool lastWide;                            // it was a two-lane barrier
 
     // Replaces the obstacles in 'container' for a segment starting at route distance worldZ;
     // allowWide false keeps two-lane barriers out (the stretch before an alley's commit line, GDD d_trong).
@@ -58,8 +64,19 @@ public class ObstacleSpawner : MonoBehaviour
         float z = MinGap * 0.5f;
         while (z <= length - MinGap * 0.5f)  // half a gap at each end keeps rows 17 m apart across segments
         {
-            if (worldZ + z >= clearStart && z >= clearHead)
-                PlaceRow(container, z, allowWide);
+            float at = worldZ + z;
+            if (at >= clearStart && z >= clearHead)
+            {
+                // Next to a two-lane barrier rows keep WideGap apart, longer than a bus plus its lane change
+                bool farFromLast = at - lastRow >= WideGap;
+                if (lastWide && !farFromLast)
+                {
+                    z += Mathf.Lerp(MinGap, Mathf.Max(MinGap, 2f * averageGap - MinGap), (float)random.NextDouble());
+                    continue;
+                }
+                lastWide = PlaceRow(container, z, allowWide && farFromLast);
+                lastRow = at;
+            }
             z += Mathf.Lerp(MinGap, Mathf.Max(MinGap, 2f * averageGap - MinGap), (float)random.NextDouble());
         }
     }
@@ -124,6 +141,29 @@ public class ObstacleSpawner : MonoBehaviour
             if (go != null)
                 go.transform.localPosition = new Vector3(side * AlleyLaneX, 0f, z);
         }
+        PlaceAlleyRiders(container, length);
+    }
+
+    // Locals riding up or down the middle of the alley (decoration: the player's sub-lanes at ±0.85 m stay clear, and
+    // they keep away from the mouths, where the player crosses the middle).
+    void PlaceAlleyRiders(Transform container, float length)
+    {
+        if (alleyRiders == null || alleyRiders.Length == 0 || length < 2f * RiderMargin + 10f)
+            return;
+        int count = 1 + random.Next(2);
+        for (int i = 0; i < count; i++)
+        {
+            GameObject prefab = Pick(alleyRiders);
+            if (prefab == null)
+                continue;
+            float z = RiderMargin + (float)random.NextDouble() * (length - 2f * RiderMargin);
+            GameObject rider = Instantiate(prefab, container);
+            rider.transform.localPosition = new Vector3(0f, 0f, z);
+            foreach (Obstacle o in rider.GetComponentsInChildren<Obstacle>())
+                Destroy(o);
+            rider.AddComponent<Walker>().Begin(RiderMargin, length - RiderMargin, 3f + (float)random.NextDouble(),
+                                               random.Next(2) == 0, false);
+        }
     }
 
     // An electric pole as a heavy barrier, wires across the alley at it and wires along the alley from the last pole.
@@ -158,7 +198,8 @@ public class ObstacleSpawner : MonoBehaviour
         trigger.size = size;
     }
 
-    void PlaceRow(Transform container, float z, bool allowWide)
+    // Returns true if it placed a two-lane barrier.
+    bool PlaceRow(Transform container, float z, bool allowWide)
     {
         if (random.NextDouble() < potholeShare)
         {
@@ -169,6 +210,7 @@ public class ObstacleSpawner : MonoBehaviour
         {
             int left = random.Next(-1, 1);  // blocks lanes left and left + 1
             Spawn(Pick(wideBarriers), container, z, left, left + 1, ObstacleKind.HeavyBarrier);
+            return true;
         }
         else
         {
@@ -177,6 +219,7 @@ public class ObstacleSpawner : MonoBehaviour
             Spawn(Pick(light ? lightBarriers : heavyBarriers), container, z, lane, lane,
                   light ? ObstacleKind.LightBarrier : ObstacleKind.HeavyBarrier);
         }
+        return false;
     }
 
     GameObject Pick(GameObject[] list) => list != null && list.Length > 0 ? list[random.Next(list.Length)] : null;

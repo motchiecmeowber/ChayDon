@@ -37,6 +37,9 @@ public class RouteMapView : MonoBehaviour
     IList<Edge> edges = new List<Edge>();
     readonly List<Vector3> route = new List<Vector3>();
     readonly List<Vector3> focus = new List<Vector3>();
+    bool overview;
+    float playerLateral;
+    const float LateralScale = 1.3f;  // dp per metre across the road: ±4 dp for the outer lanes (route line is 9 dp)  // SetOverview holds route and focus; the feed's updates wait
     readonly List<Vector2> scratch = new List<Vector2>();
     Vector3 player, destination;
     float playerYaw;
@@ -46,9 +49,11 @@ public class RouteMapView : MonoBehaviour
 
     public void SetEdges(IList<Edge> mapEdges) => edges = mapEdges;
     public void SetDestination(Vector3 p) { destination = p; hasDestination = true; }
-    public void SetPlayer(Vector3 position, float headingDeg)
+    // 'lateral': metres right of 'position' (the road's centre line), drawn exaggerated so lane changes show.
+    public void SetPlayer(Vector3 position, float headingDeg, float lateral = 0f)
     {
         player = position;
+        playerLateral = lateral;
         playerYaw = headingDeg;
         hasPlayer = true;
     }
@@ -56,6 +61,8 @@ public class RouteMapView : MonoBehaviour
 
     public void SetRoute(IList<Vector3> points)
     {
+        if (overview || points == null)
+            return;
         route.Clear();
         for (int i = 0; i < points.Count; i++)
             route.Add(points[i]);
@@ -64,11 +71,24 @@ public class RouteMapView : MonoBehaviour
     // Empty list: near view around the player.
     public void SetFocus(IList<Vector3> points)
     {
+        if (overview)
+            return;
         focus.Clear();
         if (points == null)
             return;
         for (int i = 0; i < points.Count; i++)
             focus.Add(points[i]);
+    }
+
+    // Whole-route view before the run (GDD 6.2 "bản đồ tổng"): the given route in blue, framed whole, until cleared.
+    public void SetOverview(IList<Vector3> points)
+    {
+        overview = false;
+        if (points == null || points.Count == 0)  // back to the feed's near view
+            return;
+        SetRoute(points);
+        SetFocus(points);
+        overview = points != null && points.Count > 0;
     }
 
     void Awake()
@@ -210,7 +230,7 @@ public class RouteMapView : MonoBehaviour
                 Stroke(edges[i].points, r, 4.5f, edges[i].traffic > 1 ? Jam : Busy);
 
         Vector2 p = Map(player);
-        puck.anchoredPosition = p;
+        puck.anchoredPosition = p + Vector2.right * (playerLateral * LateralScale);
         puck.localRotation = Quaternion.Euler(0f, 0f, yaw - playerYaw);
 
         if (!hasDestination)
@@ -221,17 +241,13 @@ public class RouteMapView : MonoBehaviour
         }
         Vector2 d = Map(destination);
         Rect inner = new Rect(r.xMin + 10f, r.yMin + 10f, r.width - 20f, r.height - 34f);  // room for the pin height
-        bool inside = inner.Contains(d);
+        // Like Google Maps: the pin only shows once the destination is on the map (no arrow at the edge)
+        bool inside = inner.Contains(d) || overview;  // the overview frames the destination right at its edge
+        if (overview)
+            d = new Vector2(Mathf.Clamp(d.x, inner.xMin, inner.xMax), Mathf.Clamp(d.y, inner.yMin, inner.yMax));
         pin.gameObject.SetActive(inside);
-        edgeArrow.gameObject.SetActive(!inside);
+        edgeArrow.gameObject.SetActive(false);
         if (inside)
             pin.anchoredPosition = d;
-        else
-        {
-            Vector2 half = new Vector2(r.width * 0.5f - 14f, r.height * 0.5f - 14f);
-            float k = Mathf.Min(half.x / Mathf.Max(Mathf.Abs(d.x), 1e-3f), half.y / Mathf.Max(Mathf.Abs(d.y), 1e-3f));
-            edgeArrow.anchoredPosition = d * Mathf.Min(1f, k);
-            edgeArrow.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
-        }
     }
 }

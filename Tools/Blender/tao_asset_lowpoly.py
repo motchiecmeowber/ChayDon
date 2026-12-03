@@ -2226,6 +2226,23 @@ def goc_tiem_xanh(L, wall, awn, ten, seed, D=6.0):
     return p
 
 
+def den_long_chuoi():
+    """Chuỗi 5 đèn lồng đỏ căng giữa hai cột gỗ (dấu hiệu Quận 5 trên bản đồ màn hình chính), rộng 4 m."""
+    reset()
+    p = []
+    for x in (-2.0, 2.0):
+        p.append(cyl(0.08, 3.3, (x, 0, 1.65), "than_cay", v=6))
+    p.append(limb((-2.0, 0, 3.1), (2.0, 0, 3.1), 0.03, "vien", bev=0))
+    for i in range(5):
+        x = -1.6 + i * 0.8
+        z = 2.55 - 0.18 * math.sin(math.pi * i / 4)
+        p += [ball(0.3, (x, 0, z), "do_dam", scale=(1, 1, 1.15)),
+              cyl(0.18, 0.08, (x, 0, z + 0.36), "vang", v=8),
+              cyl(0.18, 0.08, (x, 0, z - 0.36), "vang", v=8),
+              cyl(0.03, 0.25, (x, 0, z - 0.52), "vang", v=4)]
+    done("DenLongChuoi", "Models/Pho", p)
+
+
 CONG_GOC = {"90": (15, 90), "30": (60, 30)}  # bán kính tim đường, góc quay của đoạn cong
 
 
@@ -2799,14 +2816,15 @@ def mai_hien_cot(x, y, rong, cao, col_mai):
             box((rong + 0.4, 2.0, 0.12), (x, y + 0.8, cao + 0.15), col_mai, rot=(14, 0, 0), bev=0.02)]
 
 
-def nha_san_vuon():
-    """Nhà 2 tầng mái ngói lùi sau khu vườn trước 6 m: cỏ, lối đá, bồn hoa, cây, hàng rào và cổng."""
+def nha_san_vuon(name="NhaSanVuon", tuong="tuong_mint", seed=510):
+    """Nhà 2 tầng mái ngói lùi sau khu vườn trước 6 m: cỏ, lối đá, bồn hoa, cây, hàng rào và cổng.
+    name, tuong, seed: biến thể màu tường (Quận 3)."""
     reset()
-    random.seed(510)
+    random.seed(seed)
     W, y0, Dn, F = 10.0, 6.0, 9.0, 3.2
     p = [box((W, y0, 0.1), (0, y0 / 2, 0.05), "co"),
          box((1.2, y0, 0.12), (0, y0 / 2, 0.06), "gach"),
-         box(((W - 2), Dn, 2 * F), (0, y0 + Dn / 2, F), "tuong_mint", bev=0.04),
+         box(((W - 2), Dn, 2 * F), (0, y0 + Dn / 2, F), tuong, bev=0.04),
          box((W - 1.4, Dn + 0.6, 2.2), (0, y0 + Dn / 2, 2 * F + 1.1), "ngoi", taper=(0.75, 0.55)),
          box((W - 1.8, Dn + 0.2, 0.25), (0, y0 + Dn / 2, 2 * F + 0.1), "trim"),
          box((1.4, 0.08, 2.3), (0, y0 - 0.02, 1.15), "than_cay", bev=0.02)]
@@ -2823,28 +2841,28 @@ def nha_san_vuon():
     for k in range(10):  # bồn hoa dọc lối đi
         x = random.choice((-1, 1)) * random.uniform(0.9, 1.6)
         p.append(ball(0.18, (x, 0.8 + k * 0.5, 0.25), random.choice(["hong", "vang", "nhan_do", "tim", "trim"]), jit=0.02))
-    done("NhaSanVuon", "Models/Pho", p)
+    done(name, "Models/Pho", p)
 
 
-def biet_thu_phap():
+def biet_thu_phap(name="BietThu_Phap", tuong="vang_phap", chop="la_dam", mai="ngoi"):
     """Biệt thự kiểu Pháp 2 tầng: tường vàng, gờ trắng, cửa chớp xanh, mái ngói dốc, hiên cột có ban công,
-    ống khói, vườn trước 6 m, hàng rào sắt trụ trắng."""
+    ống khói, vườn trước 6 m, hàng rào sắt trụ trắng. name, tuong, chop, mai: biến thể màu (Quận 3)."""
     reset()
     W, y0, Dn, F = 16.0, 6.0, 10.0, 3.6
     Wn = 12.0
     p = [box((W, y0, 0.1), (0, y0 / 2, 0.05), "co"),
          box((3.0, y0, 0.12), (0, y0 / 2, 0.06), "xam_nhat"),
-         box((Wn, Dn, 2 * F), (0, y0 + Dn / 2, F), "vang_phap", bev=0.05),
+         box((Wn, Dn, 2 * F), (0, y0 + Dn / 2, F), tuong, bev=0.05),
          box((Wn + 0.3, Dn + 0.3, 0.3), (0, y0 + Dn / 2, F), "trim"),
          box((Wn + 0.5, Dn + 0.5, 0.35), (0, y0 + Dn / 2, 2 * F), "trim"),
-         box((Wn + 0.6, Dn + 0.6, 2.8), (0, y0 + Dn / 2, 2 * F + 1.55), "ngoi", taper=(0.7, 0.5)),
+         box((Wn + 0.6, Dn + 0.6, 2.8), (0, y0 + Dn / 2, 2 * F + 1.55), mai, taper=(0.7, 0.5)),
          box((0.8, 0.8, 2.4), (3.5, y0 + 6.5, 2 * F + 2.4), "trim", bev=0.03)]
     for x in (-4.5, -2.4, 2.4, 4.5):
         for z in (0.5, F + 0.5):
             p += [box((1.1, 0.1, 2.3), (x, y0 - 0.03, z + 1.15), "kinh"),
                   cyl(0.55, 0.1, (x, y0 - 0.03, z + 2.3), "kinh", v=10, rot=(90, 0, 0)),
-                  box((0.35, 0.08, 2.3), (x - 0.75, y0 - 0.06, z + 1.15), "la_dam"),
-                  box((0.35, 0.08, 2.3), (x + 0.75, y0 - 0.06, z + 1.15), "la_dam")]
+                  box((0.35, 0.08, 2.3), (x - 0.75, y0 - 0.06, z + 1.15), chop),
+                  box((0.35, 0.08, 2.3), (x + 0.75, y0 - 0.06, z + 1.15), chop)]
     p += [box((4.0, 2.4, 0.3), (0, y0 - 1.2, F), "trim", bev=0.03),
           box((1.6, 0.1, 2.6), (0, y0 - 0.03, 1.3), "than_cay", bev=0.02)]
     for x in (-1.7, 1.7):
@@ -2856,7 +2874,7 @@ def biet_thu_phap():
     for s_ in (-1, 1):
         p += [box((0.6, 0.6, 2.4), (s_ * 1.9, 0, 1.2), "trim", bev=0.03), ball(0.3, (s_ * 1.9, 0, 2.6), "trim")]
     p += cay_nho(-5.5, 2.8, 1.3) + cay_nho(5.5, 3.2, 1.1, "la2")
-    done("BietThu_Phap", "Models/Pho", p)
+    done(name, "Models/Pho", p)
 
 
 def biet_thu_hien_dai():
@@ -3846,6 +3864,15 @@ if lam("nguoi_them"):  # thêm kiểu người đi bộ cho vỉa hè và hẻm 
     nguoi("NuSinhAoDai_2", "tuong_xanh", "trim", "ao_dai")
     nguoi("BaCu", "nhan_do", "vien", "toc_dai", k=0.95, toc="xam_nhat")
     nguoi("TreEm_2", "hong", "quan", "tre_em", k=0.62, phu="vang")
+if lam("ban_do"):  # vật đặc trưng cho bản đồ màn hình chính
+    den_long_chuoi()
+if lam("q3"):  # biến thể nhà Quận 3 (biệt thự Pháp, nhà sân vườn) cho sa bàn và đường Quận 3
+    biet_thu_phap("BietThu_Phap_2", "tuong_kem", "ton", "ngoi")
+    biet_thu_phap("BietThu_Phap_3", "tuong_dao", "la_dam", "ton")
+    biet_thu_phap("BietThu_Phap_4", "trim", "xanh_xe", "ngoi")
+    nha_san_vuon("NhaSanVuon_2", "tuong_vang", 511)
+    nha_san_vuon("NhaSanVuon_3", "tuong_xanh", 512)
+    nha_san_vuon("NhaSanVuon_4", "tuong_kem", 513)
 if lam("khach"):  # khách đứng chờ trước nhà khách
     nguoi("KhachVayTay", "cam", "quan", "vay_tay")
 if lam("cu"):

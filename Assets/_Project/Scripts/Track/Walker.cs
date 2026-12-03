@@ -9,11 +9,14 @@ public class Walker : MonoBehaviour
     float from, to, speed, dir;
     float dodgeFrom, dodgeTo, dodgeT = 1f;
     float baseY;
+    float bob = BobHeight;
     Obstacle obstacle;
 
     // Walks between local z 'start' and 'end' at 'walkSpeed' m/s; 'forward' picks the first direction.
-    public void Begin(float start, float end, float walkSpeed, bool forward)
+    // 'bobbing' false for riders (no steps).
+    public void Begin(float start, float end, float walkSpeed, bool forward, bool bobbing = true)
     {
+        bob = bobbing ? BobHeight : 0f;
         from = Mathf.Min(start, end);
         to = Mathf.Max(start, end);
         speed = walkSpeed;
@@ -46,7 +49,7 @@ public class Walker : MonoBehaviour
             dodgeT = Mathf.Min(1f, dodgeT + Time.deltaTime / DodgeTime);
             p.x = Mathf.Lerp(dodgeFrom, dodgeTo, dodgeT * dodgeT * (3f - 2f * dodgeT));
         }
-        p.y = baseY + Mathf.Abs(Mathf.Sin(Time.time * StepRate * Mathf.PI)) * BobHeight;
+        p.y = baseY + Mathf.Abs(Mathf.Sin(Time.time * StepRate * Mathf.PI)) * bob;
         transform.localPosition = p;
     }
 

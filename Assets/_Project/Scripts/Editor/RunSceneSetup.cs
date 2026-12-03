@@ -15,6 +15,16 @@ public static class RunSceneSetup
     const string StreetFolder = "Assets/_Project/Data/Streets/Quan1";
     const string CatalogPath = "Assets/_Project/Data/OrderCatalog.asset";
     const string Area = "Quận 1";
+    const string AreasPath = "Assets/_Project/Data/Areas.asset";
+    const string Q3Folder = "Assets/_Project/Data/Streets/Quan3";
+    const string Q3CatalogPath = "Assets/_Project/Data/OrderCatalog_Q3.asset";
+    // Quận 3, MVP minimum (GDD 7.4): real street names, no cards or questions yet (mở rộng), so no quiz there.
+    static readonly (string file, string name)[] Q3Streets =
+    {
+        ("VoVanTan", "Võ Văn Tần"), ("NamKyKhoiNghia", "Nam Kỳ Khởi Nghĩa"), ("LyChinhThang", "Lý Chính Thắng"),
+        ("TranQuocThao", "Trần Quốc Thảo"), ("NguyenDinhChieu", "Nguyễn Đình Chiểu"),
+        ("CachMangThangTam", "Cách Mạng Tháng Tám"), ("BaHuyenThanhQuan", "Bà Huyện Thanh Quan"), ("KyDong", "Kỳ Đồng"),
+    };
 
     // The 12 MVP streets of Quận 1 (GDD 5.x, "Khách quen ứng với từng đường"): asset name, street name.
     static readonly (string file, string name)[] Streets =
@@ -61,14 +71,14 @@ public static class RunSceneSetup
         ("XeAI/XeShipperKhac_1", 8.5f, 0.5f), ("XeAI/XeShipperKhac_2", 8.5f, 0.5f),
     };
     // Cars, trucks and buses from the Low Poly Cars pack (Asset Store, not in git): speed in m/s. Their models lie along
-    // X with the front at −X, so they are turned 90° (trucks face +X: −90°). Every colour of each model is used.
+    // X with the front at −X, so they are turned 90° (Car_5, Car_6 and trucks face +X: −90°). Every colour of each model is used.
     const string CarPack = "Assets/BrokenVector/LowPolyCarPack/Prefabs";
     const float CarPackYaw = 90f;
     static readonly string[] CarColours = { "Blue", "Green", "Purple", "Red", "Silver", "Yellow" };
     static readonly (string model, float speed, TrafficKind kind, float yaw)[] BigTraffic =
     {
         ("Car_1", 8f, TrafficKind.Car, CarPackYaw), ("Car_2", 8f, TrafficKind.Car, CarPackYaw), ("Car_3", 8f, TrafficKind.Car, CarPackYaw),
-        ("Car_4", 8f, TrafficKind.Car, CarPackYaw), ("Car_5", 8f, TrafficKind.Car, CarPackYaw), ("Car_6", 8f, TrafficKind.Car, CarPackYaw),
+        ("Car_4", 8f, TrafficKind.Car, CarPackYaw), ("Car_5", 8f, TrafficKind.Car, -CarPackYaw), ("Car_6", 8f, TrafficKind.Car, -CarPackYaw),
         ("Truck_1", 6.5f, TrafficKind.Car, -CarPackYaw), ("Truck_2", 6.5f, TrafficKind.Car, -CarPackYaw), ("Bus", 6f, TrafficKind.Bus, CarPackYaw),
     };
     // Share of each kind in the traffic (Sài Gòn: mostly scooters), split evenly between that kind's prefabs.
@@ -106,12 +116,14 @@ public static class RunSceneSetup
             return;
         CreateCargo();
         CreateCatalog();
+        CreateAreas();
 
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         // Load after NewScene: opening a scene unloads assets loaded before it.
         var morning = AssetDatabase.LoadAssetAtPath<LightingPreset>("Assets/_Project/Data/Lighting/Lighting_QuietMorning.asset");
         var coffee = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/CaPheSuaDa.asset");
         var catalog = AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath);
+        var areas = AssetDatabase.LoadAssetAtPath<AreaList>(AreasPath);
 
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
@@ -161,6 +173,7 @@ public static class RunSceneSetup
         SetArray(obstacles, "puddles", Puddles);
         SetArray(obstacles, "alleyBlocks", AlleyBlocks);
         SetArray(obstacles, "alleyPeople", AlleyPeople);
+        SetArray(obstacles, "alleyRiders", new[] { "XeAI/XeSo_A1", "XeAI/XeSo_B2", "XeAI/XeMayAI_1", "XeAI/XeMayAI_2", "XeAI/XeTayGaLon_1" });
         Set(obstacles, "alleyPole", Load("Pho/CotDien"));
         Set(obstacles, "alleyWires", Load("Hem/DayDien_Hem"));
 
@@ -218,7 +231,14 @@ public static class RunSceneSetup
         Set(session, "popups", popups);
         Set(session, "route", track);
         Set(session, "catalog", catalog);
+        Set(session, "areas", areas);
         Set(session, "traffic", traffic);
+        var intro = timer.gameObject.AddComponent<RunIntro>();
+        Set(intro, "chase", chase);
+        Set(intro, "route", track);
+        Set(intro, "popups", popups);
+        Set(intro, "hud", hud);
+        Set(session, "intro", intro);
         var mapFeed = timer.gameObject.AddComponent<RouteMapFeed>();
         Set(mapFeed, "route", track);
         Set(mapFeed, "hud", hud);
@@ -243,6 +263,14 @@ public static class RunSceneSetup
                   "Cô Ba: “Bó hoa này người ta tặng nhau đó, Út chạy êm kẻo dập hoa nghen!”", 2, 3000f);
         FillOrder("DoGom", "Tiệm gốm Cô Tư", "Gốm nứt khi xóc, vỡ khi va mạnh",
                   "Cô Ba: “Gốm cô Tư dễ nứt lắm, né ổ gà, cầm nhẹ tay nghen!”", 3, 4000f);
+        // Shorter runs (70% of the GDD 3.2 lengths and limits); always applied so older assets follow
+        SetRun("CaPheSuaDa", 1400f, 155f);
+        SetRun("BoHoa", 2100f, 230f);
+        SetRun("DoGom", 2800f, 305f);
+        // Pickup scene (GDD 5.x: the owner hands the cargo over and says how to keep it); lines are samples ("mẫu")
+        FillPickup("CaPheSuaDa", "DiaDiem/QuanNuocNgon", "Chị Ngọc", "Ly của Út nè! Đá đầy ly rồi, chạy lẹ lẹ kẻo tan nha!");
+        FillPickup("BoHoa", "DiaDiem/TiemHoaBonMua", "Cô Hồng", "Hoa cô gói kỹ rồi, con chạy êm êm, đừng để va quẹt nghen.");
+        FillPickup("DoGom", "DiaDiem/TiemGomCoTu", "Cô Tư", "Cầm nhẹ tay nghe con! Gặp ổ gà thì né, xóc là nứt liền đó.");
         AssetDatabase.SaveAssets();
     }
 
@@ -260,12 +288,47 @@ public static class RunSceneSetup
         EditorUtility.SetDirty(c);
     }
 
+    static void SetRun(string file, float length, float seconds)
+    {
+        var c = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/{file}.asset");
+        if (c == null)
+            return;
+        c.routeLength = length;
+        c.timeLimit = seconds;
+        EditorUtility.SetDirty(c);
+    }
+
+    // Always refreshed, so the pickup scene follows this table.
+    static void FillPickup(string file, string shop, string owner, string line)
+    {
+        var c = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/{file}.asset");
+        if (c == null)
+            return;
+        c.shop = Load(shop);
+        c.shopkeeper = owner;
+        c.pickupLine = line;
+        EditorUtility.SetDirty(c);
+    }
+
     static void FillQuestions(StreetData street)
     {
+        street.customer = "";
+        foreach (var c in StreetLines.Customers)
+            if (c.street == street.streetName)
+                street.customer = c.customer;
         var list = new System.Collections.Generic.List<QuizQuestion>();
         foreach (var q in StreetContent.Questions)
             if (q.street == street.streetName)
-                list.Add(new QuizQuestion { code = q.code, prompt = q.prompt, answers = q.answers, correct = q.correct, page = q.page });
+            {
+                var item = new QuizQuestion { code = q.code, prompt = q.prompt, answers = q.answers, correct = q.correct, page = q.page };
+                foreach (var l in StreetLines.Leads)
+                    if (l.code == q.code)
+                    {
+                        item.lead = l.lead;
+                        item.praise = l.praise;
+                    }
+                list.Add(item);
+            }
         if (list.Count == 0)
             Debug.LogWarning($"[RunSceneSetup] No questions for {street.streetName} in StreetContent.");
         street.questions = list.ToArray();
@@ -273,6 +336,55 @@ public static class RunSceneSetup
     }
 
     // The 12 street assets and the order catalog (the three cargos, the streets); existing assets are kept.
+    // Quận 1 (open) and Quận 3 (k = 1) with its streets and catalog; existing assets are kept.
+    static AreaList CreateAreas()
+    {
+        System.IO.Directory.CreateDirectory(Q3Folder);
+        var streets = new StreetData[Q3Streets.Length];
+        for (int i = 0; i < Q3Streets.Length; i++)
+        {
+            string path = $"{Q3Folder}/{Q3Streets[i].file}.asset";
+            streets[i] = AssetDatabase.LoadAssetAtPath<StreetData>(path);
+            if (streets[i] != null)
+                continue;
+            streets[i] = ScriptableObject.CreateInstance<StreetData>();
+            streets[i].area = "Quận 3";
+            streets[i].streetName = Q3Streets[i].name;
+            AssetDatabase.CreateAsset(streets[i], path);
+        }
+        var q1 = AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath);
+        var q3 = AssetDatabase.LoadAssetAtPath<OrderCatalog>(Q3CatalogPath);
+        if (q3 == null)
+        {
+            q3 = ScriptableObject.CreateInstance<OrderCatalog>();
+            q3.cargos = q1 != null ? q1.cargos : new CargoData[0];
+            q3.streets = streets;
+            AssetDatabase.CreateAsset(q3, Q3CatalogPath);
+        }
+        var list = AssetDatabase.LoadAssetAtPath<AreaList>(AreasPath);
+        if (list == null)
+        {
+            list = ScriptableObject.CreateInstance<AreaList>();
+            list.areas = new[] { MakeArea("Q1", "Quận 1", 0, q1), MakeArea("Q3", "Quận 3", 1, q3) };
+            AssetDatabase.CreateAsset(list, AreasPath);
+            foreach (AreaData a in list.areas)
+                AssetDatabase.AddObjectToAsset(a, list);
+        }
+        AssetDatabase.SaveAssets();
+        return list;
+    }
+
+    static AreaData MakeArea(string id, string name, int order, OrderCatalog catalog)
+    {
+        var a = ScriptableObject.CreateInstance<AreaData>();
+        a.name = name;
+        a.id = id;
+        a.displayName = name;
+        a.order = order;
+        a.catalog = catalog;
+        return a;
+    }
+
     static void CreateCatalog()
     {
         System.IO.Directory.CreateDirectory(StreetFolder);

@@ -3,12 +3,14 @@ using UnityEngine;
 
 // Feeds the HUD route map from the built route (GDD 6.2.3): grey streets (main road and alleys), the route ahead in blue
 // through the alley when the scooter is in the alley's lane (or committed to it), the customer's pin, a zoom-out to
-// show both branches before each commit line, and a flash when the choice locks.
+// show both branches before each commit line, a flash when the choice locks, and busy (orange) or jammed (red) stretches.
 // Runs before the map view each frame; the blue line covers the next 700 m and is rebuilt only when it changes.
 [DefaultExecutionOrder(-10)]
 public class RouteMapFeed : MonoBehaviour
 {
     const float MainStep = 5f, AlleyStep = 3f, FocusBefore = 70f, LineAhead = 700f, Rebuild = 1f;
+    const float TrafficEvery = 0.5f, SlowSpeed = 2.5f, JamSpeed = 0.5f, ClusterGap = 15f;
+    const int MinCluster = 3;  // three or more slow vehicles close together make a busy (or jammed) stretch
 
     [SerializeField] RouteBuilder route;
     [SerializeField] Hud hud;
@@ -22,6 +24,10 @@ public class RouteMapFeed : MonoBehaviour
     float builtAt = float.MinValue;
     int builtLane = int.MinValue, builtChosen = -1;
     bool builtWants;
+    List<RouteMapView.Edge> mapEdges;
+    int streetCount;
+    float trafficIn;
+    readonly List<(float s, bool stopped)> distances = new List<(float s, bool stopped)>();
 
     void OnEnable() => EventBus.Subscribe<TurnCommitted>(OnCommitted);
     void OnDisable() => EventBus.Unsubscribe<TurnCommitted>(OnCommitted);
@@ -47,12 +53,25 @@ public class RouteMapFeed : MonoBehaviour
         foreach (RouteBuilder.Shortcut shortcut in route.Shortcuts)
             edges.Add(Edge(shortcut.Path, 0f, shortcut.Path.Length, AlleyStep));
         map.SetEdges(edges);
+        mapEdges = edges;
+        streetCount = edges.Count;
         map.SetDestination(route.DeliveryPoint);
     }
 
     void LateUpdate()
     {
-        map.SetPlayer(player.position, player.eulerAngles.y);
+        trafficIn -= Time.deltaTime;
+        if (trafficIn <= 0f)
+        {
+            trafficIn = TrafficEvery;
+            ShowTraffic();
+        }
+        // On the main road the map follows the road's centre line and the puck moves across it by lane (Google Maps
+        // keeps the road still and the dot moves); in an alley it follows the scooter itself
+        if (follower != null && follower.OnMainRoad)
+            map.SetPlayer(route.Path.Sample(follower.RouteDistance, out Quaternion _), player.eulerAngles.y, follower.LateralOffset);
+        else
+            map.SetPlayer(player.position, player.eulerAngles.y);
         float s = follower != null ? follower.RouteDistance : 0f;
         int lane = follower != null ? follower.Lane : 0;
         bool wants = follower != null && follower.WantsAlley;
@@ -72,7 +91,7 @@ public class RouteMapFeed : MonoBehaviour
     {
         line.Clear();
         focus.Clear();
-        float stop = Mathf.Min(route.Path.Length, s + LineAhead);
+        float stop = Mathf.Min(route.DeliveryDistance, s + LineAhead);  // the blue line ends at the customer
         var shortcuts = route.Shortcuts;
         for (int i = 0; i < shortcuts.Count; i++)
         {
@@ -114,6 +133,36 @@ public class RouteMapFeed : MonoBehaviour
         for (float a = from; a < to; a += step)
             line.Add(path.Sample(a, out _));
         line.Add(path.Sample(to, out _));
+    }
+
+    // Main-road stretches where vehicles stand (red) or crawl (orange), as overlays after the streets (GDD 6.2.3).
+    void ShowTraffic()
+    {
+        mapEdges.RemoveRange(streetCount, mapEdges.Count - streetCount);
+        distances.Clear();
+        foreach (CarFollower car in CarFollower.All)
+            if (!car.Parked && car.Speed < SlowSpeed)
+                distances.Add((car.RouteDistance, car.Speed < JamSpeed));
+        distances.Sort((a, b) => a.s.CompareTo(b.s));
+        int i = 0;
+        while (i < distances.Count)
+        {
+            int j = i, stopped = 0;
+            while (j + 1 < distances.Count && distances[j + 1].s - distances[j].s < ClusterGap)
+                j++;
+            for (int k = i; k <= j; k++)
+                if (distances[k].stopped)
+                    stopped++;
+            int count = j - i + 1;
+            if (count >= MinCluster)
+            {
+                RouteMapView.Edge edge = Edge(route.Path, Mathf.Max(0f, distances[i].s - 6f),
+                                              Mathf.Min(route.Path.Length, distances[j].s + 6f), MainStep);
+                edge.traffic = stopped * 2 >= count ? 2 : 1;
+                mapEdges.Add(edge);
+            }
+            i = j + 1;
+        }
     }
 
     static RouteMapView.Edge Edge(RoutePath path, float from, float to, float step)

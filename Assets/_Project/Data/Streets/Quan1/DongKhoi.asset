@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "\u0110\u1ED3ng Kh\u1EDFi"
   houseNumbers: {x: 1, y: 200}
+  customer: "D\xEC Mai"
   questions:
   - code: 3a
     prompt: "Tr\u01B0\u1EDBc khi mang t\xEAn \u0110\u1ED3ng Kh\u1EDFi, ng\u01B0\u1EDDi
@@ -29,6 +30,10 @@ MonoBehaviour:
       m\u1ED9t t\xE0u chi\u1EBFn Ph\xE1p. Sau \u0111\xF3 ng\u01B0\u1EDDi S\xE0i G\xF2n
       g\u1ECDi l\xE0 \u0111\u01B0\u1EDDng T\u1EF1 Do, v\xE0 v\u1EC1 sau \u0111\u1ED5i
       th\xE0nh \u0110\u1ED3ng Kh\u1EDFi."
+    lead: "Ng\xE0y tr\u01B0\u1EDBc ng\u01B0\u1EDDi S\xE0i G\xF2n g\u1ECDi con \u0111\u01B0\u1EDDng
+      n\xE0y l\xE0 \u0111\u01B0\u1EDDng g\xEC, con bi\u1EBFt kh\xF4ng?"
+    praise: "\u0110\xFAng, \u0111\u01B0\u1EDDng T\u1EF1 Do. D\xEC k\u1EC3 th\xEAm
+      t\xEAn c\u0169 n\u1EEFa nha."
   - code: 3b
     prompt: "T\xEAn \u201C\u0110\u1ED3ng Kh\u1EDFi\u201D nh\u1EAFc t\u1EDBi \u0111i\u1EC1u
       g\xEC?"
@@ -42,3 +47,8 @@ MonoBehaviour:
       di\u1EC7n c\xF4ng tr\u01B0\u1EDDng C\xF4ng x\xE3 Paris t\u1EDBi b\u1EBFn B\u1EA1ch
       \u0110\u1EB1ng. S\u1ED1 164 \u0110\u1ED3ng Kh\u1EDFi t\u1EEBng l\xE0 b\xF3t
       Catinat."
+    lead: "Kh\xE1ch n\u01B0\u1EDBc ngo\xE0i hay h\u1ECFi d\xEC t\xEAn con \u0111\u01B0\u1EDDng
+      n\xE0y ngh\u0129a l\xE0 g\xEC. C\xF2n con, \u0110\u1ED3ng Kh\u1EDFi nh\u1EAFc
+      t\u1EDBi \u0111i\u1EC1u g\xEC?"
+    praise: "\u0110\xFAng, m\u1ED9t phong tr\xE0o n\u1ED5i d\u1EADy. D\xEC k\u1EC3
+      th\xEAm nha."

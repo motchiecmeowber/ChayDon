@@ -9,6 +9,8 @@ public class SummaryPopup : MonoBehaviour
 {
     public TMP_Text coins;
     public TMP_Text level;
+    [Tooltip("\"Lên cấp!\" banner, shown only when this order raised the level (GDD 6.2).")]
+    public GameObject levelUp;
     public TMP_Text exp;
     public RectTransform expFill;
     [Tooltip("Shown only when the delivery earned a new card.")]
@@ -27,8 +29,9 @@ public class SummaryPopup : MonoBehaviour
     }
 
     // 'progress' is the share of the current level's EXP already earned (0..1); newCard null = no card.
-    public void Fill(int coinsEarned, int playerLevel, int expGained, float progress, string newCard)
+    public void Fill(int coinsEarned, int playerLevel, int expGained, float progress, string newCard, bool leveledUp = false)
     {
+        levelUp.SetActive(leveledUp);
         coins.text = $"+{coinsEarned} xu";
         level.text = $"Cấp {playerLevel}";
         exp.text = $"+{expGained} EXP";

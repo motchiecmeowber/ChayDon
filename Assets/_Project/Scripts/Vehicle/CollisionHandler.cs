@@ -23,6 +23,8 @@ public class CollisionHandler : MonoBehaviour
     [SerializeField] float vehicleTime = 1.5f;
     [SerializeField] CargoComponent cargo;
 
+    const float BehindMargin = 0.3f;  // an AI vehicle whose centre is this far behind the player's counts as behind
+
     VehicleController vehicle;
 
     void Awake() => vehicle = GetComponent<VehicleController>();
@@ -40,6 +42,13 @@ public class CollisionHandler : MonoBehaviour
         }
         if (vehicle.Staggering)
             return;
+        if (obstacle.kind == ObstacleKind.Vehicle && obstacle.TryGetComponent(out CarFollower car) &&
+            (car.RouteDistance < vehicle.RouteDistance - BehindMargin || vehicle.PullingOver))
+        {
+            // Came from behind out of sight, or the scooter is steering itself at the customer: not the player's hit
+            car.GiveWay();
+            return;
+        }
 
         switch (obstacle.kind)
         {

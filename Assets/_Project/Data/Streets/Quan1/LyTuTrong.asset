@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "L\xFD T\u1EF1 Tr\u1ECDng"
   houseNumbers: {x: 1, y: 200}
+  customer: "B\xE1c Hai"
   questions:
   - code: 4a
     prompt: "Anh h\xF9ng L\xFD T\u1EF1 Tr\u1ECDng hy sinh khi bao nhi\xEAu tu\u1ED5i?"
@@ -29,6 +30,11 @@ MonoBehaviour:
       m\u1ED9t t\xEAn thanh tra m\u1EADt th\xE1m trong m\u1ED9t cu\u1ED9c m\xEDt
       tinh, b\u1ECB b\u1EAFt v\xE0 giam \u1EDF b\xF3t Catinat. \xD4ng b\u1ECB k\u1EBFt
       \xE1n t\u1EED h\xECnh v\xE0 hy sinh ng\xE0y 21/11/1931, khi m\u1EDBi 17 tu\u1ED5i."
+    lead: "Ng\u01B0\u1EDDi \u0111\u01B0\u1EE3c \u0111\u1EB7t t\xEAn cho con \u0111\u01B0\u1EDDng
+      n\xE0y hy sinh khi c\xF2n r\u1EA5t tr\u1EBB. Con \u0111o\xE1n l\xFAc \u0111\xF3
+      anh \u1EA5y bao nhi\xEAu tu\u1ED5i?"
+    praise: "\u0110\xFAng, m\u1EDBi 17 tu\u1ED5i. B\xE1c k\u1EC3 th\xEAm cho con
+      nghe."
   - code: 4b
     prompt: "T\xF2a nh\xE0 t\u1EEBng l\xE0 dinh Gia Long tr\xEAn \u0111\u01B0\u1EDDng
       n\xE0y nay l\xE0 b\u1EA3o t\xE0ng n\xE0o?"
@@ -41,3 +47,6 @@ MonoBehaviour:
       t\xEAn Gouverneur, De La Grandi\xE8re r\u1ED3i Gia Long. Dinh Gia Long tr\xEAn
       \u0111\u01B0\u1EDDng n\xE0y nay l\xE0 B\u1EA3o t\xE0ng Th\xE0nh ph\u1ED1 H\u1ED3
       Ch\xED Minh."
+    lead: "T\xF2a nh\xE0 c\u1ED5 \u1EDF \u0111\xE2y ng\xE0y x\u01B0a l\xE0 dinh Gia
+      Long. Con bi\u1EBFt nay n\xF3 l\xE0 b\u1EA3o t\xE0ng n\xE0o kh\xF4ng?"
+    praise: "\u0110\xFAng r\u1ED3i. B\xE1c k\u1EC3 th\xEAm nh\xE9."

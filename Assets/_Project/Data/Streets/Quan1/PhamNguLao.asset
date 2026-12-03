@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "Ph\u1EA1m Ng\u0169 L\xE3o"
   houseNumbers: {x: 1, y: 200}
+  customer: "Ch\u1ECB Vy"
   questions:
   - code: 11a
     prompt: "Ph\u1EA1m Ng\u0169 L\xE3o l\xE0 t\u01B0\u1EDBng c\u1EE7a tri\u1EC1u
@@ -28,6 +29,9 @@ MonoBehaviour:
       Tr\u1EA7n. \u0110\u01B0\u1EDDng d\xE0i kho\u1EA3ng 1,2 km, mang t\xEAn \xF4ng
       t\u1EEB n\u0103m 1955; tr\u01B0\u1EDBc \u0111\xF3 l\xE0 ph\u1ED1 Colonel Grimaud
       (1917 \u0111\u1EBFn 1955)."
+    lead: "Ph\u1EA1m Ng\u0169 L\xE3o l\xE0 t\u01B0\u1EDBng \u0111\u1EDDi n\xE0o ha,
+      con bi\u1EBFt kh\xF4ng?"
+    praise: "Chu\u1EA9n, \u0111\u1EDDi Tr\u1EA7n! Ch\u1ECB k\u1EC3 th\xEAm nha."
   - code: 11b
     prompt: "Khu ph\u1ED1 quanh \u0111\u01B0\u1EDDng Ph\u1EA1m Ng\u0169 L\xE3o ng\xE0y
       nay n\u1ED5i ti\u1EBFng l\xE0 khu g\xEC?"
@@ -42,3 +46,6 @@ MonoBehaviour:
       9. C\xF9ng v\u1EDBi B\xF9i Vi\u1EC7n, \u0110\u1EC1 Th\xE1m v\xE0 \u0110\u1ED7
       Quang \u0110\u1EA9u, \u0111\u01B0\u1EDDng t\u1EA1o th\xE0nh khu ph\u1ED1 du
       l\u1ECBch ba l\xF4."
+    lead: "Kh\xE1ch ba l\xF4 \u1EDF \u0111\xE2y \u0111\xF4ng l\u1EAFm. Con \u0111o\xE1n
+      khu ph\u1ED1 n\xE0y gi\u1EDD n\u1ED5i ti\u1EBFng l\xE0 khu g\xEC?"
+    praise: "\u0110\xFAng, khu du l\u1ECBch ba l\xF4! Ch\u1ECB k\u1EC3 th\xEAm nha."

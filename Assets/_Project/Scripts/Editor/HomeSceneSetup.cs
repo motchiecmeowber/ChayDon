@@ -71,15 +71,10 @@ public static class HomeSceneSetup
         HudBuilder.Fixed(HudBuilder.Child(coins, "Coin", HudBuilder.S("coin"), Color.white, new Vector2(24, 24)), 24, 24);
         home.coins = HudBuilder.Text(HudBuilder.Rect("Value", coins), font, null, 20, Ink, TextAlignmentOptions.MidlineRight, "0");
 
-        // Title in the middle
+        // Title at the top, between level and coins (the diorama fills the middle of the screen)
         RectTransform title = HudBuilder.Rect("Title", safe);
-        HudBuilder.Place(title, new Vector2(0.5f, 0.62f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320, 80));
-        HudBuilder.Text(title, font, null, 56, Ink, TextAlignmentOptions.Center, "Chạy Đơn");
-        RectTransform tagline = HudBuilder.Rect("Tagline", safe);
-        HudBuilder.Place(tagline, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(320, 30));
-        TMP_Text tag = HudBuilder.Text(tagline, font, null, 16, new Color32(0x6E, 0x6A, 0x73, 0xFF), TextAlignmentOptions.Center,
-                                       "Trạm giao hàng Ký Ức");
-        tag.fontStyle = FontStyles.Normal;
+        HudBuilder.Place(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -10), new Vector2(160, 40));
+        HudBuilder.Text(title, font, null, 26, Ink, TextAlignmentOptions.Center, "Chạy Đơn");
 
         // Chạy đơn button near the bottom
         RectTransform run = HudBuilder.Rect("Run", safe);
@@ -96,6 +91,8 @@ public static class HomeSceneSetup
         RectTransform bookButton = HudBuilder.Rect("Book", safe);
         HudBuilder.Place(bookButton, new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(0, 162), new Vector2(240, 50));
         home.book = PillButton(bookButton, font, "Sổ Thẻ", false, 20);
+        if (AreaMapBuilder.Build(safe, font, home, Ink) == null)
+            Debug.LogWarning("[HomeSceneSetup] Built without the area map.");
         home.cardBook = BuildBook(safe, font);
 
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -172,7 +169,7 @@ public static class HomeSceneSetup
 
         RectTransform card = HudBuilder.Rect("Card", view);
         HudBuilder.Place(card, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290, 420));
-        HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), new Color32(0x6E, 0xA8, 0x7C, 0xFF), true), 46f / 20f);
+        HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), new Color32(0x19, 0xA6, 0x3E, 0xFF), true), 46f / 20f);
         RectTransform title = HudBuilder.Rect("Title", card);
         HudBuilder.Place(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -18), new Vector2(260, 36));
         book.viewTitle = HudBuilder.Text(title, font, null, 26, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");

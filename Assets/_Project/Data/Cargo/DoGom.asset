@@ -17,14 +17,18 @@ MonoBehaviour:
   damageHint: "G\u1ED1m n\u1EE9t khi x\xF3c, v\u1EE1 khi va m\u1EA1nh"
   orderLine: "C\xF4 Ba: \u201CG\u1ED1m c\xF4 T\u01B0 d\u1EC5 n\u1EE9t l\u1EAFm, n\xE9
     \u1ED5 g\xE0, c\u1EA7m nh\u1EB9 tay nghen!\u201D"
+  shop: {fileID: 62097771275012402, guid: a437a925f8c9aaf4aab9aee040ee8fa0, type: 3}
+  shopkeeper: "C\xF4 T\u01B0"
+  pickupLine: "C\u1EA7m nh\u1EB9 tay nghe con! G\u1EB7p \u1ED5 g\xE0 th\xEC n\xE9,
+    x\xF3c l\xE0 n\u1EE9t li\u1EC1n \u0111\xF3."
   icon: {fileID: 21300000, guid: 40e06cee1eb612743aefc20382d95384, type: 3}
   unlockLevel: 3
-  routeLength: 4000
+  routeLength: 2800
   decayTime: 0
   joltSensitivity: 0.25
   hitDamage: 20
   potholeDamage: 6
-  timeLimit: 435
+  timeLimit: 305
   basePay: 60
   baseExp: 24
   carrier: {fileID: 317072233981407544, guid: 7721370bd27dc15429f38bdfc62fddd2, type: 3}

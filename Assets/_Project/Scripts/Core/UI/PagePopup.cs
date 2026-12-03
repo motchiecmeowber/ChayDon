@@ -31,11 +31,11 @@ public class PagePopup : MonoBehaviour
         next.onClick.AddListener(() => onNext?.Invoke());
     }
 
-    // Step 1: just the result (no button; the caller moves on after a moment).
-    public void ShowResult(string heading, Color color)
+    // Step 1: just the result, with the customer's praise if any (no button; the caller moves on after a moment).
+    public void ShowResult(string heading, Color color, string line = null)
     {
         Wire();
-        Set(heading, color, null, null, null, null, null, null);
+        Set(heading, color, line, null, null, null, null, null);
     }
 
     // Step 2: the card won, or the card that got one more page.

@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "H\xE0m Nghi"
   houseNumbers: {x: 1, y: 200}
+  customer: "Ch\xFA D\u0169ng"
   questions:
   - code: 8a
     prompt: "Sau khi b\u1ECB Ph\xE1p b\u1EAFt, vua H\xE0m Nghi b\u1ECB \u0111\u01B0a
@@ -30,6 +31,10 @@ MonoBehaviour:
       danh nh\xE0 vua. Sau ba n\u0103m b\u1ECB truy t\xECm, \xF4ng b\u1ECB b\u1EAFt
       ng\xE0y 29/10/1888 v\xE0 b\u1ECB \u0111\u01B0a sang Algeria, t\u1EDBi Alger
       ng\xE0y 13/1/1889."
+    lead: "Ng\u01B0\u1EDDi mang t\xEAn con \u0111\u01B0\u1EDDng n\xE0y b\u1ECB \u0111\xE0y
+      \u0111i r\u1EA5t xa. Con bi\u1EBFt \xF4ng b\u1ECB \u0111\xE0y \u0111i \u0111\xE2u
+      kh\xF4ng?"
+    praise: "\u0110\xFAng, Algeria. Ch\xFA k\u1EC3 th\xEAm."
   - code: 8b
     prompt: "Trong nh\u1EEFng n\u0103m l\u01B0u \u0111\xE0y, vua H\xE0m Nghi theo
       \u0111u\u1ED5i ngh\u1EC1 n\xE0o?"
@@ -41,3 +46,6 @@ MonoBehaviour:
     page: "\u1EDE Algeria \xF4ng h\u1ECDc v\u1EBD, tr\u1EDF th\xE0nh h\u1ECDa s\u0129
       v\xE0 nh\xE0 \u0111i\xEAu kh\u1EAFc, k\xFD t\xEAn T\u1EED Xu\xE2n, v\xE0 m\u1EA5t
       n\u0103m 1944."
+    lead: "Trong nh\u1EEFng n\u0103m l\u01B0u \u0111\xE0y \u1EA5y, \xF4ng theo \u0111u\u1ED5i
+      m\u1ED9t ngh\u1EC1 ngh\u1EC7 thu\u1EADt. Con \u0111o\xE1n l\xE0 ngh\u1EC1 g\xEC?"
+    praise: "\u0110\xFAng, h\u1ECDa s\u0129! Ch\xFA k\u1EC3 th\xEAm."

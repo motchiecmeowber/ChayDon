@@ -7,29 +7,34 @@ using UnityEngine;
 [DefaultExecutionOrder(-50)]
 public class RunSession : MonoBehaviour
 {
-    const float QuizSeconds = 15f, RevealTime = 0.8f, ResultTime = 1f;  // GDD clock; marked answers; result alone
-    static readonly Color RightColor = new Color32(0x3E, 0x9B, 0x57, 0xFF);
-    static readonly Color WrongColor = new Color32(0xE5, 0x39, 0x35, 0xFF);
+    const float QuizSeconds = 15f, RevealTime = 0.8f, ResultTime = 1f, PraiseTime = 2f, GreetingTime = 3f;  // GDD clock; marked answers; result alone
+    static readonly Color RightColor = new Color32(0x1C, 0x9B, 0x3E, 0xFF);
+    static readonly Color WrongColor = new Color32(0xE7, 0x44, 0x1B, 0xFF);
 
     [SerializeField] Hud hud;
     [SerializeField] Popups popups;
     [SerializeField] OrderTimer timer;
+    [SerializeField] RunIntro intro;
     [SerializeField] CargoComponent cargo;
     [SerializeField] VehicleController vehicle;
     [SerializeField] HornEmitter horn;
     [SerializeField] RouteBuilder route;
     [SerializeField] OrderCatalog catalog;
+    [Tooltip("Areas: orders come from the area chosen on the main screen (else from 'catalog').")]
+    [SerializeField] AreaList areas;
     [SerializeField] TrafficSpawner traffic;
 
     Order order;
     bool running, ended, paused, accepted, leaving;
-    int earnedCoins, earnedExp;  // of a delivered order, for the summary after the question
+    int earnedCoins, earnedExp, levelBefore;  // of a delivered order, for the summary after the question
     int question = -1;           // index of the question asked
     string newCard;              // street of a card won by the question, or null
 
     void Awake()
     {
-        order = catalog != null && popups != null ? Order.Random(catalog, PlayerProgress.Level) : null;
+        AreaData area = AreaProgress.Current(areas);
+        OrderCatalog source = area != null && area.catalog != null ? area.catalog : catalog;
+        order = source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null;
         if (order == null)
         {
             Debug.LogError("[RunSession] No popups, or the order catalog has no cargo or street; run not started.");
@@ -38,6 +43,7 @@ public class RunSession : MonoBehaviour
         }
         cargo.SetCargo(order.Cargo);
         route.SetLength(order.Cargo.routeLength);
+        route.SetShop(order.Cargo.shop);
         if (traffic != null)  // rush hour: denser and slower traffic (scooters about 80%, cars and buses as before)
             traffic.SetLevel(order.Slot == TimeSlot.RushHour ? 7.6f : 5.7f, order.Slot == TimeSlot.RushHour ? 0.75f : 1f);
         SetDriving(false);  // until the order is accepted and the countdown ends
@@ -116,12 +122,21 @@ public class RunSession : MonoBehaviour
             return;
         accepted = true;
         GameFlow.Go(GameState.Run);
-        StartCoroutine(popups.Countdown(() =>
+        StartCoroutine(Begin());
+    }
+
+    // Pickup scene and route overview (if set up), then 3-2-1 and go.
+    System.Collections.IEnumerator Begin()
+    {
+        popups.Show(null);
+        if (intro != null)
+            yield return intro.Play(order.Cargo.shopName, order.Cargo.shopkeeper, order.Cargo.pickupLine);
+        yield return popups.Countdown(() =>
         {
             SetDriving(true);
             timer.Begin(order.Cargo.timeLimit);
             running = true;
-        }));
+        });
     }
 
     // Scooter, cargo wear and horn run only between the countdown and the end of the order.
@@ -151,8 +166,11 @@ public class RunSession : MonoBehaviour
         EventBus.Publish(new PauseChanged { Paused = on });
     }
 
-    void OnCargoBroken(CargoBroken e) => Cancel("Hàng đã hỏng. Khách đã hủy đơn.");
-    void OnTimeUp(OrderTimeUp e) => Cancel("Hết thời gian giao. Khách đã hủy đơn.");
+    // The customer turns the order down (GDD 5.x); the time-out line is a sample ("mẫu").
+    void OnCargoBroken(CargoBroken e) =>
+        Cancel($"Hàng đã hỏng. Khách đã hủy đơn.\n{Customer}: “Thôi để lần sau, hàng này không dùng được rồi.”");
+    void OnTimeUp(OrderTimeUp e) =>
+        Cancel($"Hết thời gian giao. Khách đã hủy đơn.\n{Customer}: “Trễ quá rồi, thôi để lần sau nha.”");
 
     // Delivered: pay by Q and time left, EXP by cargo and time slot (GDD formulas), then the summary.
     void OnArrived(ArrivedAtCustomer e)
@@ -160,21 +178,38 @@ public class RunSession : MonoBehaviour
         if (!End())
             return;
         int coins = order.Pay(cargo.Q, timer.Remaining), exp = order.Exp;
+        levelBefore = PlayerProgress.Level;
         PlayerProgress.AddCoins(coins);
         PlayerProgress.AddExp(exp);
         earnedCoins = coins;
         earnedExp = exp;
         Haptics.ConfirmTick();
+        StartCoroutine(Arrival());
+    }
+
+    // The customer's greeting (GDD 5.x: one line by Q, one by time), then the question.
+    System.Collections.IEnumerator Arrival()
+    {
+        string q = cargo.Q >= 80f ? "Hàng còn nguyên, cảm ơn Út nhiều!"
+                 : cargo.Q >= 40f ? "Hơi móp một chút, nhưng không sao."
+                 : "Trời, sao hàng ra nông nỗi này?";
+        string time = timer.Remaining >= 0.25f * order.Cargo.timeLimit
+            ? "Ôi, Út giao sớm quá, đúng lúc tôi đang cần!" : "Vừa kịp giờ, cảm ơn Út nhé.";
+        popups.Speak(Customer, $"{q} {time}");
+        yield return RunIntro.Hold(GreetingTime);
         question = CardCollection.PickQuestion(order.Street);
         if (question < 0)
         {
             ShowSummary();
-            return;
+            yield break;
         }
-        QuizQuestion q = order.Street.questions[question];
+        QuizQuestion item = order.Street.questions[question];
         popups.Show(popups.quiz.gameObject);
-        popups.quiz.Ask(order.Street.streetName, q.prompt, q.answers, QuizSeconds);
+        popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds,
+                        string.IsNullOrEmpty(item.lead) ? null : $"{Customer}: “{item.lead}”");
     }
+
+    string Customer => string.IsNullOrEmpty(order.Street.customer) ? "Khách" : order.Street.customer;
 
     // Right: the card (or one more page of it). Wrong, skipped or out of time: the page is shown once, not kept.
     void OnAnswered(int answer)
@@ -190,7 +225,8 @@ public class RunSession : MonoBehaviour
             Haptics.ConfirmTick();
             string heading = newCard != null ? "Thẻ Ký Ức mới" : hadPage ? "Thẻ Ký Ức" : "Thêm trang mới";
             string line = newCard != null ? "Thẻ đã vào Sổ Thẻ." : hadPage ? "Trang này đã có trong thẻ." : "Một trang mới đã vào thẻ.";
-            StartCoroutine(RightSteps(street, heading, line, q.page));
+            StartCoroutine(RightSteps(street, heading, line, q.page,
+                                      string.IsNullOrEmpty(q.praise) ? null : $"{Customer}: “{q.praise}”"));
             return;
         }
         bool unanswered = answer == QuizPopup.Skipped || answer == QuizPopup.TimedOut;  // out of time = skipped
@@ -199,19 +235,20 @@ public class RunSession : MonoBehaviour
         string wrong = unanswered ? "Đã bỏ qua" : "Chưa đúng";
         StartCoroutine(After(RevealTime, () =>
         {
-            popups.page.ShowPage(wrong, WrongColor, $"Đáp án: {q.answers[q.correct]}", q.page,
+            string said = unanswered ? "" : $"{Customer}: “Chưa đúng đâu, nghe tôi kể nhé.”\n";
+            popups.page.ShowPage(wrong, WrongColor, $"{said}Đáp án: {q.answers[q.correct]}", q.page,
                                  "Trang này chỉ xem được lần này.", ShowSummary);
             popups.Show(popups.page.gameObject);
         }));
     }
 
     // Right answer: "Chính xác!" alone, then the card, then (on a tap) the page, then (on a tap) the summary.
-    System.Collections.IEnumerator RightSteps(string street, string heading, string line, string page)
+    System.Collections.IEnumerator RightSteps(string street, string heading, string line, string page, string praise)
     {
         yield return new WaitForSecondsRealtime(RevealTime);
         popups.Show(popups.page.gameObject);
-        popups.page.ShowResult("Chính xác!", RightColor);
-        yield return new WaitForSecondsRealtime(ResultTime);
+        popups.page.ShowResult("Chính xác!", RightColor, praise);
+        yield return new WaitForSecondsRealtime(praise != null ? PraiseTime : ResultTime);
         popups.page.ShowCard(heading, RightColor, street, line,
                              () => popups.page.ShowPage(street, RightColor, null, page, null, ShowSummary));
     }
@@ -225,7 +262,8 @@ public class RunSession : MonoBehaviour
     void ShowSummary()
     {
         int lv = PlayerProgress.Level, from = PlayerProgress.ExpForLevel(lv), to = PlayerProgress.ExpForLevel(lv + 1);
-        popups.summary.Fill(earnedCoins, lv, earnedExp, (PlayerProgress.Exp - from) / (float)(to - from), newCard);
+        popups.summary.Fill(earnedCoins, lv, earnedExp, (PlayerProgress.Exp - from) / (float)(to - from), newCard,
+                            lv > levelBefore);
         popups.Show(popups.summary.gameObject);
     }
 
