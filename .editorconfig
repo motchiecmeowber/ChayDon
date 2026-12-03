@@ -64,6 +64,7 @@ dotnet_diagnostic.IDE0055.severity = warning    # formatting
 dotnet_diagnostic.IDE1006.severity = warning    # naming
 dotnet_diagnostic.IDE0040.severity = warning    # accessibility modifiers
 dotnet_diagnostic.IDE0065.severity = warning    # using placement
+dotnet_diagnostic.IDE0005.severity = warning    # unused using
 dotnet_diagnostic.CS0168.severity = warning     # unused local
 dotnet_diagnostic.CS0219.severity = warning     # assigned, never used
 dotnet_diagnostic.IDE0051.severity = none       # Unity calls messages by name

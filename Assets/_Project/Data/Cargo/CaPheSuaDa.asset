@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5cdba1b18071c446b8f5d9fc55aae23, type: 3}
+  m_Name: CaPheSuaDa
+  m_EditorClassIdentifier: Assembly-CSharp::CargoData
+  displayName: "C\xE0 ph\xEA s\u1EEFa \u0111\xE1"
+  shopName: "Qu\xE1n n\u01B0\u1EDBc Ngon"
+  damageHint: "\u0110\xE1 tan theo th\u1EDDi gian"
+  orderLine: "C\xF4 Ba: \u201CLy n\xE0y kh\xE1ch \u0111\u1EE3i l\xE2u r\u1ED3i, ch\u1EA1y
+    l\u1EB9 k\u1EBBo tan \u0111\xE1 nghen!\u201D"
+  icon: {fileID: 21300000, guid: 40e06cee1eb612743aefc20382d95384, type: 3}
+  unlockLevel: 1
+  routeLength: 2000
+  decayTime: 720
+  joltSensitivity: 0.1
+  hitDamage: 8
+  potholeDamage: 3
+  timeLimit: 220
+  basePay: 25
+  baseExp: 10
+  carrier: {fileID: 3275108590646121828, guid: 9dbdde2ee8f84ca48a615b50cef9d3e7, type: 3}
+  stages:
+  - {fileID: 5297650039202813909, guid: 29fa8eb685a3db543b8379b13d933a98, type: 3}
+  - {fileID: 2024672302421582906, guid: 69c8849cb8c02554dad9ca897cc41738, type: 3}
+  - {fileID: 1847473825113862052, guid: 55b052cfc4a1fb74e861798b31845623, type: 3}
+  count: 2

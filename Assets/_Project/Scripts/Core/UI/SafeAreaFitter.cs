@@ -10,6 +10,8 @@ public class SafeAreaFitter : MonoBehaviour
 
     void Update()
     {
+        if (Screen.width <= 0 || Screen.height <= 0)  // minimised editor or batch mode
+            return;
         Rect safe = Screen.safeArea;
         if (safe == applied && screen.x == Screen.width && screen.y == Screen.height)
             return;

@@ -12,20 +12,46 @@ public static class Haptics
     public static bool Enabled
     {
         get => PlayerPrefs.GetInt(PrefKey, 1) == 1;
-        set => PlayerPrefs.SetInt(PrefKey, value ? 1 : 0);
+        set
+        {
+            PlayerPrefs.SetInt(PrefKey, value ? 1 : 0);
+            PlayerPrefs.Save();
+        }
     }
 
-    // Light tick: the turn choice is locked at the commit line.
-    public static void ConfirmTick() => Play(SdkInt >= 30 ? Confirm : VirtualKey);
+    // Light tick: turn choice locked, pothole bump, order delivered.
+    public static void ConfirmTick() => Cue(Confirm, VirtualKey);
 
     // Stronger hit: collision.
-    public static void Impact() => Play(LongPress);
+    public static void Impact() => Cue(LongPress, LongPress);
 
     // Failure: order cancelled (time out or Q = 0).
-    public static void Fail() => Play(SdkInt >= 30 ? Reject : LongPress);
+    public static void Fail() => Cue(Reject, LongPress);
+
+    // Plays 'modern' on Android 11+ and 'legacy' before; any Java error turns haptics off for the session.
+    static void Cue(int modern, int legacy)
+    {
+        if (!Enabled || broken)
+            return;
+        try
+        {
+            Play(SdkInt >= 30 ? modern : legacy);
+        }
+        catch (System.Exception e)
+        {
+            broken = true;
+            Debug.LogWarning($"Haptics off: {e.Message}");
+        }
+    }
+
+    static bool broken;
 
 #if UNITY_ANDROID && !UNITY_EDITOR
     static int sdk = -1;
+    static AndroidJavaObject activity, decorView;
+    static AndroidJavaRunnable runnable;
+    static readonly System.Collections.Generic.Queue<int> waiting = new System.Collections.Generic.Queue<int>();
+
     static int SdkInt
     {
         get
@@ -37,17 +63,45 @@ public static class Haptics
         }
     }
 
+    // The activity, decor view and UI-thread runnable are looked up once and reused; cues wait in a queue that the
+    // UI thread drains, so two cues in one frame both play.
     static void Play(int feedback)
     {
-        if (!Enabled)
-            return;
-        using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
-        AndroidJavaObject activity = player.GetStatic<AndroidJavaObject>("currentActivity");
-        activity.Call("runOnUiThread", new AndroidJavaRunnable(() =>
+        if (activity == null)
         {
-            using AndroidJavaObject view = activity.Call<AndroidJavaObject>("getWindow").Call<AndroidJavaObject>("getDecorView");
-            view.Call<bool>("performHapticFeedback", feedback);
-        }));
+            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            runnable = new AndroidJavaRunnable(() =>
+            {
+                try
+                {
+                    if (decorView == null)
+                    {
+                        using AndroidJavaObject window = activity.Call<AndroidJavaObject>("getWindow");
+                        decorView = window.Call<AndroidJavaObject>("getDecorView");
+                    }
+                    while (true)
+                    {
+                        int next;
+                        lock (waiting)
+                        {
+                            if (waiting.Count == 0)
+                                return;
+                            next = waiting.Dequeue();
+                        }
+                        decorView.Call<bool>("performHapticFeedback", next);
+                    }
+                }
+                catch (System.Exception e)  // an exception here would reach Java on the UI thread and crash the app
+                {
+                    broken = true;
+                    Debug.LogWarning($"Haptics off: {e.Message}");
+                }
+            });
+        }
+        lock (waiting)
+            waiting.Enqueue(feedback);
+        activity.Call("runOnUiThread", runnable);
     }
 #else
     static int SdkInt => 0;

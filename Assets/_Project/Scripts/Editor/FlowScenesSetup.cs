@@ -1,10 +1,10 @@
-using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Creates the Boot, Home and Run scenes (never overwrites existing ones) and puts them first in the build list.
+// Creates the Boot, Home and Run scenes (never overwrites existing ones), puts them first in the build list and makes
+// sure Boot has the GameFlow.
 public static class FlowScenesSetup
 {
     const string Folder = "Assets/Scenes";
@@ -39,7 +39,13 @@ public static class FlowScenesSetup
             .Select(s => new EditorBuildSettingsScene(s.path, false));
         EditorBuildSettings.scenes = flow.Concat(others).ToArray();
 
-        EditorSceneManager.OpenScene($"{Folder}/Boot.unity");
+        // Boot owns the game flow: it starts the session and moves to Home.
+        var boot = EditorSceneManager.OpenScene($"{Folder}/Boot.unity");
+        if (Object.FindFirstObjectByType<GameFlow>() == null)
+        {
+            new GameObject("GameFlow").AddComponent<GameFlow>();
+            EditorSceneManager.SaveScene(boot);
+        }
         Debug.Log("[FlowScenesSetup] Boot, Home and Run are in the build list. Press Play in Boot.");
     }
 

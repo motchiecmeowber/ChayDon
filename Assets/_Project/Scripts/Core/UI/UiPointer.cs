@@ -9,6 +9,7 @@ public static class UiPointer
 
     static readonly List<RaycastResult> hits = new List<RaycastResult>();
     static PointerEventData data;
+    static EventSystem dataOwner;
 
     // True if a raycast-target UI element is under the screen position.
     public static bool IsOverUi(Vector2 screenPos)
@@ -16,7 +17,11 @@ public static class UiPointer
         EventSystem es = EventSystem.current;
         if (es == null)
             return false;
-        data ??= new PointerEventData(es);
+        if (data == null || dataOwner != es)  // a new scene brings a new EventSystem
+        {
+            data = new PointerEventData(es);
+            dataOwner = es;
+        }
         data.position = screenPos;
         hits.Clear();
         es.RaycastAll(data, hits);

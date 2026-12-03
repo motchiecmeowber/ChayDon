@@ -2,7 +2,7 @@
 lộ mặt, màu bão hòa mềm, nhiều chi tiết nhỏ). Hàng hóa 3 món x 3 trạng thái, nhà ống, xe shipper, xe máy AI,
 cây, cột điện. Ô tô, xe buýt, xe tải dùng gói "Low Poly Cars" (Broken Vector); bàn ghế quán vỉa hè dùng gói
 "Pho Dining Set" (AlleyBits) trên Unity Asset Store.
-Chạy: blender --background --factory-startup --python tao_asset_lowpoly.py -- <thu_muc_goc_Art> [cu cong_trinh cong_vien hem duong vat_can xe_ai dia_diem nha_o xe_dong cong_trinh2 hem2 nga_re]
+Chạy: blender --background --factory-startup --python tao_asset_lowpoly.py -- <thu_muc_goc_Art> [cu cong_trinh cong_vien hem duong vat_can xe_ai xe_dap dia_diem nha_o xe_dong cong_trinh2 hem2 nga_re nha_goc]
 Đơn vị 1 = 1 m; gốc tọa độ ở giữa đáy; mặt trước hướng -Y trong Blender.
 Mọi model dùng chung một vật liệu và một ảnh bảng màu (Textures/BangMau_LowPoly.png): mỗi mặt lấy màu
 bằng cách đặt UV vào ô màu tương ứng, nên Unity chỉ cần một material cho toàn bộ."""
@@ -208,8 +208,8 @@ def lathe(prof, col, seg=12, loc=(0, 0, 0), caps=(True, False), jit=0.0, rot=Non
     return fin(o, col, loc, rot, 0, None, jit)
 
 
-def done(name, folder, parts, diem=None):
-    """Gộp các khối thành một mesh và xuất FBX. diem = {tên: (x, y, z)} tạo Empty con làm điểm gắn trong Unity."""
+def gop(parts, name):
+    """Gộp các khối thành một mesh phẳng dùng vật liệu bảng màu."""
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
         p.select_set(True)
@@ -221,6 +221,17 @@ def done(name, folder, parts, diem=None):
     o.data.materials.append(pal_mat())
     for poly in o.data.polygons:
         poly.use_smooth = False
+    return o
+
+
+def done(name, folder, parts, diem=None, khung=None):
+    """Gộp các khối thành một mesh và xuất FBX. diem = {tên: (x, y, z)} tạo Empty con làm điểm gắn trong Unity.
+    khung = {tên: [khối]}: mỗi khung hình gộp thành một mesh con cùng gốc tọa độ; Unity bật lần lượt để tạo chuyển động."""
+    khung_obj = [gop(ps, ten) for ten, ps in (khung or {}).items()]
+    o = gop(parts, name)
+    for k in khung_obj:
+        k.parent = o
+        k.matrix_parent_inverse = o.matrix_world.inverted()
     for ten, vt in (diem or {}).items():
         e = bpy.data.objects.new(ten, None)
         bpy.context.scene.collection.objects.link(e)
@@ -642,6 +653,11 @@ def nha(idx, floors, wall, awn, shutter, roof, W=4.0, tiem="quan_an", ten=None, 
     ten: chữ trên biển hiệu. bien: lan_can (biển trên lan can tầng 2), to (biển lớn che gần hết tầng 2),
     mat (dải biển ngay trên cửa tầng trệt, tầng 2 để ban công), doc (biển dọc chìa ra đường), None (không biển)."""
     reset()
+    done(f"NhaOng_{idx}", "Models/Pho", nha_khoi(idx, floors, wall, awn, shutter, roof, W, tiem, ten, bien))
+
+
+def nha_khoi(idx, floors, wall, awn, shutter, roof, W=4.0, tiem="quan_an", ten=None, bien="lan_can"):
+    """Các khối của một nhà ống (xem nha), chưa gộp; dùng lại cho dãy phố cong ở khúc cua."""
     random.seed(40 + idx)
     D, F = 10.0, 3.2
     cac_cua = [-W / 2 + (i + 0.5) * W / max(2, round(W / 2)) for i in range(max(2, round(W / 2)))]
@@ -703,7 +719,7 @@ def nha(idx, floors, wall, awn, shutter, roof, W=4.0, tiem="quan_an", ten=None, 
     else:
         p += tum_thang(W, 3.0, H + 0.2, wall, mai="xam_nhat" if roof == "ton" else "ngoi")
         p += chau_cay(1.2, 1.2, H + 0.2, 1.0)
-    done(f"NhaOng_{idx}", "Models/Pho", p)
+    return p
 
 
 # ---------- Xe máy tay ga và người lái (đầu xe hướng -Y) ----------
@@ -1168,8 +1184,8 @@ def xe_banh_mi():
 # ---------- Đường (thay greybox; mặt đường ở z = 0, đoạn kéo dài về -Y = +Z trong Unity) ----------
 def duong_lon(loi_hem=None):
     """Đường lớn 3 làn x 3 m, dài 100 m, vỉa hè 2 m cao 0,25 m có bó vỉa.
-    loi_hem = "trai" / "phai": ở giữa đoạn (z = 50 trong Unity) vỉa hè phía đó được thay bằng mặt nhựa rộng 4 m
-    nối thẳng vào miệng hẻm, để xe rẽ vào hẻm không phải leo vỉa hè."""
+    loi_hem = "trai" / "phai": ở giữa đoạn (z = 50 trong Unity) vỉa hè phía đó được thay bằng mặt nhựa rộng 6 m
+    nối thẳng vào miệng hẻm, để xe rẽ vào hẻm (đường cua rộng, không giảm tốc) không phải leo vỉa hè."""
     reset()
     L, lane, le = 100.0, 3.0, 2.0
     x_le = 1.5 * lane + le / 2
@@ -1181,8 +1197,8 @@ def duong_lon(loi_hem=None):
         x = s * x_le
         doan = [(0, L)]
         if (loi_hem == "trai" and s > 0) or (loi_hem == "phai" and s < 0):  # +X Blender = bên trái người lái trong Unity
-            doan = [(0, 48), (52, L)]
-            p.append(box((le, 4, 0.2), (x, -50, -0.1), "duong"))  # mặt nhựa nối vào hẻm
+            doan = [(0, 47), (53, L)]
+            p.append(box((le, 6, 0.2), (x, -50, -0.1), "duong"))  # mặt nhựa nối vào hẻm
         for a, b in doan:
             n = b - a
             p.append(box((le - 0.2, n, 0.45), (x + s * 0.1, -(a + n / 2), 0.025), "via_he"))
@@ -1261,11 +1277,13 @@ def nguoi(name, ao, quan, kieu="thuong", k=1.0, toc="toc", phu="nhan_do"):
     """Người đi bộ dáng chibi cùng phong cách với shipper. kieu: thuong (tóc ngắn), toc_dai,
     ganh (nón lá, đòn gánh hai thúng trái cây), hoc_sinh (nhỏ hơn, cặp sau lưng, khăn quàng đỏ),
     ong_cu (tóc bạc, chống gậy), ve_so (mũ lưỡi trai, cầm bảng vé số), van_phong (cà vạt, túi đeo chéo),
-    ao_dai (tà áo dài trước sau, tóc dài), the_duc (quần đùi, giày thể thao), tre_em (mũ lưỡi trai).
+    ao_dai (tà áo dài trước sau, tóc dài), the_duc (quần đùi, giày thể thao), tre_em (mũ lưỡi trai),
+    vay_tay (khách đứng chờ: tay phải giơ cao vẫy, khung Vay_0..3 để Unity bật lần lượt).
     phu: màu mũ lưỡi trai (ve_so, tre_em)."""
     reset()
     v = lambda x, y, z: (x * k, y * k, z * k)
     p = []
+    khung = None
     giay = "trim" if kieu in ("hoc_sinh", "the_duc", "ao_dai", "tre_em") else "vien"
     for s_, dy in ((-1, -0.16), (1, 0.14)):  # chân: một chân bước tới, một chân sau
         if kieu == "the_duc":
@@ -1318,6 +1336,14 @@ def nguoi(name, ao, quan, kieu="thuong", k=1.0, toc="toc", phu="nhan_do"):
               ball(0.06 * k, v(0.3, -0.22, 0.7), "da_nguoi", sub=2),
               limb(v(0.3, -0.22, 0.72), v(0.33, -0.32, 0.0), 0.04 * k, "than_cay", bev=0),
               limb(v(0.28, -0.22, 0.74), v(0.33, -0.22, 0.74), 0.04 * k, "than_cay", bev=0)]
+    elif kieu == "vay_tay":  # tay trái buông, tay phải giơ cao vẫy qua lại (4 khung)
+        tay_dua(trai=True, phai=False)
+        vai = v(0.23, 0, 1.04)
+        khung = {}
+        for i, goc in enumerate((15, 35, 55, 35)):
+            a = math.radians(goc)
+            tay = v(0.23 + 0.42 * math.sin(a), -0.04, 1.04 + 0.42 * math.cos(a))
+            khung[f"Vay_{i}"] = [limb(vai, tay, 0.11 * k, ao, bev=0.035 * k), ball(0.07 * k, tay, "da_nguoi", sub=2)]
     else:
         tay_dua()
     p.append(bo_tron(0.208 * k, v(0, 0.03, 1.35), toc, (1, 1, 0.85)))
@@ -1338,7 +1364,7 @@ def nguoi(name, ao, quan, kieu="thuong", k=1.0, toc="toc", phu="nhan_do"):
               limb(v(-0.13, 0.1, 1.06), v(-0.13, 0.2, 1.02), 0.03 * k, "vien", bev=0),
               limb(v(0.13, 0.1, 1.06), v(0.13, 0.2, 1.02), 0.03 * k, "vien", bev=0),
               cyl(0.09 * k, 0.03 * k, v(0, -0.14, 1.05), "nhan_do", v=3, rot=(90, 0, 180))]
-    done(name, "Models/Nguoi", p)
+    done(name, "Models/Nguoi", p, khung=khung)
 
 
 def nguoi_ngoi_ghe(name, ao, quan, toc_dai=False, ghe="nhan_do"):
@@ -1611,11 +1637,8 @@ def nguoi_ngoi(kieu, ao, quan, mu, chan="xe_may"):
     tay = {"shipper": "vien", "nam": "da_nguoi", "nu": ao, "ba": "da_nguoi", "thun": "da_nguoi", "vest": "da_nguoi"}[kieu]
     cang_tay = "da_nguoi" if kieu == "thun" else ao
     for sx in (-1, 1):
-        if chan == "xe_dap":  # đùi chéo xuống, cẳng chân tới bàn đạp, hai bàn đạp lệch nhau
-            ped = (sx * 0.14, 0.02 + sx * 0.12, 0.3 + sx * 0.07)
-            p.append(limb((sx * 0.1, 0.24, 0.9), (sx * 0.13, -0.06, 0.66), 0.15, quan, bev=0.05))
-            p.append(limb((sx * 0.13, -0.06, 0.66), ped, 0.12, quan, bev=0.04))
-            p.append(bo_tron(1, (ped[0], ped[1] - 0.05, ped[2] - 0.02), giay, (0.07, 0.13, 0.05)))
+        if chan == "khong":  # chân dựng riêng (các khung hình đạp xe)
+            pass
         elif chan == "xe_so":  # đầu gối kẹp bình xăng, bàn chân trên gác chân hai bên
             p.append(limb((sx * 0.1, 0.24, 0.9), (sx * 0.16, -0.12, 0.84), 0.16, quan, bev=0.05))
             p.append(limb((sx * 0.16, -0.12, 0.84), (sx * 0.2, 0.02, 0.4), 0.13, quan, bev=0.04))
@@ -1786,8 +1809,45 @@ def xe_dap(name, khung, kieu, ao, quan, gio):
               ball(0.06, (0.02, -0.7, 1.08), "nhan_do")]
     else:
         p.append(box((0.28, 0.12, 0.22), (0, -0.66, 1.05), "nhan_xanh", bev=0.03))
-    p += nguoi_ngoi(kieu, ao, quan, "trim", chan="xe_dap")
-    done(name, "Models/XeAI", p)
+    p += nguoi_ngoi(kieu, ao, quan, "trim", chan="khong")
+    giay = "than_cay" if kieu in ("nam", "ba") else "trim"
+    so_khung = 12  # 12 tư thế đạp, mỗi tư thế lệch 30°; Unity (PedalAnimator) bật lần lượt theo tốc độ xe
+    khung = {f"BanDap_{k:02d}": chan_dap(k / so_khung * math.tau, quan, giay) for k in range(so_khung)}
+    done(name, "Models/XeAI", p, khung=khung)
+
+
+def khop_goi(hong, ban_dap, dui, cang):
+    """Đầu gối của chân hai đoạn (đùi, cẳng) nối hông với bàn đạp, giải IK trong mặt phẳng dọc YZ;
+    gối nhô về phía đầu xe (-Y). Nếu chân không với tới thì duỗi thẳng."""
+    dy, dz = ban_dap[1] - hong[1], ban_dap[2] - hong[2]
+    dai = math.hypot(dy, dz)
+    uy, uz = dy / dai, dz / dai
+    d = min(dai, dui + cang - 1e-4)
+    a = (dui * dui - cang * cang + d * d) / (2 * d)
+    h = math.sqrt(max(0.0, dui * dui - a * a))
+    k1 = (hong[1] + a * uy + h * uz, hong[2] + a * uz - h * uy)
+    k2 = (hong[1] + a * uy - h * uz, hong[2] + a * uz + h * uy)
+    ky, kz = min(k1, k2, key=lambda k: k[0])
+    return (hong[0] + (ban_dap[0] - hong[0]) * a / d, ky, kz)
+
+
+def chan_dap(goc, quan, giay):
+    """Một tư thế đạp ở góc giò đĩa goc (rad, tăng dần = đạp tới): hai đùi đĩa, bàn đạp, hai chân và giày.
+    Hai bàn đạp lệch nhau 180°."""
+    p = []
+    cy, cz, r = 0.02, 0.3, 0.14   # tâm giò đĩa và bán kính đùi đĩa
+    dui, cang = 0.39, 0.37        # chiều dài đùi và cẳng chân
+    for sx in (-1, 1):
+        a = goc + (0.0 if sx > 0 else math.pi)
+        bd = (sx * 0.14, cy + r * math.cos(a), cz + r * math.sin(a))
+        hong = (sx * 0.1, 0.24, 0.9)
+        goi = khop_goi(hong, bd, dui, cang)
+        p += [limb((sx * 0.07, cy, cz), bd, 0.03, "sat", bev=0),
+              box((0.09, 0.05, 0.025), bd, "vien"),
+              limb(hong, goi, 0.15, quan, bev=0.05),
+              limb(goi, (bd[0], bd[1], bd[2] + 0.04), 0.12, quan, bev=0.04),
+              bo_tron(1, (bd[0], bd[1] - 0.03, bd[2] + 0.04), giay, (0.07, 0.13, 0.05))]
+    return p
 
 
 def dich(parts, dx=0.0, dy=0.0, dz=0.0):
@@ -1905,6 +1965,296 @@ def hem_cong(goc_do, R, trai):
         p.append(dai_cong(s_ * 1.5, s_ * 1.75, 0.0, 0.03, goc, R, trai, "xam", buoc))
     ten = f"Hem_Cong{'Trai' if trai else 'Phai'}_{goc_do}"
     done(ten, "Models/Duong", p, {"DiemNoi": (*diem_cong(0, goc, 0, R, trai), goc_do if trai else -goc_do)})
+
+
+# ---------- Nhà góc ở khúc cua đường lớn: dựng thẳng rồi uốn theo cung ----------
+# Mỗi nhà góc dựng như một dãy mặt tiền thẳng dài L (trục X dọc mặt tiền, mặt tiền ở y = 0 quay về -Y, sâu theo +Y),
+# rồi uốn cho mặt tiền nằm đúng mép vỉa hè (cách tim đường 6,5 m) của đoạn cong. Gốc tọa độ trùng gốc đoạn cong,
+# nên trong Unity chỉ cần đặt nhà góc làm con của đoạn cong với vị trí, góc xoay bằng 0.
+MAU_GOC = [("tuong_kem", ("nhan_do", "trim")), ("tuong_mint", ("vang", "trim")), ("tuong_dao", ("nhan_xanh", "trim")),
+           ("tuong_vang", ("la_dam", "trim")), ("tuong_xanh", ("cam", "trim")), ("tuong_cu", ("men_nau", "trim"))]
+TEN_TIEM = {"quan_an": "CƠM TẤM", "cafe": "CÀ PHÊ", "tap_hoa": "TẠP HÓA", "nha_thuoc": "NHÀ THUỐC",
+            "thoi_trang": "THỜI TRANG", "dien_thoai": "ĐIỆN THOẠI", "ao_dai": "ÁO DÀI", "dong_cua": None}
+MAT_TIEN_X = 6.5  # mặt tiền cách tim đường
+
+
+def mat_tien_goc(R, goc_do, trai, phia):
+    """Độ lệch ngang của mặt tiền (+ là bên trái người lái), bán kính và chiều dài mặt tiền của một phía khúc cua."""
+    ngoai_ben_trai = not trai  # cua phải thì phía ngoài ở bên trái người lái
+    d = MAT_TIEN_X if (phia == "Ngoai") == ngoai_ben_trai else -MAT_TIEN_X
+    r = R - (d if trai else -d)
+    return d, r, r * math.radians(goc_do)
+
+
+def uon_cung(parts, L, R, goc_do, trai, phia, buoc=1.0):
+    """Uốn các khối dựng thẳng theo cung: x dọc mặt tiền thành góc trên cung, y (độ sâu) thành khoảng cách ra xa đường.
+    Khối dài hơn 'buoc' được cắt thêm lát theo X để cong mượt. Phép uốn giữ chiều mặt (không lật gương), chữ vẫn đọc xuôi."""
+    d, r, _ = mat_tien_goc(R, goc_do, trai, phia)
+    sgn = 1 if d > 0 else -1
+    for o in parts:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        xs = [v.co.x for v in bm.verts]
+        x = math.floor(min(xs) / buoc + 1) * buoc
+        while x < max(xs):
+            bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-4,
+                                   plane_co=(x, 0, 0), plane_no=(1, 0, 0))
+            x += buoc
+        for v in bm.verts:
+            t = (v.co.x + L / 2) / r if d > 0 else (L / 2 - v.co.x) / r
+            v.co = diem_cong(d + sgn * v.co.y, t, v.co.z, R, trai)
+        bm.to_mesh(o.data)
+        bm.free()
+        o.data.update()
+    return parts
+
+
+def cua_so_tang(x, y, z, w=1.2, h=1.9, col_chop=None):
+    """Cửa sổ có khung, kính và bệ; col_chop: màu cánh chớp hai bên (None = không chớp)."""
+    p = [box((w, 0.06, h), (x, y, z), "trim", bev=0.02),
+         box((w - 0.25, 0.1, h - 0.25), (x, y - 0.01, z - 0.02), "kinh"),
+         box((w + 0.2, 0.2, 0.08), (x, y - 0.08, z - h / 2), "trim")]
+    if col_chop:
+        for s in (-1, 1):
+            p.append(box((0.22, 0.06, h - 0.25), (x + s * (w / 2 + 0.13), y - 0.04, z - 0.02), col_chop, bev=0.01))
+    return p
+
+
+def tret_cua_hang(L, awn, rng, F=3.2, lui=0.0):
+    """Tầng trệt chia ô cửa hàng khoảng 4,5 m: cột, mặt kính hoặc cửa cuốn, mái hiên mỗi ô một kiểu."""
+    p = []
+    n = max(2, round(L / 4.5))
+    bw = L / n
+    for k in range(n + 1):
+        xp = max(-L / 2 + 0.2, min(L / 2 - 0.2, -L / 2 + k * bw))
+        p.append(box((0.4, 0.3, F), (xp, lui - 0.1, F / 2), "trim", bev=0.03))
+    for k in range(n):
+        x = -L / 2 + (k + 0.5) * bw
+        if rng.random() < 0.65:
+            p.append(box((bw - 0.5, 0.08, 2.6), (x, lui - 0.02, 1.3), "kinh", bev=0.01))
+            for j in range(3):
+                p.append(box((0.07, 0.12, 2.6), (x - (bw - 0.5) / 2 + j * (bw - 0.5) / 2, lui - 0.05, 1.3), "trim"))
+            p.append(box((bw - 0.5, 0.12, 0.1), (x, lui - 0.05, 2.15), "trim"))
+            for j in range(int((bw - 1.0) / 0.5)):  # hàng trưng sau kính
+                p.append(box((0.3, 0.3, rng.uniform(0.4, 1.1)), (x - bw / 2 + 0.75 + j * 0.5, lui + 0.4, 0.5),
+                             rng.choice(["nhan_do", "vang", "nhan_xanh", "la1", "hong", "trim"])))
+        else:  # cửa cuốn kéo lên một nửa
+            p.append(box((bw - 0.5, 0.1, 2.6), (x, lui - 0.02, 1.3), "sat"))
+            p.append(box((bw - 0.5, 0.12, 1.2), (x, lui - 0.06, 2.0), "xam_nhat"))
+            for j in range(7):
+                p.append(box((bw - 0.5, 0.13, 0.025), (x, lui - 0.07, 1.45 + j * 0.16), "xam"))
+        p += dich(mai_hien(bw - 0.4, rng.choice(["soc", "tron", "ton"]), awn), dx=x, dy=lui)
+    return p
+
+
+def mai_bang(L, D, H, wall, rng, bon=2):
+    """Lan can mái, nắp lan can, bồn nước inox và chậu cây trên sân thượng."""
+    p = [box((L + 0.1, 0.2, 0.8), (0, 0.0, H + 0.4), wall, bev=0.03),
+         box((L + 0.14, 0.26, 0.08), (0, 0.0, H + 0.84), "trim", bev=0.02),
+         box((L + 0.1, D + 0.1, 0.2), (0, D / 2, H + 0.1), "trim", bev=0.04)]
+    for k in range(bon):
+        x = -L / 2 + (k + 0.5 + rng.uniform(-0.2, 0.2)) * L / bon
+        p.append(cyl(0.5, 1.2, (x, D * 0.55, H + 0.85), "xam_nhat", v=10, rot=(0, 90, 0), bev=0.03))
+        p.append(box((1.2, 0.8, 0.25), (x, D * 0.55, H + 0.32), "sat"))
+    for k in range(int(L / 4)):
+        p += chau_cay(-L / 2 + 1.5 + k * 4 + rng.uniform(0, 1), 0.6, H + 0.2, rng.uniform(0.8, 1.2))
+    return p
+
+
+def goc_bo_tron(L, wall, awn, ten, seed):
+    """Kiểu 1, nhà góc bo tròn: một khối 4 tầng có mặt tiền cong liền, giữa góc là tháp cao hơn một tầng mang biển lớn."""
+    random.seed(seed)  # chậu cây dùng random chung: cố định để mỗi lần xuất ra cùng một model
+    rng = random.Random(seed)
+    F, n, D, Wt = 3.2, 4, 10.0, 9.0
+    H = n * F
+    p = [box((L, D, H), (0, D / 2, H / 2), wall, bev=0.04),
+         box((Wt, D * 0.6, H), (0, D * 0.3 - 0.3, F + H / 2), wall, bev=0.04),
+         box((Wt + 0.3, D * 0.6 + 0.3, 0.25), (0, D * 0.3 - 0.3, H + F + 0.12), "trim", bev=0.03),
+         box((Wt - 1.0, 0.16, 1.6), (0, -0.45, H + F / 2), awn[0], bev=0.04),
+         box((Wt - 1.4, 0.04, 1.2), (0, -0.55, H + F / 2), "trim", bev=0.01),
+         chu_3d(ten, (0, -0.575, H + F / 2), Wt - 2.0, 0.7, awn[0])]
+    for s in (-1, 1):  # gờ đứng hai bên tháp
+        p.append(box((0.5, 0.5, H), (s * (Wt / 2 - 0.25), -0.4, F + H / 2), "trim", bev=0.03))
+    p += tret_cua_hang(L, awn, rng, F)
+    m = int(L / 2.3)
+    for f in range(1, n):
+        z = f * F
+        p.append(box((L + 0.04, 0.5, 0.16), (0, -0.25, z), "trim", bev=0.02))
+        for i in range(m):
+            x = -L / 2 + (i + 0.5) * L / m
+            if abs(abs(x) - Wt / 2) < 0.9:  # không đè lên gờ tháp
+                continue
+            y = -0.32 if abs(x) < Wt / 2 else -0.02
+            p += cua_so_tang(x, y, z + 1.3, col_chop=None if abs(x) < Wt / 2 else "la_dam")
+            if f == 1 and i % 2 == 0 and abs(x) >= Wt / 2:  # ban công lầu 1
+                p += [box((1.6, 0.7, 0.1), (x, -0.35, z + 0.06), "trim"),
+                      box((1.6, 0.05, 0.85), (x, -0.68, z + 0.5), "sat")]
+                p += chau_cay(x + 0.5, -0.5, z + 0.1, 0.8)
+            if (i + f) % 5 == 0 and abs(x) >= Wt / 2:  # cục nóng máy lạnh
+                p.append(box((0.8, 0.32, 0.55), (x + 0.9, -0.18, z + 2.7), "trim", bev=0.03))
+    p += mai_bang(L, D, H, wall, rng)
+    return p
+
+
+def goc_day_pho(L, seed):
+    """Kiểu 2, dãy phố cong: các nhà ống 4–8 m đứng sát nhau, mỗi nhà cao, màu và loại tiệm khác nhau."""
+    rng = random.Random(seed)
+    ws, con = [], L
+    while con >= 10:
+        w = rng.choice([4.0, 4.0, 5.0, 6.0])
+        ws.append(w)
+        con -= w
+    ws += [con / 2, con / 2] if con >= 8 else [con]
+    rng.shuffle(ws)
+    p, x = [], -L / 2
+    for k, w in enumerate(ws):
+        wall, awn = rng.choice(MAU_GOC)
+        tiem = rng.choice(list(TEN_TIEM))
+        bien = None if tiem == "dong_cua" else rng.choice(["lan_can", "mat", "doc"] + (["to"] if w >= 5.5 else []))
+        khoi = nha_khoi(seed * 10 + k, rng.choice([2, 3, 3, 4, 4, 5]), wall, awn,
+                        rng.choice(["la_dam", "nhan_xanh", "trim", "ton"]), rng.choice(["bon", "ton", "ngoi"]),
+                        W=w, tiem=tiem, ten=TEN_TIEM[tiem], bien=bien)
+        p.append(gop(dich(khoi, dx=x + w / 2), f"nha_{k}"))  # gộp từng nhà ngay: cảnh ít khối thì Blender dựng nhanh hơn nhiều
+        x += w
+    return p
+
+
+def goc_chung_cu(L, wall, awn, seed):
+    """Kiểu 3, chung cư cũ góc: khối 6 tầng uốn theo góc, ban công mỗi căn một màu, có đồ phơi, tầng trệt cửa hàng."""
+    random.seed(seed)
+    rng = random.Random(seed)
+    F, n, D = 3.2, 6, 12.0
+    H = n * F
+    p = [box((L, D, H), (0, D / 2, H / 2), wall, bev=0.04)]
+    p += tret_cua_hang(L, awn, rng, F)
+    can = max(4, round(L / 4.2))
+    cw = L / can
+    for k in range(1, can):  # gờ đứng giữa các căn
+        p.append(box((0.3, 1.1, H - F), (-L / 2 + k * cw, -0.5, F + (H - F) / 2), "trim"))
+    for f in range(1, n):
+        z = f * F
+        for k in range(can):
+            x = -L / 2 + (k + 0.5) * cw
+            mau = rng.choice(["nhan_do", "nhan_xanh", "vang", "la_dam", "hong", "trim", "xam", "tim"])
+            p += [box((cw - 0.35, 1.0, 0.12), (x, -0.5, z + 0.06), "trim"),
+                  box((cw - 0.35, 0.06, 0.95), (x, -0.98, z + 0.55), mau),
+                  box((1.3, 0.08, 2.2), (x - cw / 4, -0.03, z + 1.2), "kinh"),
+                  box((1.5, 0.06, 2.4), (x - cw / 4, -0.02, z + 1.25), "trim")]
+            p += cua_so_tang(x + cw / 4, -0.02, z + 1.5, w=1.0, h=1.3)
+            if rng.random() < 0.45:  # đồ phơi trên dây
+                p.append(box((cw - 0.6, 0.02, 0.02), (x, -0.85, z + 2.4), "sat"))
+                for j in range(rng.randint(2, 4)):
+                    p.append(box((0.35, 0.03, 0.5), (x - cw / 2 + 0.6 + j * 0.6, -0.85, z + 2.1),
+                                 rng.choice(["nhan_do", "vang", "nhan_xanh", "trim", "hong"])))
+            if rng.random() < 0.5:
+                p += chau_cay(x + cw / 2 - 0.5, -0.7, z + 0.12, 0.8)
+            if rng.random() < 0.4:
+                p.append(box((0.8, 0.32, 0.55), (x + cw / 4, -0.2, z + 2.75), "trim", bev=0.03))
+    p += mai_bang(L, D, H, wall, rng, bon=3)
+    return p
+
+
+def goc_ca_phe(L, wall, awn, ten, seed, tang=2):
+    """Kiểu 4, cà phê góc ở phía trong khúc cua gắt: nhà hình quạt nông, tầng trệt kính khung gỗ, bàn ghế thấp
+    trên vỉa hè, biển chữ trên lầu."""
+    random.seed(seed)
+    rng = random.Random(seed)
+    F, D = 3.2, 6.0
+    H = tang * F
+    p = [box((L, D, H), (0, D / 2, H / 2), wall, bev=0.04),
+         box((L - 0.8, 0.08, 2.6), (0, -0.02, 1.3), "kinh", bev=0.01),
+         box((L - 0.8, 0.12, 0.1), (0, -0.05, 2.15), "than_cay"),
+         box((L - 0.8, 0.12, 0.1), (0, -0.05, 0.05), "than_cay")]
+    n = max(2, round((L - 0.8) / 1.3))
+    for k in range(n + 1):
+        p.append(box((0.08, 0.12, 2.6), (-(L - 0.8) / 2 + k * (L - 0.8) / n, -0.05, 1.3), "than_cay"))
+    for s in (-1, 1):
+        p.append(box((0.4, 0.3, F), (s * (L / 2 - 0.2), -0.1, F / 2), "trim", bev=0.03))
+    p += mai_hien(L - 0.4, rng.choice(["soc", "tron"]), awn)
+    for k in range(int((L - 1.5) / 2.2)):  # bàn thấp, ghế đẩu nhựa
+        x = -L / 2 + 1.6 + k * 2.2
+        p += [box((0.5, 0.5, 0.04), (x, -1.0, 0.42), "than_cay"), cyl(0.03, 0.42, (x, -1.0, 0.21), "sat", v=6)]
+        for dx in (-0.45, 0.45):
+            p.append(cyl(0.13, 0.25, (x + dx, -1.0, 0.125), rng.choice(["nhan_do", "nhan_xanh", "vang"]), v=8, r2=0.11))
+    rong = min(6.0, L - 2.0)
+    p += [box((rong, 0.14, 0.8), (0, -0.1, F + 0.5), awn[0], bev=0.03),
+          box((rong - 0.3, 0.04, 0.55), (0, -0.19, F + 0.5), "trim", bev=0.01),
+          chu_3d(ten, (0, -0.215, F + 0.5), rong - 0.8, 0.4, awn[0])]
+    for f in range(1, tang):
+        z = f * F
+        p.append(box((L + 0.04, 0.4, 0.14), (0, -0.2, z), "trim"))
+        m = max(2, int(L / 2.4))
+        for i in range(m):
+            p += cua_so_tang(-L / 2 + (i + 0.5) * L / m, -0.02, z + 1.6, h=1.3, col_chop="la_dam" if f % 2 else None)
+            p += chau_cay(-L / 2 + (i + 0.5) * L / m + 0.5, -0.3, z + 0.08, 0.7)
+    p += [box((L + 0.1, 0.2, 0.7), (0, 0.0, H + 0.35), wall, bev=0.03),
+          box((L + 0.1, D + 0.1, 0.2), (0, D / 2, H + 0.1), "trim", bev=0.04)]
+    for k in range(int(L / 2.5)):  # vườn sân thượng
+        p += chau_cay(-L / 2 + 1.0 + k * 2.5, 1.0, H + 0.2, 1.3)
+    return p
+
+
+def goc_tiem_xanh(L, wall, awn, ten, seed, D=6.0):
+    """Kiểu 5, tiệm góc và mảng xanh: tiệm một tầng mái tôn ở một đầu, phần còn lại là sân cỏ có cây, hàng rào thấp,
+    ghế đá. Thấp nên không che tầm nhìn vào cua."""
+    random.seed(seed)
+    rng = random.Random(seed)
+    Wk = min(7.0, L * 0.45)
+    xk = (L / 2 - Wk / 2) * rng.choice([-1, 1])
+    p = [box((Wk, 5.0, 3.4), (xk, 2.5, 1.7), wall, bev=0.04),
+         box((Wk + 0.3, 5.4, 0.15), (xk, 2.5, 3.45), "trim", bev=0.02),
+         box((Wk - 0.6, 0.1, 2.5), (xk, -0.02, 1.25), "sat"),
+         box((Wk - 0.3, 0.12, 0.5), (xk, -0.08, 3.05), awn[0], bev=0.02),
+         chu_3d(ten, (xk, -0.15, 3.05), Wk - 1.0, 0.32, "trim")]
+    for z in (0.5, 1.1, 1.7):  # kệ hàng mở cửa
+        p.append(box((Wk - 1.2, 0.4, 0.05), (xk, 0.25, z), "than_cay"))
+        for i in range(int((Wk - 1.4) / 0.3)):
+            p.append(box((0.22, 0.25, rng.uniform(0.2, 0.4)), (xk - Wk / 2 + 0.85 + i * 0.3, 0.25, z + 0.15),
+                         rng.choice(["nhan_do", "vang", "nhan_xanh", "la1", "cam", "tim"]), bev=0.01))
+    p += dich(mai_hien(Wk, "ton", awn), dx=xk)
+    for k in range(3):  # thùng hàng chồng trước tiệm
+        p.append(box((0.5, 0.35, 0.3), (xk + Wk / 2 - 0.7, -0.9, 0.15 + k * 0.31), "nhan_xanh" if k % 2 else "trim", bev=0.02))
+    x0, x1 = (xk + Wk / 2, L / 2) if xk < 0 else (-L / 2, xk - Wk / 2)
+    p.append(box((x1 - x0, D, 0.12), ((x0 + x1) / 2, D / 2, 0.06), "co"))
+    p += hang_rao_sat(x0 + 0.1, x1 - 0.1, 0.15, 0.9)
+    for k in range(max(1, int((x1 - x0) / 3.2))):
+        p += cay_nho(x0 + 1.6 + k * 3.2, rng.uniform(2.2, D - 1.5), rng.uniform(0.8, 1.1), rng.choice(["la1", "la2", "la_dam"]))
+    gx = (x0 + x1) / 2
+    p += [box((1.4, 0.4, 0.08), (gx, 0.9, 0.45), "be_tong", bev=0.02)]  # ghế đá
+    for dx in (-0.5, 0.5):
+        p.append(box((0.2, 0.35, 0.42), (gx + dx, 0.9, 0.21), "be_tong"))
+    return p
+
+
+CONG_GOC = {"90": (15, 90), "30": (60, 30)}  # bán kính tim đường, góc quay của đoạn cong
+
+
+def nha_goc(kieu, so, cong, trai, phia, dung):
+    """Xuất một nhà góc: dung(L) trả các khối dựng thẳng dài L; tên theo đoạn cong, vd NhaGoc_DayPho_1_CongTrai_90_Ngoai."""
+    reset()
+    R, goc_do = CONG_GOC[cong]
+    _, _, L = mat_tien_goc(R, goc_do, trai, phia)
+    p = uon_cung(dung(L), L, R, goc_do, trai, phia)
+    done(f"NhaGoc_{kieu}_{so}_Cong{'Trai' if trai else 'Phai'}_{cong}_{phia}", "Models/PhoGoc", p)
+
+
+def bo_nha_goc():
+    """Các kiểu nhà góc theo chỗ đặt, mỗi kiểu 3 bộ màu, đủ cua trái và cua phải."""
+    for trai in (True, False):
+        for so in (1, 2, 3):
+            wall, awn = MAU_GOC[so - 1]
+            wall2, awn2 = MAU_GOC[so + 2]
+            ten = ["SIÊU THỊ MINI", "NHÀ SÁCH", "ĐIỆN MÁY"][so - 1]
+            quan = ["CÀ PHÊ", "TRÀ SỮA", "KEM"][so - 1]
+            tiem = ["TẠP HÓA", "BÁNH MÌ", "TRÁI CÂY"][so - 1]
+            nha_goc("BoTron", so, "90", trai, "Ngoai", lambda L: goc_bo_tron(L, wall, awn, ten, 500 + so))
+            nha_goc("DayPho", so, "90", trai, "Ngoai", lambda L: goc_day_pho(L, 510 + so))
+            nha_goc("DayPho", so, "30", trai, "Ngoai", lambda L: goc_day_pho(L, 520 + so))
+            nha_goc("ChungCu", so, "30", trai, "Ngoai", lambda L: goc_chung_cu(L, wall2, awn2, 530 + so))
+            nha_goc("CaPhe", so, "90", trai, "Trong", lambda L: goc_ca_phe(L, wall2, awn, quan, 540 + so, tang=1 + so % 2 + 1))
+            nha_goc("TiemXanh", so, "90", trai, "Trong", lambda L: goc_tiem_xanh(L, wall, awn2, tiem, 550 + so, D=5.5))
+            nha_goc("DayPho", so, "30", trai, "Trong", lambda L: goc_day_pho(L, 560 + so))
+            nha_goc("TiemXanh", so, "30", trai, "Trong", lambda L: goc_tiem_xanh(L, wall2, awn, tiem, 570 + so))
 
 
 # ---------- Địa điểm: Trạm Ký Ức, 3 cửa hàng, biển số nhà và cờ đích ----------
@@ -3307,6 +3657,25 @@ def preview_xe_dong(png):
     setup_render(png, (1080, 1920), HEX["bau_troi"], (0, 6.5, 4.6), (0, -14, 0.6), None)
 
 
+def preview_nha_goc(png, gan=None):
+    """Bốn khúc cua, mỗi khúc một cặp nhà góc trong và ngoài; gan = (vị trí camera, điểm nhìn) để xem gần."""
+    reset()
+    ground((260, 360, 0.1), (-40, 0, -0.3), "co")
+    # hai hàng cách nhau 170 m: đoạn thẳng 100 m dẫn vào hàng dưới không chạm nhà góc của hàng trên
+    for (x, y), cong, kieu in (((-80, 85), "CongTrai_90", ("BoTron_1", "CaPhe_1")),
+                               ((0, 85), "CongPhai_90", ("DayPho_2", "TiemXanh_2")),
+                               ((-80, -85), "CongTrai_30", ("ChungCu_1", "TiemXanh_3")),
+                               ((0, -85), "CongPhai_30", ("DayPho_3", "DayPho_1"))):
+        place(f"Models/Duong/DuongLon_{cong}.fbx", (x, y, 0))
+        place("Models/Duong/DuongLon_100m.fbx", (x, y + 100, 0))
+        for k, phia in zip(kieu, ("Ngoai", "Trong")):
+            place(f"Models/PhoGoc/NhaGoc_{k}_{cong}_{phia}.fbx", (x, y, 0))
+    if gan:
+        setup_render(png, (1920, 1080), HEX["bau_troi"], gan[0], gan[1], None)
+    else:
+        setup_render(png, (1920, 1400), HEX["bau_troi"], (-40, 190, 240), (-40, -10, 0), 300)
+
+
 def preview_nha_moi(png):
     """Nhà trệt, nhà ở, nhà có gara xếp cạnh nhà ống để so tỉ lệ."""
     reset()
@@ -3468,6 +3837,17 @@ lam = lambda g: not NHOM or g in NHOM
 
 make_palette()
 make_palette(os.path.join(ROOT, "Textures", "BangMau_Quan3.png"), QUAN3)
+if lam("nguoi_them"):  # thêm kiểu người đi bộ cho vỉa hè và hẻm (khác màu áo, kiểu tóc)
+    nguoi("NguoiDiBo_3", "tuong_xanh", "vien")
+    nguoi("NguoiDiBo_4", "vang", "quan", "toc_dai")
+    nguoi("NguoiDiBo_5", "tim", "quan")
+    nguoi("NguoiDiBo_6", "la2", "vien", "toc_dai", toc="caphe")
+    nguoi("HocSinh_2", "trim", "vien", "hoc_sinh", k=0.72, toc="caphe")
+    nguoi("NuSinhAoDai_2", "tuong_xanh", "trim", "ao_dai")
+    nguoi("BaCu", "nhan_do", "vien", "toc_dai", k=0.95, toc="xam_nhat")
+    nguoi("TreEm_2", "hong", "quan", "tre_em", k=0.62, phu="vang")
+if lam("khach"):  # khách đứng chờ trước nhà khách
+    nguoi("KhachVayTay", "cam", "quan", "vay_tay")
 if lam("cu"):
     for s in range(3):
         caphe(s); bohoa(s); gom(s); tra_sua(s); banh_kem(s); vi_trung(s)
@@ -3515,9 +3895,10 @@ if lam("vat_can"):
     preview_vatcan(os.path.join(HERE, "xem_truoc_vatcan.png"))
     preview_o_ga_gan(os.path.join(HERE, "xem_truoc_o_ga_gan.png"))
     preview_shipper(os.path.join(HERE, "xem_truoc_shipper.png"))
-if lam("xe_ai"):
+if lam("xe_ai") or lam("xe_dap"):
     xe_dap("XeDap_1", "nhan_xanh", "ba", "nhan_do", "vien", "rau")
     xe_dap("XeDap_2", "vang", "nam", "trim", "quan", "cap")
+if lam("xe_ai"):
     xe_ba_gac("XeBaGac_1", "la_dam", "nhan_xanh", "trim", "thung")
     xe_ba_gac("XeBaGac_2", "xanh_xe", "vang", "nhan_do", "bao")
     preview_xecham(os.path.join(HERE, "xem_truoc_xecham.png"))
@@ -3578,6 +3959,11 @@ if lam("duong"):
     preview_duong(os.path.join(HERE, "xem_truoc_duong.png"))
 if lam("hem"):
     preview_hem(os.path.join(HERE, "xem_truoc_hem.png"))
+if lam("nha_goc"):
+    bo_nha_goc()
+    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc.png"))
+    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc_gan.png"), ((-78, 111, 7), (-70, 75, 4)))
+    preview_nha_goc(os.path.join(HERE, "xem_truoc_nha_goc_gan2.png"), ((-2, -55, 7), (-4, -90, 4)))
 if lam("nga_re"):
     nga_re("trai"); nga_re("phai"); nga_re("tu")
     cuoi_nhanh(); cuoi_hem(); tiem_sua_xe_chu_bay()

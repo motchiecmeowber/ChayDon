@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// AI traffic around the player from the very start: a fixed pool, recycled from behind the player to ahead.
+// Each vehicle type has its own cruise speed (all below the player's 11.11 m/s), varied ±10% per vehicle.
+// Scooters use any lane, cars the middle and right lanes, buses the right lane (they stop at bus stops).
+// No traffic near the customer's stop: vehicles that reach that point pull over at the kerb and are removed once
+// behind the player. A recycled vehicle goes to a lane with nothing near its spot.
+public class TrafficSpawner : MonoBehaviour
+{
+    [Serializable]
+    public struct VehicleType
+    {
+        public GameObject prefab;
+        [Tooltip("Cruise speed in m/s.")]
+        public float speed;
+        public TrafficKind kind;
+        [Tooltip("Turn applied to the model so it faces +Z (the car pack's models are built along X).")]
+        public float yawOffset;
+        [Tooltip("How often this type is picked, relative to the others.")]
+        public float weight;
+    }
+
+    [SerializeField] Transform player;
+    [SerializeField] RouteBuilder route;
+    [SerializeField] VehicleType[] types;
+    [Tooltip("Vehicles per 100 m (4.5 quiet morning, 6 rush hour).")]
+    [SerializeField] float density = 5.7f;
+    [Tooltip("Scales every type's speed (1 quiet morning, about 0.75 rush hour).")]
+    [SerializeField] float speedScale = 1f;
+    [SerializeField] float spawnAhead = 220f;
+    [SerializeField] float despawnBehind = 25f;
+    [Tooltip("No AI right in front of the player at the start.")]
+    [SerializeField] float startClear = 25f;
+    [Tooltip("Traffic ends this far before the customer's stop.")]
+    [SerializeField] float endClear = 80f;
+    [SerializeField] int seed = 5;
+
+    const float MinSpacing = 8f;
+    static readonly int[] AnyLane = { -1, 0, 1 }, CarLanes = { 0, 1 }, OuterLanes = { -1, 1 };
+
+    readonly List<CarFollower> cars = new List<CarFollower>();
+    readonly List<VehicleType> carTypes = new List<VehicleType>();
+    readonly List<float> halfLengths = new List<float>();
+    System.Random random;
+    IRouteFollower follower;
+    float front;
+    float end = float.MaxValue;
+
+    // Traffic of the order's time slot; call before Start (the run driver does it in Awake).
+    public void SetLevel(float vehiclesPer100m, float speedFactor)
+    {
+        density = vehiclesPer100m;
+        speedScale = speedFactor;
+    }
+
+    void Start()
+    {
+        random = new System.Random(seed);
+        follower = player.GetComponent<IRouteFollower>();
+        CarFollower.Player = follower;
+        CarFollower.BusStops = null;
+        CarFollower.DeliverySide = 1;
+        CarFollower.ParkLimit = float.PositiveInfinity;
+        CarFollower.BusStopWaiting = null;
+        if (route != null)
+        {
+            CarFollower.Route = route.Path;
+            CarFollower.BusStops = route.BusStops;
+            CarFollower.BusStopWaiting = route.BusStopWaiting;
+            CarFollower.DeliverySide = route.DeliveryLane;
+            end = route.DeliveryDistance - endClear;
+            CarFollower.ParkLimit = route.DeliveryDistance - 15f;  // parked traffic stays clear of the door
+        }
+        // Scooters already riding in the outer lanes beside and just ahead of the player at the start
+        for (float b = follower.RouteDistance - 10f; b < follower.RouteDistance + startClear; b += 2.5f + 2.5f * (float)random.NextDouble())
+            Spawn(b, true);
+        float s = follower.RouteDistance + startClear;
+        while (s < follower.RouteDistance + spawnAhead && s < end)
+        {
+            Spawn(s);
+            s += Gap();
+        }
+        front = s;
+    }
+
+    // Moves vehicles that fell behind the player to the front of the traffic; parks those that reach the end.
+    void Update()
+    {
+        float s = follower.RouteDistance;
+        front = Mathf.Max(front, s + spawnAhead * 0.6f);
+        for (int i = 0; i < cars.Count; i++)
+        {
+            CarFollower car = cars[i];
+            if (!car.gameObject.activeSelf)
+                continue;
+            if (car.RouteDistance >= end)
+                car.Park();
+            if (car.RouteDistance >= s - despawnBehind)
+                continue;
+            float cruise = Vary(carTypes[i].speed);
+            if (front < end && TryLane(carTypes[i].kind, front, cruise, halfLengths[i], false, out int lane))
+            {
+                car.Place(lane, front, cruise);
+                front += Gap();
+            }
+            else if (front >= end || car.Parked)
+            {
+                car.gameObject.SetActive(false);
+            }
+            else
+            {
+                front += MinSpacing;  // spot taken: try further ahead next frame
+            }
+        }
+    }
+
+    // A random lane allowed for 'kind' and free at route distance s for a vehicle at 'speed', if any.
+    bool TryLane(TrafficKind kind, float s, float speed, float half, bool outerOnly, out int lane)
+    {
+        int[] lanes = outerOnly ? OuterLanes : kind == TrafficKind.Scooter ? AnyLane : CarLanes;
+        int first = random.Next(lanes.Length);
+        for (int k = 0; k < lanes.Length; k++)
+        {
+            lane = lanes[(first + k) % lanes.Length];
+            if (CarFollower.SpotClear(lane, s, speed, half))
+                return true;
+        }
+        lane = 0;
+        return false;
+    }
+
+    // A new vehicle at route distance s, in a free lane; none if every allowed lane is taken there. The model sits
+    // under a root that carries the AI, turned by the type's yawOffset; a model without colliders gets a trigger box.
+    // 'besideStart': a scooter in an outer lane (the player starts in the middle one).
+    void Spawn(float routeDistance, bool besideStart = false)
+    {
+        VehicleType type = PickType();
+        for (int tries = 0; besideStart && type.kind != TrafficKind.Scooter && tries < 20; tries++)
+            type = PickType();
+        if (besideStart && type.kind != TrafficKind.Scooter)
+            return;
+        if (type.prefab == null)
+            return;
+        float cruise = Vary(type.speed);
+        var root = new GameObject(type.prefab.name);
+        root.transform.SetParent(transform, false);
+        GameObject model = Instantiate(type.prefab, root.transform);
+        model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, type.yawOffset, 0f));
+        Bounds body = LocalBounds(root.transform, model);
+        if (type.kind != TrafficKind.Scooter && Mathf.Abs(body.min.y) > 0.01f)
+        {
+            model.transform.localPosition = new Vector3(0f, -body.min.y, 0f);  // car pack pivots are not at the wheels
+            body.center += new Vector3(0f, -body.min.y, 0f);
+        }
+        float half = body.extents.z;
+        if (!TryLane(type.kind, routeDistance, cruise, half, besideStart, out int lane))
+        {
+            Destroy(root);
+            return;
+        }
+        if (model.GetComponentInChildren<Collider>() == null)
+        {
+            var box = root.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.center = body.center;
+            box.size = body.size;
+        }
+        var obstacle = root.AddComponent<Obstacle>();
+        obstacle.kind = ObstacleKind.Vehicle;
+        obstacle.heavy = type.kind != TrafficKind.Scooter;  // crashing into a car or bus is like a concrete block
+        var car = root.AddComponent<CarFollower>();
+        car.Configure(type.kind, body.size.z);
+        if (PedalAnimator.HasFrames(model))
+            root.AddComponent<PedalAnimator>();
+        car.Place(lane, routeDistance, cruise);
+        cars.Add(car);
+        carTypes.Add(type);
+        halfLengths.Add(half);
+    }
+
+    // Box around the model's renderers in the root's space (the root is still at rest when this runs).
+    // Assumes the spawner sits at the world origin with no rotation (vehicles are its children).
+    static Bounds LocalBounds(Transform root, GameObject model)
+    {
+        Renderer[] renderers = model.GetComponentsInChildren<Renderer>();
+        if (renderers.Length == 0)
+            return new Bounds(new Vector3(0f, 0.8f, 0f), new Vector3(0.8f, 1.6f, 2f));
+        Bounds b = renderers[0].bounds;
+        foreach (Renderer r in renderers)
+            b.Encapsulate(r.bounds);
+        b.center = root.InverseTransformPoint(b.center);
+        return b;
+    }
+
+    // A type at random by weight (a weight of 0 or less counts as 1).
+    VehicleType PickType()
+    {
+        float total = 0f;
+        foreach (VehicleType t in types)
+            total += t.weight > 0f ? t.weight : 1f;
+        float pick = (float)random.NextDouble() * total;
+        foreach (VehicleType t in types)
+        {
+            pick -= t.weight > 0f ? t.weight : 1f;
+            if (pick < 0f)
+                return t;
+        }
+        return types[types.Length - 1];
+    }
+
+    float Gap() => 100f / Mathf.Max(density, 0.1f) * (0.8f + 0.4f * (float)random.NextDouble());  // fairly even spacing
+    float Vary(float speed) => speed * speedScale * (0.9f + 0.2f * (float)random.NextDouble());
+}

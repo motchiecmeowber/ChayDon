@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8edf1883b40f50c45b39eb0e8bfd901f, type: 3}
+  m_Name: LeDuan
+  m_EditorClassIdentifier: Assembly-CSharp::StreetData
+  area: "Qu\u1EADn 1"
+  streetName: "L\xEA Du\u1EA9n"
+  houseNumbers: {x: 1, y: 200}
+  questions:
+  - code: 7a
+    prompt: "\u0110\u1EA1i l\u1ED9 L\xEA Du\u1EA9n mang t\xEAn ng\u01B0\u1EDDi t\u1EEBng
+      gi\u1EEF ch\u1EE9c v\u1EE5 n\xE0o c\u1EE7a \u0110\u1EA3ng C\u1ED9ng s\u1EA3n
+      Vi\u1EC7t Nam?"
+    answers:
+    - "Ch\u1EE7 t\u1ECBch n\u01B0\u1EDBc"
+    - "T\u1ED5ng B\xED th\u01B0"
+    - "Th\u1EE7 t\u01B0\u1EDBng"
+    correct: 1
+    page: "\xD4ng L\xEA Du\u1EA9n gi\u1EEF ch\u1EE9c B\xED th\u01B0 th\u1EE9 nh\u1EA5t
+      r\u1ED3i T\u1ED5ng B\xED th\u01B0 Ban Ch\u1EA5p h\xE0nh Trung \u01B0\u01A1ng
+      \u0110\u1EA3ng 26 n\u0103m li\xEAn t\u1EE5c, m\u1EA5t n\u0103m 1986. \u0110\u1EA1i
+      l\u1ED9 mang t\xEAn \xF4ng ch\u1EA1y qua Qu\u1EA3ng tr\u01B0\u1EDDng C\xF4ng
+      x\xE3 Paris, n\u1EB1m gi\u1EEFa \u0111\u01B0\u1EDDng n\xE0y v\xE0 \u0111\u01B0\u1EDDng
+      Nguy\u1EC5n Du, n\u01A1i Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0 v\xE0 B\u01B0u
+      \u0111i\u1EC7n Th\xE0nh ph\u1ED1 \u0111\u1EE9ng c\u1EA1nh nhau."
+  - code: 7b
+    prompt: "\xD4ng sinh ra \u1EDF t\u1EC9nh n\xE0o?"
+    answers:
+    - "H\xE0 T\u0129nh"
+    - "Qu\u1EA3ng Nam"
+    - "Qu\u1EA3ng Tr\u1ECB"
+    correct: 2
+    page: "\xD4ng L\xEA Du\u1EA9n sinh ng\xE0y 7-4-1907 \u1EDF l\xE0ng B\xEDch La
+      \u0110\xF4ng, Qu\u1EA3ng Tr\u1ECB."

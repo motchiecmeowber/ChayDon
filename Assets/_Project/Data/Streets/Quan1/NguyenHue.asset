@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8edf1883b40f50c45b39eb0e8bfd901f, type: 3}
+  m_Name: NguyenHue
+  m_EditorClassIdentifier: Assembly-CSharp::StreetData
+  area: "Qu\u1EADn 1"
+  streetName: "Nguy\u1EC5n Hu\u1EC7"
+  houseNumbers: {x: 1, y: 200}
+  questions:
+  - code: 1a
+    prompt: "Tr\u01B0\u1EDBc khi th\xE0nh \u0111\u1EA1i l\u1ED9, con \u0111\u01B0\u1EDDng
+      n\xE0y t\u1EEBng l\xE0 g\xEC?"
+    answers:
+    - "M\u1ED9t c\xE1nh \u0111\u1ED3ng l\xFAa"
+    - "M\u1ED9t con k\xEAnh n\u1ED1i ra s\xF4ng S\xE0i G\xF2n"
+    - "M\u1ED9t khu r\u1EEBng"
+    correct: 1
+    page: "N\u01A1i \u0111\xE2y t\u1EEBng l\xE0 m\u1ED9t con k\xEAnh (Kinh L\u1EDBn)
+      n\u1ED1i th\xE0nh c\u0169 v\u1EDBi s\xF4ng S\xE0i G\xF2n. K\xEAnh \u0111\u01B0\u1EE3c
+      l\u1EA5p trong kho\u1EA3ng 1886 \u0111\u1EBFn 1887 \u0111\u1EC3 l\u1EADp \u0111\u1EA1i
+      l\u1ED9 Charner. N\u0103m 1955 \u0111\u1EA1i l\u1ED9 \u0111\u1ED5i t\xEAn th\xE0nh
+      Nguy\u1EC5n Hu\u1EC7, theo t\xEAn ho\xE0ng \u0111\u1EBF Quang Trung."
+  - code: 1b
+    prompt: "Ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7 ho\xE0n th\xE0nh v\xE0o
+      n\u0103m n\xE0o?"
+    answers:
+    - 2005
+    - 2010
+    - 2015
+    correct: 2
+    page: "T\u1EEB th\xE1ng 4/2015, ph\u1EA7n gi\u1EEFa \u0111\u01B0\u1EDDng l\xE0
+      ph\u1ED1 \u0111i b\u1ED9; c\u1EA3 \u0111\u1EA1i l\u1ED9 d\xE0i kho\u1EA3ng
+      670 m."
