@@ -165,7 +165,7 @@ public class RunSession : MonoBehaviour
             return;
         leaving = true;
         popups.Show(null);
-        UnityEngine.SceneManagement.SceneManager.LoadSceneAsync(gameObject.scene.name);
+        ScreenFade.Load(gameObject.scene.name);
     }
 
     // Route overview (if set up), then 3-2-1 and go.

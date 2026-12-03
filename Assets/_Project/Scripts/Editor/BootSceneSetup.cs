@@ -32,7 +32,7 @@ public static class BootSceneSetup
             return;
 
         var scene = EditorSceneManager.OpenScene(ScenePath);
-        foreach (string old in new[] { "Splash", "SplashCamera" })
+        foreach (string old in new[] { "Splash", "SplashCamera", "ScreenFade" })
         {
             GameObject go = GameObject.Find(old);
             if (go != null)
@@ -98,8 +98,52 @@ public static class BootSceneSetup
         splash.fill.offsetMin = splash.fill.offsetMax = Vector2.zero;
         HudBuilder.Sliced(HudBuilder.Img(splash.fill, HudBuilder.S("pill"), Yellow, false), 63f / 10f);
 
+        BuildFade();
         EditorSceneManager.SaveScene(scene);
         Debug.Log("[BootSceneSetup] Splash added to Boot.unity. Play from Boot.");
+    }
+
+    // The cover between scenes (ScreenFade, kept for the whole session): the splash background with a hopping delivery
+    // pin over "Đang tải…" in the middle.
+    static void BuildFade()
+    {
+        TMPro.TMP_FontAsset font = HudBuilder.CreateFontAsset();
+        var root = new GameObject("ScreenFade", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler),
+                                  typeof(GraphicRaycaster), typeof(CanvasGroup));
+        var canvas = root.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;  // over every scene's UI
+        var scaler = root.GetComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(360f, 780f);
+        scaler.matchWidthOrHeight = 0f;
+        root.AddComponent<CanvasScaleByAspect>();
+        var fade = root.AddComponent<ScreenFade>();
+        fade.group = root.GetComponent<CanvasGroup>();
+        fade.group.alpha = 0f;
+        var rt = (RectTransform)root.transform;
+
+        Sprite bgSprite = Sprite("nen_man_cho");
+        RectTransform bg = HudBuilder.Rect("Background", rt);
+        HudBuilder.Place(bg, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360, 780));
+        HudBuilder.Img(bg, bgSprite, Color.white, true);  // blocks taps while it covers
+        if (bgSprite != null)
+        {
+            var fit = bg.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fit.aspectRatio = bgSprite.rect.width / bgSprite.rect.height;
+        }
+        // Pin hopping just above "Đang tải…", the pair centred on the screen
+        RectTransform middle = HudBuilder.Rect("Middle", rt);
+        HudBuilder.Place(middle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220, 100));
+        RectTransform hop = HudBuilder.Rect("PinSpot", middle);
+        HudBuilder.Place(hop, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(48, 60));
+        fade.pin = HudBuilder.Rect("Pin", hop);
+        HudBuilder.Place(fade.pin, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(44, 44));
+        HudBuilder.Img(fade.pin, HudBuilder.S("pin"), Color.white, false).preserveAspect = true;
+        RectTransform loading = HudBuilder.Rect("Loading", middle);
+        HudBuilder.Place(loading, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(220, 36));
+        HudBuilder.Text(loading, font, null, 24, Ink, TMPro.TextAlignmentOptions.Center, "Đang tải…");
     }
 
     // A picture 'width' px wide centred at 'anchor', its height from the picture's own shape.
