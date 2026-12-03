@@ -26,7 +26,7 @@ public class QuizPopup : MonoBehaviour
 
     float left, limit;
     bool open;
-    Color normal;
+    Color normal, textColor;
     bool ready;
 
     // Wired on the first question, not in Awake: the popup may wake only when first shown, after Ask.
@@ -42,6 +42,13 @@ public class QuizPopup : MonoBehaviour
         }
         skip.onClick.AddListener(() => Pick(Skipped));
         normal = answers[0].targetGraphic.color;
+        textColor = answerTexts[0].color;
+        foreach (Button b in answers)  // locked answers keep their own colour (Reveal sets it), no grey wash
+        {
+            ColorBlock c = b.colors;
+            c.disabledColor = Color.white;
+            b.colors = c;
+        }
     }
 
     public void Ask(string streetName, string question, string[] options, float seconds, string leadIn = null)
@@ -55,6 +62,7 @@ public class QuizPopup : MonoBehaviour
         {
             answerTexts[i].text = i < options.Length ? options[i] : "";
             answers[i].targetGraphic.color = normal;
+            answerTexts[i].color = textColor;
             answers[i].interactable = true;
         }
         skip.interactable = true;
@@ -63,17 +71,18 @@ public class QuizPopup : MonoBehaviour
         ShowClock();
     }
 
-    // Marks the right answer green and a wrong pick red.
+    // Marks the right answer green and a wrong pick red, both with white text; the other answers fade back.
     public void Reveal(int picked, int correct)
     {
         for (int i = 0; i < answers.Length; i++)
         {
-            if (i == correct)
-                answers[i].targetGraphic.color = Right;
-            else if (i == picked)
-                answers[i].targetGraphic.color = Wrong;
+            bool marked = i == correct || i == picked;
+            answers[i].targetGraphic.color = i == correct ? Right : i == picked ? Wrong : Faded(normal);
+            answerTexts[i].color = marked ? Color.white : Faded(textColor);
         }
     }
+
+    static Color Faded(Color c) => new Color(c.r, c.g, c.b, c.a * 0.4f);
 
     void Update()
     {

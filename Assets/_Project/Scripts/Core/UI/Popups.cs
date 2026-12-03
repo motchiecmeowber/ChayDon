@@ -15,6 +15,7 @@ public class Popups : MonoBehaviour
     public QuizPopup quiz;
     public PagePopup page;
     public SpeechPopup speech;
+    public SettingsPanel settings;  // Cài đặt, opened by the pause button
     [Tooltip("Full-screen black layer for quick cuts, with a caption in the middle.")]
     public Image fade;
     public TMP_Text fadeCaption;
@@ -31,6 +32,8 @@ public class Popups : MonoBehaviour
         quiz.gameObject.SetActive(false);
         page.gameObject.SetActive(false);
         speech.gameObject.SetActive(false);
+        if (settings != null)
+            settings.gameObject.SetActive(false);
         countdown.gameObject.SetActive(false);
     }
 

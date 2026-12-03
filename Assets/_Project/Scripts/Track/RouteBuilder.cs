@@ -5,6 +5,8 @@ using UnityEngine;
 // delivery straight with the customer's house, the customer waving and a glowing parking spot, then a dead end
 // 100 or 200 m on. Houses line the straights; bends get corner buildings
 // curved to fit them (row houses as a fallback); pieces far from the player are hidden.
+// Junctions: T and cross junctions on the way, each side street merging into the road (more traffic after it) or
+// splitting off it (less traffic); a warning sign stands 40 m before. The player always drives straight through.
 // Shortcuts (GDD 4.1): the main road turns 90° around a block while an alley cuts across it diagonally.
 // A yellow commit line lies 25 m before the alley mouth; the lane at that line decides alley or main road.
 public class RouteBuilder : MonoBehaviour
@@ -109,6 +111,10 @@ public class RouteBuilder : MonoBehaviour
     [Tooltip("People walking on the main road's sidewalks (decoration).")]
     [SerializeField] GameObject[] pedestrians;
     [SerializeField] int walkersPerSide = 6;
+    [Tooltip("Junction pieces: side street on the left, on the right, on both sides (40 m, side streets 12 m stubs).")]
+    [SerializeField] GameObject[] junctionPieces = new GameObject[3];
+    [Tooltip("Warning signs before a junction: side street merging in, splitting off, both (a cross junction).")]
+    [SerializeField] GameObject[] junctionSigns = new GameObject[3];
     [Header("Layout")]
     [Tooltip("Main-road length in metres (GDD 3.2: 2000 coffee, 3000 flowers, 4000 pottery).")]
     [SerializeField] float length = 2000f;
@@ -145,6 +151,10 @@ public class RouteBuilder : MonoBehaviour
 
     readonly List<Built> built = new List<Built>();
     readonly List<Shortcut> shortcutList = new List<Shortcut>();
+    readonly List<SideStreet> sideStreets = new List<SideStreet>();
+    int junctionCount = 1;
+    float junctionMergeShare = 0.5f;
+    const float JunctionLength = 40f, JunctionMouth = 6.5f, SignBefore = 40f;  // the side street's half width with sidewalks
     readonly List<float> busStops = new List<float>();
     readonly List<bool> busStopWaiting = new List<bool>();
     const float BusStopBusyShare = 0.7f;
@@ -185,6 +195,28 @@ public class RouteBuilder : MonoBehaviour
 
     // For each bus stop: whether people wait there (buses pass empty stops).
     public IReadOnlyList<bool> BusStopWaiting => busStopWaiting;
+
+    // One side street of a junction: where it meets the road (route distance of the junction's middle), which side
+    // (-1 left, 1 right), whether its traffic merges in or traffic splits off into it, and its line out from the road.
+    public class SideStreet
+    {
+        public float Distance;
+        public int Side;
+        public bool Merge;
+        public Vector3 Mouth;     // on the side street's centre line, at the main road's edge
+        public Vector3 Outward;   // along the side street, away from the main road
+        public float Length;      // how far the side street runs from the mouth
+    }
+
+    // Side streets in route order.
+    public IReadOnlyList<SideStreet> SideStreets => sideStreets;
+
+    // Junctions of this run (by its time slot), call before Awake: how many, and the share of side streets merging in.
+    public void SetJunctions(int count, float mergeShare)
+    {
+        junctionCount = count;
+        junctionMergeShare = mergeShare;
+    }
 
     void Awake() => Build();
 
@@ -242,12 +274,20 @@ public class RouteBuilder : MonoBehaviour
         length = Mathf.Max(length, 2f * StraightLength + module + 2f * StraightLength);
         int wanted = Mathf.Clamp(Mathf.FloorToInt((length - 3f * StraightLength) / (module + 50f)), 1, Mathf.Max(1, shortcuts));
         float spacing = (length - wanted * module) / (wanted + 1);
-        int placed = 0, misfits = 0;
+        int placed = 0, misfits = 0, junctions = 0;
+        float junctionSpacing = (length - 3f * StraightLength) / (junctionCount + 1);
         while (Path.Length < length - StraightLength)
         {
             bool due = placed < wanted && Path.Length >= spacing * (placed + 1) + module * placed;
             bool fits = Path.Length + module < length - StraightLength || placed == 0;  // the first one always tries
-            if (due && fits && misfits < MaxMisfits && HasAlleyMouths)
+            bool junctionDue = junctions < junctionCount && HasJunctions && !lastSharp &&
+                               Path.Length >= 2f * StraightLength + junctionSpacing * junctions;
+            if (junctionDue && !due)
+            {
+                PlaceJunction();
+                junctions++;
+            }
+            else if (due && fits && misfits < MaxMisfits && HasAlleyMouths)
             {
                 if (PlaceShortcut())
                     placed++;
@@ -268,6 +308,103 @@ public class RouteBuilder : MonoBehaviour
         PlaceStraight(false);  // calm last 100 m (GDD 4.2.1)
         PlaceDeliveryStretch();
         PlaceGround();
+    }
+
+    bool HasJunctions => junctionPieces != null && junctionPieces.Length == 3 && junctionPieces[0] != null &&
+                         junctionPieces[1] != null && junctionPieces[2] != null;
+
+    // A T junction (side street left or right) or, one time in three, a cross junction. Each side street gets a 100 m
+    // street with houses and a row of houses across its far end; the main road's houses leave its mouth open. The sign
+    // stands on the right sidewalk 40 m before.
+    void PlaceJunction()
+    {
+        int kind = random.NextDouble() < 0.33 ? 2 : random.Next(2);
+        float start = Path.Length;
+        GameObject root = PlacePiece(junctionPieces[kind]);
+        lastSharp = false;
+        var points = root.GetComponent<AttachPoints>();
+        Transform middle = points.Get("DiemGiaoLo");
+        bool anyMerge = false, anySplit = false;
+        var open = new[] { false, false };  // [0] left side has a side street, [1] right
+        foreach (string name in new[] { "DiemNhanhTrai", "DiemNhanhPhai" })
+        {
+            Transform end = points.Get(name);
+            if (end == null)
+                continue;
+            int side = Vector3.Dot(end.position - middle.position, root.transform.right) > 0f ? 1 : -1;
+            bool merge = random.NextDouble() < junctionMergeShare;
+            anyMerge |= merge;
+            anySplit |= !merge;
+            open[side > 0 ? 1 : 0] = true;
+            GameObject street = Instantiate(straight, end.position, end.rotation, root.transform);
+            var houseLine = new GameObject("Houses").transform;  // houses start a little out, clear of the corner
+            houseLine.SetParent(street.transform, false);
+            houseLine.localPosition = new Vector3(0f, 0f, 6f);
+            PlaceRow(houseLine, 1f);
+            PlaceRow(houseLine, -1f);
+            PlaceCrossWall(street.transform, StraightLength);
+            Vector3 outward = end.forward;
+            sideStreets.Add(new SideStreet
+            {
+                Distance = start + JunctionLength * 0.5f,
+                Side = side,
+                Merge = merge,
+                Mouth = middle.position + outward * (FacadeX - 2f),
+                Outward = outward,
+                Length = Vector3.Distance(middle.position, end.position) + StraightLength,
+            });
+        }
+        for (int k = 0; k < 2; k++)  // the main road's houses, around the mouth where there is a side street
+        {
+            float side = k == 0 ? -1f : 1f;
+            if (open[k])
+            {
+                PlaceSegment(root.transform, side, 0f, JunctionLength * 0.5f - JunctionMouth);
+                PlaceSegment(root.transform, side, JunctionLength * 0.5f + JunctionMouth, JunctionLength);
+            }
+            else
+            {
+                PlaceSegment(root.transform, side, 0f, JunctionLength);
+            }
+        }
+        GameObject sign = junctionSigns != null && junctionSigns.Length == 3
+            ? junctionSigns[anyMerge && anySplit ? 2 : anyMerge ? 0 : 1] : null;
+        GameObject placed = sign != null
+            ? SpawnLocal(sign, root.transform, new Vector3(FacadeX - 1.6f, SidewalkY, -SignBefore), Quaternion.identity) : null;
+        if (placed != null && open[0] && !open[1])
+            placed.transform.localScale = new Vector3(-1f, 1f, 1f);  // the signs show the side street on the right
+    }
+
+    // Houses along one side of a stretch [z0, z1] of a piece, no props (junction pieces).
+    void PlaceSegment(Transform parent, float side, float z0, float z1)
+    {
+        Quaternion rotation = Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f);
+        float z = z0;
+        for (int tries = 0; tries < 40 && z1 - z >= 4f; tries++)
+        {
+            GameObject house = houses[random.Next(houses.Length)];
+            float width = WidthOf(house, out _);
+            if (z + width > z1)
+                continue;
+            SpawnLocal(house, parent, new Vector3(side * FacadeX, SidewalkY, z + width / 2f), rotation);
+            z += width;
+        }
+    }
+
+    // Houses side by side across a street at 'distance' along it, facing back down the street.
+    void PlaceCrossWall(Transform street, float distance)
+    {
+        var wall = new GameObject("EndWall").transform;
+        wall.SetParent(street, false);
+        wall.localPosition = new Vector3(0f, 0f, distance);
+        float halfWidth = FacadeX + 6f, x = -halfWidth;
+        for (int tries = 0; tries < 40 && x < halfWidth; tries++)
+        {
+            GameObject house = houses[random.Next(houses.Length)];
+            float width = WidthOf(house, out _);
+            SpawnLocal(house, wall, new Vector3(x + width / 2f, SidewalkY, 1f), Quaternion.Euler(0f, 180f, 0f));
+            x += width;
+        }
     }
 
     bool HasAlleyMouths => alleyMouths != null && alleyMouths.Length == 2 && alleyMouths[0] != null && alleyMouths[1] != null;

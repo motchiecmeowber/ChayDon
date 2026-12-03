@@ -60,12 +60,13 @@ public class SceneLoader : MonoBehaviour
             StartCoroutine(Load(target));
     }
 
-    // Loads one scene at a time; a scene requested meanwhile is loaded right after.
+    // Loads one scene at a time under the ScreenFade cover; a scene requested meanwhile is loaded right after.
     IEnumerator Load(string scene)
     {
         loading = true;
         try
         {
+            yield return ScreenFade.Cover();
             while (scene != null)
             {
                 AsyncOperation op = SceneManager.LoadSceneAsync(scene);
@@ -82,6 +83,7 @@ public class SceneLoader : MonoBehaviour
                 scene = pending != scene ? pending : null;
                 pending = null;
             }
+            yield return ScreenFade.Uncover();
         }
         finally
         {

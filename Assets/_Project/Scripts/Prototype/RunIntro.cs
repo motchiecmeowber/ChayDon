@@ -2,41 +2,21 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// Before the countdown (GDD 6.2): a quick cut to the cargo's shop, where the owner speaks while the camera looks at the
-// shop, then the HUD route map grows to the middle of the screen and shows the whole route for a moment. A tap skips
-// each part.
+// Before the countdown (GDD 6.2): the HUD route map grows to the middle of the screen and shows the whole route for a
+// moment; a tap skips it. (The shop owner's line is already on the order card.)
 public class RunIntro : MonoBehaviour
 {
-    const float ShopTime = 2.8f, OverviewTime = 2.5f, FadeTime = 0.3f, GrowTime = 0.35f;
+    const float OverviewTime = 2.5f, GrowTime = 0.35f;
     const float OverviewScale = 2.2f, OverviewStep = 25f, OverviewAlpha = 0.92f;
 
-    [SerializeField] ChaseCamera chase;
     [SerializeField] RouteBuilder route;
     [SerializeField] Popups popups;
     [SerializeField] Hud hud;
 
-    public IEnumerator Play(string shopName, string owner, string ownerLine)
+    public IEnumerator Play()
     {
-        if (route.ShopPoint != null)
-            yield return ShopScene(shopName, owner, ownerLine);
         if (hud != null && hud.map != null)
             yield return Overview();
-    }
-
-    IEnumerator ShopScene(string shopName, string owner, string ownerLine)
-    {
-        Transform t = chase.transform;
-        yield return popups.Fade(1f, FadeTime, $"Tới {shopName}");
-        chase.enabled = false;
-        Vector3 eye = route.Path.Sample(6f, out Quaternion heading) + heading * new Vector3(-1f, 2.2f, 0f);
-        t.SetPositionAndRotation(eye, Quaternion.LookRotation(route.ShopPoint.position + Vector3.up * 1.8f - eye));
-        yield return popups.Fade(0f, FadeTime, null);
-        popups.Speak(owner, ownerLine);
-        yield return Hold(ShopTime);
-        popups.Show(null);
-        yield return popups.Fade(1f, FadeTime, null);
-        chase.enabled = true;
-        yield return popups.Fade(0f, FadeTime, null);
     }
 
     // The HUD map card moves to the middle, grows and frames the whole route, then goes back to its corner.

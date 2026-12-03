@@ -16,6 +16,8 @@ public class Hud : MonoBehaviour
     public Image cargoRing;
     public Button pauseButton;
     public HornButton horn;
+    [Tooltip("Coins flying to the coin pill on a delivery.")]
+    public CoinFly coinFly;
     public RouteMapView map;
 
     public event Action PausePressed;
@@ -23,7 +25,8 @@ public class Hud : MonoBehaviour
     static readonly Color Good = new Color32(0x63, 0xBF, 0x5E, 0xFF);
     static readonly Color Fair = new Color32(0xFF, 0xD5, 0x4F, 0xFF);
     static readonly Color Bad = new Color32(0xE7, 0x6F, 0x51, 0xFF);
-    static readonly Color TimeLow = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
+    static readonly Color TimeLow = new Color32(0xE7, 0x44, 0x1B, 0xFF);
+    static readonly Color Ink = new Color32(0x2B, 0x2A, 0x33, 0xFF);
     const float LowTime = 20f;  // GDD 4.2.1: last 20 s
 
     int shownSeconds = -1, shownQ = -1;  // texts are rebuilt only when these change (no garbage every frame)
@@ -44,7 +47,7 @@ public class Hud : MonoBehaviour
             timerText.text = $"{s / 60:00}:{s % 60:00}";
         }
         bool low = seconds < LowTime;
-        timerText.color = low && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? TimeLow : Color.white;  // blink when low
+        timerText.color = low && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? TimeLow : Ink;  // blink when low
     }
 
     public void SetCoins(int coins) => coinsText.text = coins.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));

@@ -11,6 +11,7 @@ public static class AreaMapBuilder
 {
     const string MapFolder = "Assets/_Project/Art/UI/Map";
     const string AreasPath = "Assets/_Project/Data/Areas.asset";
+    static readonly Color Grass = new Color32(0x83, 0xAB, 0x43, 0xFF);  // the map picture's grass (most common colour)
     const float PictureW = 1080f, PictureH = 2340f;   // the road picture (px)
     const float Scene = 540f, SceneLift = 60f;        // scene picture size, and how far above its spot it is centred
 
@@ -36,7 +37,7 @@ public static class AreaMapBuilder
         RectTransform view = HudBuilder.Rect("MapScroll", safe.parent);
         HudBuilder.Stretch(view);
         view.SetAsFirstSibling();
-        HudBuilder.Img(view, null, new Color32(0x96, 0xC4, 0x54, 0xFF), true);
+        HudBuilder.Img(view, null, Grass, true);
         view.gameObject.AddComponent<RectMask2D>();
         var scroll = view.gameObject.AddComponent<ScrollRect>();
         scroll.horizontal = false;
@@ -47,11 +48,22 @@ public static class AreaMapBuilder
         content.anchorMax = new Vector2(1f, 1f);
         content.pivot = new Vector2(0.5f, 1f);
         content.sizeDelta = Vector2.zero;
-        var fit = content.gameObject.AddComponent<AspectRatioFitter>();
-        fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
-        fit.aspectRatio = PictureW / PictureH;
         scroll.content = content;
-        HudBuilder.Img(content, Sprite("nen_ban_do"), Color.white, false);
+        RectTransform picture = HudBuilder.Rect("Picture", content);  // the areas sit on the picture, room stays under it
+        picture.anchorMin = new Vector2(0f, 1f);
+        picture.anchorMax = new Vector2(1f, 1f);
+        picture.pivot = new Vector2(0.5f, 1f);
+        HudBuilder.Img(picture, Sprite("nen_ban_do"), Color.white, false);
+        // The room under the picture: grass, bushes and trees cut from the picture itself and the road's rounded end
+        // (Tools/Map/lam_co_duoi.py), a 1080x320 strip at the picture's own scale
+        RectTransform grass = HudBuilder.Rect("Grass", picture);
+        grass.anchorMin = new Vector2(0f, -320f / PictureH);
+        grass.anchorMax = new Vector2(1f, 0f);
+        grass.offsetMin = grass.offsetMax = Vector2.zero;
+        HudBuilder.Img(grass, Sprite("co_duoi"), Color.white, false);
+        var fit = content.gameObject.AddComponent<MapContentFit>();
+        fit.picture = picture;
+        fit.aspect = PictureW / PictureH;
 
         var map = view.gameObject.AddComponent<AreaMap>();
         map.list = list;
@@ -62,10 +74,38 @@ public static class AreaMapBuilder
         {
             var place = Places[i];
             AreaData area = System.Array.Find(list.areas, a => a != null && a.displayName == place.name);
-            map.tiles[i] = Tile(content, place.code, place.name, place.x, place.y, area, font, ink);
+            map.tiles[i] = Tile(picture, place.code, place.name, place.x, place.y, area, font, ink);
         }
+        BuildRun(picture, font, map, home);
         map.unlock = BuildUnlock(safe, font, ink);
         return map;
+    }
+
+    // Chạy đơn: an orange pill (▶, the action, the area and its cards) that AreaMap puts under the chosen area.
+    static void BuildRun(RectTransform content, TMP_FontAsset font, AreaMap map, HomeScreen home)
+    {
+        RectTransform run = HudBuilder.Rect("Run", content);
+        run.anchorMin = run.anchorMax = new Vector2(0.5f, 0.5f);
+        run.pivot = new Vector2(0.5f, 1f);
+        run.sizeDelta = new Vector2(196, 64);
+        Image bg = HudBuilder.Img(run, HudBuilder.S("pill"), new Color32(0xFF, 0x65, 0x00, 0xFF), true);
+        HudBuilder.Sliced(bg, 63f / 32f);
+        var shade = run.gameObject.AddComponent<Shadow>();
+        shade.effectColor = new Color(0f, 0f, 0f, 0.25f);
+        shade.effectDistance = new Vector2(0, -4);
+        home.run = run.gameObject.AddComponent<Button>();
+        home.run.targetGraphic = bg;
+        HudBuilder.Touch(home.run);
+        RectTransform play = HudBuilder.Rect("Play", run);
+        HudBuilder.Place(play, new Vector2(0, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(34, 0), new Vector2(26, 26));
+        HudBuilder.Img(play, HudBuilder.S("play"), Color.white, false);
+        RectTransform title = HudBuilder.Rect("Title", run);
+        HudBuilder.Place(title, new Vector2(0, 1), new Vector2(0, 1), new Vector2(56, -6), new Vector2(130, 30));
+        HudBuilder.Text(title, font, null, 22, Color.white, TextAlignmentOptions.MidlineLeft, "Chạy đơn");
+        RectTransform info = HudBuilder.Rect("Info", run);
+        HudBuilder.Place(info, new Vector2(0, 0), new Vector2(0, 0), new Vector2(56, 8), new Vector2(130, 20));
+        map.runInfo = HudBuilder.Text(info, font, null, 14, Color.white, TextAlignmentOptions.MidlineLeft, "Quận 1 · 0/9 thẻ");
+        map.runButton = run;
     }
 
     // One area: its scene (a button), the ring under it, the cloud and padlock, the name ribbon.
@@ -103,27 +143,27 @@ public static class AreaMapBuilder
         cloud.anchorMax = new Vector2(0.95f, 0.9f);
         cloud.offsetMin = cloud.offsetMax = Vector2.zero;
         HudBuilder.Img(cloud, Sprite("may"), new Color(1f, 1f, 1f, 0.75f), false);
-        RectTransform padlock = HudBuilder.Rect("Padlock", cloud);
-        HudBuilder.Place(padlock, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(40f, 40f));
-        HudBuilder.Img(padlock, Sprite("khoa"), Color.white, false);
         tile.cloud = cloud.gameObject.AddComponent<CanvasGroup>();
         tile.cloud.blocksRaycasts = false;
 
-        // HUD-style plate under the scene (cream, ink border, yellow bar), about 70% of its width
-        RectTransform ribbon = HudBuilder.Rect("Ribbon", rt);
-        ribbon.anchorMin = new Vector2(0.15f, -0.05f);
-        ribbon.anchorMax = new Vector2(0.85f, 0.14f);
-        ribbon.offsetMin = ribbon.offsetMax = Vector2.zero;
-        HudBuilder.Img(ribbon, Sprite("ru_bang"), Color.white, false).preserveAspect = true;
-        RectTransform text = HudBuilder.Rect("Text", ribbon);
-        HudBuilder.Stretch(text);
-        text.offsetMin = new Vector2(26f, 8f);
-        text.offsetMax = new Vector2(-14f, -4f);
-        tile.label = HudBuilder.Text(text, font, null, 15, ink, TextAlignmentOptions.Center, name);
-        tile.label.fontStyle = FontStyles.Normal;
-        tile.label.enableAutoSizing = true;
-        tile.label.fontSizeMin = 10;
-        tile.label.fontSizeMax = 15;
+        // One-line name plate under the scene: ink-rimmed pill, padlock before the name when locked
+        RectTransform plate = HudBuilder.Rect("Plate", rt);
+        HudBuilder.Place(plate, new Vector2(0.5f, 0.04f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(132, 40));
+        HudBuilder.Sliced(HudBuilder.Img(plate, HudBuilder.S("pill"), ink, false), 63f / 20f);
+        RectTransform inside = HudBuilder.Rect("Fill", plate);
+        HudBuilder.Stretch(inside);
+        inside.offsetMin = new Vector2(3f, 3f);
+        inside.offsetMax = new Vector2(-3f, -3f);
+        tile.plate = HudBuilder.Img(inside, HudBuilder.S("pill"), Color.white, false);
+        HudBuilder.Sliced(tile.plate, 63f / 17f);
+        RectTransform row = HudBuilder.Rect("Row", inside);
+        HudBuilder.Stretch(row);
+        HudBuilder.Row(row, 4, TextAnchor.MiddleCenter, new RectOffset(10, 10, 0, 0));
+        RectTransform padlock = HudBuilder.Rect("Padlock", row);
+        HudBuilder.Fixed(padlock, 20, 20);
+        HudBuilder.Img(padlock, Sprite("khoa"), Color.white, false).preserveAspect = true;
+        tile.padlock = padlock.gameObject;
+        tile.label = HudBuilder.Text(HudBuilder.Rect("Name", row), font, null, 19, ink, TextAlignmentOptions.Center, name);
         return tile;
     }
 
@@ -155,7 +195,16 @@ public static class AreaMapBuilder
 
     static UnlockPopup BuildUnlock(RectTransform safe, TMP_FontAsset font, Color ink)
     {
-        RectTransform card = HudBuilder.Rect("Unlock", safe);
+        RectTransform root = HudBuilder.Rect("Unlock", safe);
+        HudBuilder.Stretch(root);
+        RectTransform shade = HudBuilder.Rect("Backdrop", root);
+        HudBuilder.Stretch(shade);
+        shade.offsetMin = new Vector2(-200f, -200f);  // past the safe area too
+        shade.offsetMax = new Vector2(200f, 200f);
+        var backdrop = shade.gameObject.AddComponent<Button>();
+        backdrop.targetGraphic = HudBuilder.Img(shade, null, new Color(0.08f, 0.08f, 0.1f, 0.5f), true);
+        backdrop.transition = Selectable.Transition.None;
+        RectTransform card = HudBuilder.Rect("Card", root);
         HudBuilder.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290f, 0f));
         HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), Color.white, true), 46f / 20f);
         var col = card.gameObject.AddComponent<VerticalLayoutGroup>();
@@ -164,16 +213,26 @@ public static class AreaMapBuilder
         col.childControlWidth = col.childControlHeight = true;
         col.childForceExpandHeight = false;
         card.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-        var p = card.gameObject.AddComponent<UnlockPopup>();
-        p.title = Line(card, font, "Mở Quận 3", 22, ink, true);
+        var p = root.gameObject.AddComponent<UnlockPopup>();
+        p.backdrop = backdrop;
+        RectTransform band = HudBuilder.Rect("Band", card);  // coloured title band, as on the run's popups
+        band.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
+        HudBuilder.Sliced(HudBuilder.Img(band, HudBuilder.S("pill"), new Color32(0xFF, 0xC6, 0x10, 0xFF), false), 63f / 24f);
+        RectTransform bandText = HudBuilder.Rect("Text", band);
+        HudBuilder.Stretch(bandText);
+        p.title = HudBuilder.Text(bandText, font, null, 22, ink, TextAlignmentOptions.Center, "Mở Quận 3");
         p.level = Pair(card, font, "Cấp yêu cầu", ink);
         p.cards = Pair(card, font, "Thẻ Quận 1", ink);
         p.basePrice = Pair(card, font, "Giá khi đủ thẻ", ink);
         p.price = Pair(card, font, "Giá hiện tại", ink);
         p.status = Line(card, font, "Cần đạt cấp 5.", 13, new Color32(0x6E, 0x6A, 0x73, 0xFF), false);
         p.open = Button(card, font, "Mở khu vực", true, ink);
-        p.close = Button(card, font, "Đóng", false, ink);
-        card.gameObject.SetActive(false);
+        RectTransform close = HudBuilder.Rect("Close", card);
+        close.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        HudBuilder.Place(close, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-10f, -10f), Vector2.zero);
+        p.close = HudBuilder.IconButton(close, "close", 44, ink, 0f);
+        root.gameObject.AddComponent<BackButton>().press = p.close;
+        root.gameObject.SetActive(false);
         return p;
     }
 
@@ -207,6 +266,6 @@ public static class AreaMapBuilder
         RectTransform text = HudBuilder.Rect("Label", rt);
         HudBuilder.Stretch(text);
         HudBuilder.Text(text, font, null, 18, primary ? Color.white : ink, TextAlignmentOptions.Center, label);
-        return button;
+        return HudBuilder.Touch(button);
     }
 }

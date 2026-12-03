@@ -29,7 +29,14 @@ public class GameFlow : MonoBehaviour
             instance = null;
     }
 
-    void Start() => machine.TryChange(GameState.Home);
+    // Seconds the splash (logo and loading bar) stays before Home.
+    public const float SplashTime = 1.5f;
+
+    System.Collections.IEnumerator Start()
+    {
+        yield return new WaitForSecondsRealtime(SplashTime);
+        machine.TryChange(GameState.Home);
+    }
 
     // Asks for a state. Without a GameFlow (a scene played directly in the Editor) it loads Home or a fresh Run itself.
     public static void Go(GameState to)

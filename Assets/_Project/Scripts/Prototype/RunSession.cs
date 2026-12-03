@@ -23,9 +23,13 @@ public class RunSession : MonoBehaviour
     [Tooltip("Areas: orders come from the area chosen on the main screen (else from 'catalog').")]
     [SerializeField] AreaList areas;
     [SerializeField] TrafficSpawner traffic;
+    [SerializeField] JunctionTraffic junctions;
+
+    static Order again;          // the order to play once more in the next run scene (Chơi lại, Thử lại)
 
     Order order;
     bool running, ended, paused, accepted, leaving;
+    int pauseFrame = -1;         // frame of the last pause change, so one Back press does not undo itself
     int earnedCoins, earnedExp, levelBefore;  // of a delivered order, for the summary after the question
     int question = -1;           // index of the question asked
     string newCard;              // street of a card won by the question, or null
@@ -34,7 +38,8 @@ public class RunSession : MonoBehaviour
     {
         AreaData area = AreaProgress.Current(areas);
         OrderCatalog source = area != null && area.catalog != null ? area.catalog : catalog;
-        order = source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null;
+        order = again ?? (source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null);
+        again = null;
         if (order == null)
         {
             Debug.LogError("[RunSession] No popups, or the order catalog has no cargo or street; run not started.");
@@ -44,8 +49,17 @@ public class RunSession : MonoBehaviour
         cargo.SetCargo(order.Cargo);
         route.SetLength(order.Cargo.routeLength);
         route.SetShop(order.Cargo.shop);
-        if (traffic != null)  // rush hour: denser and slower traffic (scooters about 80%, cars and buses as before)
+        if (traffic != null && Tutorial.InFirstOrder)  // the first order (with hints) has light traffic
+            traffic.SetLevel(3.5f, 1f);
+        else if (traffic != null)  // rush hour: denser and slower traffic (scooters about 80%, cars and buses as before)
             traffic.SetLevel(order.Slot == TimeSlot.RushHour ? 7.6f : 5.7f, order.Slot == TimeSlot.RushHour ? 0.75f : 1f);
+        // Junctions by time slot: rush hour has more, mostly side streets pouring in; a quiet morning has few, mostly
+        // traffic turning off; some routes have none. The first order has none.
+        bool rush = order.Slot == TimeSlot.RushHour;
+        int count = Tutorial.InFirstOrder ? 0 : rush ? Random.Range(1, 5) : Random.Range(0, 3);
+        route.SetJunctions(count, rush ? 0.7f : 0.35f);
+        if (junctions != null)
+            junctions.SetVehicles(rush ? 4 : 2);
         SetDriving(false);  // until the order is accepted and the countdown ends
     }
 
@@ -61,8 +75,16 @@ public class RunSession : MonoBehaviour
                 hud.horn.Pressed += RequestHorn;
             hud.PausePressed += TogglePause;
         }
+        if (popups.settings != null)
+        {
+            popups.settings.Closed += OnSettingsClosed;
+            popups.settings.HomePressed += QuitOrder;
+            popups.settings.ReplayPressed += Replay;
+        }
         popups.order.Accepted += OnAccepted;
-        popups.cancel.NextPressed += NextOrder;
+        popups.order.ChangePressed += ChangeOrder;
+        popups.order.ClosePressed += GoHome;
+        popups.cancel.NextPressed += Retry;
         popups.cancel.HomePressed += GoHome;
         popups.summary.NextPressed += NextOrder;
         popups.summary.HomePressed += GoHome;
@@ -81,8 +103,16 @@ public class RunSession : MonoBehaviour
                 hud.horn.Pressed -= RequestHorn;
             hud.PausePressed -= TogglePause;
         }
+        if (popups.settings != null)
+        {
+            popups.settings.Closed -= OnSettingsClosed;
+            popups.settings.HomePressed -= QuitOrder;
+            popups.settings.ReplayPressed -= Replay;
+        }
         popups.order.Accepted -= OnAccepted;
-        popups.cancel.NextPressed -= NextOrder;
+        popups.order.ChangePressed -= ChangeOrder;
+        popups.order.ClosePressed -= GoHome;
+        popups.cancel.NextPressed -= Retry;
         popups.cancel.HomePressed -= GoHome;
         popups.summary.NextPressed -= NextOrder;
         popups.summary.HomePressed -= GoHome;
@@ -94,7 +124,7 @@ public class RunSession : MonoBehaviour
     void Start()
     {
         CargoData c = order.Cargo;
-        popups.order.Fill(c.displayName, c.damageHint, c.icon, c.shopName, order.FullAddress, c.timeLimit,
+        popups.order.Fill(c.displayName, c.damageHint, c.icon, c.shopName, order.Address, c.timeLimit,
                           order.Pay(100f, 0f), order.SlotName, c.orderLine);
         popups.Show(popups.order.gameObject);
         vehicle.SnapToRoad();  // on the road behind the popup, though not driving yet
@@ -106,8 +136,19 @@ public class RunSession : MonoBehaviour
         hud.SetQ(100f);
     }
 
+    // A phone call or the home button: pause rather than lose the order.
+    void OnApplicationPause(bool away)
+    {
+        if (away && running && !ended && !paused)
+            SetPaused(true);
+    }
+
     void Update()
     {
+        // Android Back while driving pauses and opens Cài đặt (Back again closes it and resumes)
+        if (running && !paused && pauseFrame != Time.frameCount && UnityEngine.InputSystem.Keyboard.current != null &&
+            UnityEngine.InputSystem.Keyboard.current.escapeKey.wasPressedThisFrame)
+            SetPaused(true);
         if (!running || hud == null)
             return;
         hud.SetTimer(timer.Remaining);
@@ -125,12 +166,22 @@ public class RunSession : MonoBehaviour
         StartCoroutine(Begin());
     }
 
-    // Pickup scene and route overview (if set up), then 3-2-1 and go.
+    // Đổi đơn: the run scene loads again with another order (still before the run, so nothing is lost).
+    void ChangeOrder()
+    {
+        if (accepted || leaving)
+            return;
+        leaving = true;
+        popups.Show(null);
+        ScreenFade.Load(gameObject.scene.name);
+    }
+
+    // Route overview (if set up), then 3-2-1 and go.
     System.Collections.IEnumerator Begin()
     {
         popups.Show(null);
         if (intro != null)
-            yield return intro.Play(order.Cargo.shopName, order.Cargo.shopkeeper, order.Cargo.pickupLine);
+            yield return intro.Play();
         yield return popups.Countdown(() =>
         {
             SetDriving(true);
@@ -162,7 +213,20 @@ public class RunSession : MonoBehaviour
     void SetPaused(bool on)
     {
         paused = on;
+        pauseFrame = Time.frameCount;
         Time.timeScale = on ? 0f : 1f;
+        if (popups.settings != null && !ended)
+        {
+            if (on)
+            {
+                popups.HideAll();
+                popups.settings.Show();
+            }
+            else
+            {
+                popups.settings.Hide();
+            }
+        }
         EventBus.Publish(new PauseChanged { Paused = on });
     }
 
@@ -183,6 +247,9 @@ public class RunSession : MonoBehaviour
         PlayerProgress.AddExp(exp);
         earnedCoins = coins;
         earnedExp = exp;
+        if (hud != null && hud.coinFly != null)  // coins fly from the scooter at the door up to the coin pill
+            hud.coinFly.Fly(vehicle.transform.position + Vector3.up * 1.2f, Camera.main, PlayerProgress.Coins - coins,
+                            PlayerProgress.Coins);
         Haptics.ConfirmTick();
         StartCoroutine(Arrival());
     }
@@ -224,7 +291,7 @@ public class RunSession : MonoBehaviour
                 newCard = street;
             Haptics.ConfirmTick();
             string heading = newCard != null ? "Thẻ Ký Ức mới" : hadPage ? "Thẻ Ký Ức" : "Thêm trang mới";
-            string line = newCard != null ? "Thẻ đã vào Sổ Thẻ." : hadPage ? "Trang này đã có trong thẻ." : "Một trang mới đã vào thẻ.";
+            string line = newCard != null ? "Thẻ đã vào Sổ Ký Ức." : hadPage ? "Trang này đã có trong thẻ." : "Một trang mới đã vào thẻ.";
             StartCoroutine(RightSteps(street, heading, line, q.page,
                                       string.IsNullOrEmpty(q.praise) ? null : $"{Customer}: “{q.praise}”"));
             return;
@@ -298,7 +365,38 @@ public class RunSession : MonoBehaviour
 
     // One button press only: the next scene loads in the background while the popup is still on screen.
     void NextOrder() => Leave(GameState.PreRun);
+
+    // Thử lại after a cancelled order: the same cargo, street, house and time slot again.
+    void Retry()
+    {
+        again = order;
+        Leave(GameState.PreRun);
+    }
+
     void GoHome() => Leave(GameState.Home);
+
+    // Closing Cài đặt (close button, tap outside, Back) resumes the order.
+    void OnSettingsClosed()
+    {
+        if (paused)
+            SetPaused(false);
+    }
+
+    // Leaves the order from Cài đặt: no pay, no penalty.
+    void QuitOrder()
+    {
+        if (End())
+            Leave(GameState.Home);
+    }
+
+    // Chơi lại from Cài đặt: the same order from the start, in a fresh run scene, no penalty.
+    void Replay()
+    {
+        if (!End())
+            return;
+        again = order;
+        Leave(GameState.PreRun);
+    }
 
     void Leave(GameState to)
     {

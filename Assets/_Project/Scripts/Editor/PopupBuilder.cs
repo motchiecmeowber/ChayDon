@@ -21,6 +21,8 @@ public static class PopupBuilder
     static readonly Color Orange = new Color32(0xFF, 0x65, 0x00, 0xFF);  // palette "cam"
     static readonly Color CardGreen = new Color32(0x19, 0xA6, 0x3E, 0xFF);  // palette "la_dam"
 
+    const float TextScale = 1.15f;  // all card text one step larger than the sizes written below
+
     static TMP_FontAsset font;
 
     [MenuItem("Chạy Đơn/Build Popups Prefab")]
@@ -77,6 +79,7 @@ public static class PopupBuilder
         popups.quiz = BuildQuiz(safe);
         popups.page = BuildPage(safe);
         popups.speech = BuildSpeech(safe);
+        popups.settings = SettingsBuilder.Build(safe, font, true);
 
         RectTransform fade = HudBuilder.Rect("Fade", root.transform);  // over everything, safe area included
         HudBuilder.Stretch(fade);
@@ -95,7 +98,7 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Order");
         var p = card.gameObject.AddComponent<OrderPopup>();
-        Label(card, "Đơn mới", 22, Ink, false);
+        Band(card, "Đơn mới", Orange);
 
         RectTransform head = HudBuilder.Rect("Cargo", card);
         HudBuilder.Row(head, 12, TextAnchor.UpperLeft, new RectOffset(0, 0, 0, 0));
@@ -122,7 +125,19 @@ public static class PopupBuilder
         pad.childForceExpandHeight = false;
         p.line = Label(bubble, "Cô Ba: “Ly này khách đợi lâu rồi, chạy lẹ kẻo tan đá nghen!”", 14, Muted, true, FontStyles.Italic);
 
-        p.accept = MakeButton(card, "Nhận đơn", true);
+        // Đổi đơn and Nhận đơn side by side, the same size; the close button in the card's corner goes home
+        Spacer(card, 6f);
+        RectTransform row = HudBuilder.Rect("Buttons", card);
+        HudBuilder.Fixed(row, 0, 56);
+        HudBuilder.Row(row, 10, TextAnchor.MiddleCenter, new RectOffset(0, 0, 0, 0));
+        row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
+        p.change = WideButton(row, "replay", "Đổi đơn", false);
+        p.accept = WideButton(row, null, "Nhận đơn", true);
+        RectTransform close = HudBuilder.Rect("Close", card);
+        close.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+        HudBuilder.Place(close, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-12, -12), Vector2.zero);
+        p.close = HudBuilder.IconButton(close, "close", 44, Ink, 0f);
+        card.gameObject.AddComponent<BackButton>().press = p.close;
         return p;
     }
 
@@ -130,15 +145,15 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Cancel");
         var p = card.gameObject.AddComponent<CancelPopup>();
-        Label(card, "Đơn bị hủy", 24, Red, false).alignment = TextAlignmentOptions.Center;
+        Band(card, "Đơn bị hủy", Red);
         p.reason = Label(card, "Hết thời gian giao. Khách đã hủy đơn.", 15, Ink, true, FontStyles.Normal);
         p.reason.alignment = TextAlignmentOptions.Center;
         Pair(card, "Tiền công", "0 xu");
         p.penalty = Pair(card, "Phạt", "-10 xu");
         p.penalty.color = Red;
         Pair(card, "EXP", "0");
-        p.next = MakeButton(card, "Thử lại", true);
-        p.home = MakeButton(card, "Về màn hình chính", false);
+        (p.next, p.home) = IconPair(card, "replay", "Thử lại");
+        card.gameObject.AddComponent<BackButton>().press = p.home;
         return p;
     }
 
@@ -146,7 +161,7 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Summary");
         var p = card.gameObject.AddComponent<SummaryPopup>();
-        Label(card, "Giao thành công", 22, Ink, false).alignment = TextAlignmentOptions.Center;
+        Band(card, "Giao thành công", CardGreen);
         p.coins = Label(card, "+25 xu", 40, Gold, false);
         p.coins.alignment = TextAlignmentOptions.Center;
         RectTransform banner = HudBuilder.Rect("LevelUp", card);
@@ -156,6 +171,7 @@ public static class PopupBuilder
         pad.childControlWidth = pad.childControlHeight = true;
         pad.childForceExpandHeight = false;
         Label(banner, "Lên cấp!", 20, Color.white, false).alignment = TextAlignmentOptions.Center;
+        banner.gameObject.AddComponent<UiConfetti>();  // a burst each time the banner shows
         p.levelUp = banner.gameObject;
 
         RectTransform levelRow = HudBuilder.Rect("Level", card);
@@ -181,13 +197,13 @@ public static class PopupBuilder
         RectTransform face = HudBuilder.Rect("Card", cardBox);
         HudBuilder.Fixed(face, 110, 150);
         HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
+        face.gameObject.AddComponent<UiSparkle>().star = VfxBuilder.Sprite("vfx_star");
         RectTransform nameRt = HudBuilder.Rect("Name", face);
         HudBuilder.Place(nameRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(100, 24));
         p.cardName = HudBuilder.Text(nameRt, font, null, 14, Color.white, TextAlignmentOptions.Center, "Lý Tự Trọng");
         p.card = cardBox.gameObject;
 
-        p.next = MakeButton(card, "Màn kế", true);
-        p.home = MakeButton(card, "Về màn hình chính", false);
+        (p.next, p.home) = IconPair(card, "next", "Đơn kế");
         return p;
     }
 
@@ -195,12 +211,14 @@ public static class PopupBuilder
     {
         RectTransform card = Card(parent, "Quiz");
         var p = card.gameObject.AddComponent<QuizPopup>();
-        RectTransform head = HudBuilder.Rect("Head", card);
-        HudBuilder.Row(head, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 0, 0));
-        head.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
-        p.street = Label(head, "Câu hỏi về đường Lê Duẩn", 15, Muted, true, FontStyles.Normal);
+        RectTransform head = Band(card, null, HudBuilder.Blue);  // the street on the band, the clock at its right
+        p.street = Label(head, "Câu hỏi về đường Lê Duẩn", 16, Color.white, false);
+        p.street.enableAutoSizing = true;
+        p.street.fontSizeMin = 12;
+        p.street.fontSizeMax = p.street.fontSize;
+        p.street.alignment = TextAlignmentOptions.MidlineLeft;
         p.street.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        p.clock = Label(head, "15", 20, Ink, false);
+        p.clock = Label(head, "15", 22, Color.white, false);
         p.clock.alignment = TextAlignmentOptions.MidlineRight;
 
         RectTransform track = HudBuilder.Rect("ClockTrack", card);
@@ -231,9 +249,14 @@ public static class PopupBuilder
             pad.childAlignment = TextAnchor.MiddleLeft;
             p.answers[i] = rt.gameObject.AddComponent<Button>();
             p.answers[i].targetGraphic = bg;
+            HudBuilder.Touch(p.answers[i]);
             p.answerTexts[i] = Label(rt, "Đáp án", 16, Ink, true, FontStyles.Normal);
         }
-        p.skip = MakeButton(card, "Bỏ qua", false);
+        Spacer(card, 4f);
+        RectTransform skipRow = HudBuilder.Rect("Skip", card);
+        HudBuilder.Fixed(skipRow, 0, 84);
+        p.skip = RoundButton(skipRow, "skip", "Bỏ qua", 0f, false, 52);
+        card.gameObject.AddComponent<BackButton>().press = p.skip;
         return p;
     }
 
@@ -243,7 +266,7 @@ public static class PopupBuilder
         var p = card.gameObject.AddComponent<PagePopup>();
         p.title = Label(card, "Chính xác!", 24, Ink, false);
         p.title.alignment = TextAlignmentOptions.Center;
-        p.result = Label(card, "Thẻ đã vào Sổ Thẻ.", 15, Ink, true, FontStyles.Normal);
+        p.result = Label(card, "Thẻ đã vào Sổ Ký Ức.", 15, Ink, true, FontStyles.Normal);
         p.result.alignment = TextAlignmentOptions.Center;
 
         RectTransform faceRow = Column(card, "CardFace", 0);
@@ -252,6 +275,7 @@ public static class PopupBuilder
         RectTransform face = HudBuilder.Rect("Card", faceRow);
         HudBuilder.Fixed(face, 150, 200);
         HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
+        face.gameObject.AddComponent<UiSparkle>().star = VfxBuilder.Sprite("vfx_star");
         RectTransform faceName = HudBuilder.Rect("Name", face);
         HudBuilder.Place(faceName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136, 80));
         p.cardName = HudBuilder.Text(faceName, font, null, 22, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
@@ -297,13 +321,28 @@ public static class PopupBuilder
 
     // ---------- card pieces ----------
 
+    // Coloured title band at the top of a card, white bold title (or, with no title, an empty row for its own content).
+    static RectTransform Band(RectTransform card, string title, Color color)
+    {
+        RectTransform band = HudBuilder.Rect("Band", card);
+        HudBuilder.Fixed(band, 0, 48);
+        HudBuilder.Sliced(HudBuilder.Img(band, HudBuilder.S("pill"), color, false), 63f / 24f);
+        HudBuilder.Row(band, 8, TextAnchor.MiddleCenter, new RectOffset(18, 18, 0, 0));
+        band.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
+        if (title != null)
+            Label(band, title, 20, Color.white, false).alignment = TextAlignmentOptions.Center;
+        return band;
+    }
+
     // White rounded card in the middle of the screen; its height follows its content.
     static RectTransform Card(RectTransform parent, string name)
     {
         RectTransform card = HudBuilder.Rect(name, parent);
         HudBuilder.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(CardWidth, 0));
         HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), Color.white, true), 46f / 20f);
-        card.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -4);
+        var drop = card.gameObject.AddComponent<Shadow>();
+        drop.effectColor = new Color(0f, 0f, 0f, 0.3f);
+        drop.effectDistance = new Vector2(0, -6);
         var col = card.gameObject.AddComponent<VerticalLayoutGroup>();
         col.padding = new RectOffset(16, 16, 16, 16);
         col.spacing = 10;
@@ -327,6 +366,7 @@ public static class PopupBuilder
 
     static TMP_Text Label(RectTransform parent, string text, float size, Color color, bool wrap, FontStyles style = FontStyles.Bold)
     {
+        size = Mathf.Round(size * TextScale);  // read comfortably on a phone held at arm's length
         TMP_Text t = HudBuilder.Text(HudBuilder.Rect("Text", parent), font, null, size, color, TextAlignmentOptions.TopLeft, text);
         t.fontStyle = style;
         if (wrap)
@@ -341,7 +381,11 @@ public static class PopupBuilder
         HudBuilder.Row(row, 8, TextAnchor.MiddleLeft, new RectOffset(0, 0, 2, 2));
         row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = false;
         Label(row, label, 15, Ink, false, FontStyles.Normal);
-        TMP_Text v = Label(row, value, 15, Ink, true);  // long addresses wrap instead of overlapping the label
+        TMP_Text v = Label(row, value, 15, Ink, false);  // one line: long addresses shrink to fit
+        v.enableAutoSizing = true;
+        v.fontSizeMin = 12;
+        v.fontSizeMax = v.fontSize;
+        v.overflowMode = TextOverflowModes.Ellipsis;
         v.alignment = TextAlignmentOptions.MidlineRight;
         v.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         return v;
@@ -353,20 +397,64 @@ public static class PopupBuilder
         le.minHeight = le.preferredHeight = height;
     }
 
-    // Pill button: primary (blue, white text) or secondary (cream, dark text).
+    // Two round icon buttons of the same size side by side, a small label under each: the main action on the right
+    // (blue), Về nhà on the left (cream). Returns (main, home).
+    static (Button, Button) IconPair(RectTransform card, string icon, string label)
+    {
+        Spacer(card, 6f);
+        RectTransform row = HudBuilder.Rect("Buttons", card);
+        HudBuilder.Fixed(row, 0, 100);
+        Button home = RoundButton(row, "house", "Về nhà", -64f, false, 64);
+        Button main = RoundButton(row, icon, label, 64f, true, 64);
+        return (main, home);
+    }
+
+    static Button RoundButton(RectTransform row, string icon, string label, float x, bool primary, float size)
+    {
+        RectTransform rt = HudBuilder.Rect(label, row);
+        HudBuilder.Place(rt, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, 0), Vector2.zero);
+        Button b = HudBuilder.IconButton(rt, icon, size, primary ? Color.white : Ink, 0f);
+        b.targetGraphic.color = primary ? HudBuilder.Blue : HudBuilder.Cream;
+        RectTransform text = HudBuilder.Rect("Label", row);
+        HudBuilder.Place(text, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(x, -size - 4), new Vector2(120, 26));
+        HudBuilder.Text(text, font, null, 17, Ink, TextAlignmentOptions.Center, label);
+        return b;
+    }
+
+    // Pill button that shares a row with another of the same size: optional icon before its label.
+    static Button WideButton(RectTransform row, string icon, string label, bool primary)
+    {
+        RectTransform rt = HudBuilder.Rect(label, row);
+        var le = rt.gameObject.AddComponent<LayoutElement>();
+        le.flexibleWidth = 1f;
+        le.minHeight = le.preferredHeight = 56f;
+        Image bg = HudBuilder.Img(rt, HudBuilder.S("pill"), primary ? HudBuilder.Blue : Orange, true);
+        HudBuilder.Sliced(bg, 63f / 28f);
+        var button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = bg;
+        RectTransform content = HudBuilder.Rect("Content", rt);
+        HudBuilder.Stretch(content);
+        HudBuilder.Row(content, 6, TextAnchor.MiddleCenter, new RectOffset(0, 0, 0, 0));
+        if (icon != null)
+            HudBuilder.Fixed(HudBuilder.Child(content, "Icon", HudBuilder.S(icon), Color.white, new Vector2(22, 22)), 22, 22);
+        HudBuilder.Text(HudBuilder.Rect("Label", content), font, null, 21, Color.white, TextAlignmentOptions.Center, label);
+        return HudBuilder.Touch(button);
+    }
+
+    // Pill button for the one main action of a card (Nhận đơn, Tiếp tục): blue, large white text.
     static Button MakeButton(RectTransform parent, string label, bool primary)
     {
         if (primary)
             Spacer(parent, 6f);  // a little more room above the first button
         RectTransform rt = HudBuilder.Rect(label, parent);
-        HudBuilder.Fixed(rt, 0, 48);
+        HudBuilder.Fixed(rt, 0, 56);
         Image bg = HudBuilder.Img(rt, HudBuilder.S("pill"), primary ? HudBuilder.Blue : HudBuilder.Cream, true);
         HudBuilder.Sliced(bg, 63f / 24f);
         var button = rt.gameObject.AddComponent<Button>();
         button.targetGraphic = bg;
         RectTransform text = HudBuilder.Rect("Label", rt);
         HudBuilder.Stretch(text);
-        HudBuilder.Text(text, font, null, 18, primary ? Color.white : Ink, TextAlignmentOptions.Center, label);
-        return button;
+        HudBuilder.Text(text, font, null, 22, primary ? Color.white : Ink, TextAlignmentOptions.Center, label);
+        return HudBuilder.Touch(button);
     }
 }

@@ -12,7 +12,7 @@ public class GameFlowStateMachine
         { GameState.Boot, new[] { GameState.Tutorial, GameState.Home } },
         { GameState.Tutorial, new[] { GameState.Home } },
         { GameState.Home, new[] { GameState.PreRun, GameState.Tutorial } },
-        { GameState.PreRun, new[] { GameState.Run } },
+        { GameState.PreRun, new[] { GameState.Run, GameState.Home } },  // Home: the order card's close button
         { GameState.Run, new[] { GameState.Quiz, GameState.Summary } },
         { GameState.Quiz, new[] { GameState.Summary } },
         { GameState.Summary, new[] { GameState.PreRun, GameState.Home } },
