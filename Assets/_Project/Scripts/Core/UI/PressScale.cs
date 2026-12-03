@@ -2,7 +2,8 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-// Touch feedback for a button: it shrinks a little while pressed and springs back (mobile style, no hover state).
+// Touch feedback for a button: it shrinks a little while pressed and springs back (mobile style, no hover state),
+// with a click.
 [RequireComponent(typeof(Selectable))]
 public class PressScale : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler
 {
@@ -21,8 +22,10 @@ public class PressScale : MonoBehaviour, IPointerDownHandler, IPointerUpHandler,
 
     public void OnPointerDown(PointerEventData e)
     {
-        if (selectable.IsInteractable())
-            target = Pressed;
+        if (!selectable.IsInteractable())
+            return;
+        target = Pressed;
+        AudioManager.Play(Sfx.Button, 0.7f);
     }
 
     public void OnPointerUp(PointerEventData e) => target = 1f;

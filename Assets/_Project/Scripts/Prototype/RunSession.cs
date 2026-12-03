@@ -127,6 +127,7 @@ public class RunSession : MonoBehaviour
         popups.order.Fill(c.displayName, c.damageHint, c.icon, c.shopName, order.Address, c.timeLimit,
                           order.Pay(100f, 0f), order.SlotName, c.orderLine);
         popups.Show(popups.order.gameObject);
+        AudioManager.PlayMusic(order.Slot == TimeSlot.RushHour ? Music.RunRush : Music.RunQuiet);
         vehicle.SnapToRoad();  // on the road behind the popup, though not driving yet
         if (hud == null)
             return;
@@ -272,6 +273,7 @@ public class RunSession : MonoBehaviour
         }
         QuizQuestion item = order.Street.questions[question];
         popups.Show(popups.quiz.gameObject);
+        AudioManager.Duck(true);  // the music steps back while the question is read
         popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds,
                         string.IsNullOrEmpty(item.lead) ? null : $"{Customer}: “{item.lead}”");
     }
@@ -286,6 +288,7 @@ public class RunSession : MonoBehaviour
         popups.quiz.Reveal(answer, q.correct);
         if (answer == q.correct)
         {
+            AudioManager.Play(Sfx.Correct);
             bool hadPage = CardCollection.HasPage(order.Street, question);
             if (CardCollection.Unlock(order.Street, question))
                 newCard = street;
@@ -298,7 +301,10 @@ public class RunSession : MonoBehaviour
         }
         bool unanswered = answer == QuizPopup.Skipped || answer == QuizPopup.TimedOut;  // out of time = skipped
         if (!unanswered)
+        {
             Haptics.Fail();
+            AudioManager.Play(Sfx.Wrong);
+        }
         string wrong = unanswered ? "Đã bỏ qua" : "Chưa đúng";
         StartCoroutine(After(RevealTime, () =>
         {
@@ -316,6 +322,7 @@ public class RunSession : MonoBehaviour
         popups.Show(popups.page.gameObject);
         popups.page.ShowResult("Chính xác!", RightColor, praise);
         yield return new WaitForSecondsRealtime(praise != null ? PraiseTime : ResultTime);
+        AudioManager.Play(Sfx.CardNew);
         popups.page.ShowCard(heading, RightColor, street, line,
                              () => popups.page.ShowPage(street, RightColor, null, page, null, ShowSummary));
     }
@@ -332,6 +339,8 @@ public class RunSession : MonoBehaviour
         popups.summary.Fill(earnedCoins, lv, earnedExp, (PlayerProgress.Exp - from) / (float)(to - from), newCard,
                             lv > levelBefore);
         popups.Show(popups.summary.gameObject);
+        AudioManager.Duck(false);
+        AudioManager.PlayMusic(Music.Win);
     }
 
     // Cancelled: no pay, no EXP, a coin penalty (never below 0 coins).

@@ -84,9 +84,11 @@ public class Popups : MonoBehaviour
         for (int n = 3; n > 0; n--)
         {
             countdown.text = n.ToString();
+            AudioManager.Play(Sfx.Countdown);
             yield return new WaitForSeconds(1f);
         }
         countdown.gameObject.SetActive(false);
+        AudioManager.Play(Sfx.CountdownGo);
         done?.Invoke();
     }
 }
