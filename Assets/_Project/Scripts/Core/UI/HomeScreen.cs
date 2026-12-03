@@ -23,7 +23,10 @@ public class HomeScreen : MonoBehaviour
         book.onClick.AddListener(cardBook.Open);
     }
 
-    void Start()
+    void Start() => Refresh();
+
+    // Level, EXP bar and coins (again after an area is unlocked).
+    public void Refresh()
     {
         int lv = PlayerProgress.Level, from = PlayerProgress.ExpForLevel(lv), to = PlayerProgress.ExpForLevel(lv + 1);
         level.text = $"Cấp {lv}";
