@@ -40,8 +40,16 @@ public class TurnJunction : MonoBehaviour
         bar.transform.position = Center.position - transform.forward * commitDistance + Vector3.up * 0.02f;
         bar.transform.rotation = transform.rotation;
         bar.transform.localScale = new Vector3(9f, 0.02f, 0.4f);
-        var material = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-        material.SetColor("_BaseColor", new Color32(0xFF, 0xD5, 0x4F, 0xFF));
-        bar.GetComponent<Renderer>().sharedMaterial = material;
+        if (lineMaterial == null)
+        {
+            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit");  // may be stripped from a player build
+            if (unlit == null)
+                return;
+            lineMaterial = new Material(unlit);
+            lineMaterial.SetColor("_BaseColor", new Color32(0xFF, 0xC6, 0x10, 0xFF));  // palette "vang" (saturation-boosted)
+        }
+        bar.GetComponent<Renderer>().sharedMaterial = lineMaterial;
     }
+
+    static Material lineMaterial;  // one shared material for every commit line
 }

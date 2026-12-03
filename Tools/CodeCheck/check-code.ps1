@@ -1,19 +1,21 @@
 # Compiles Assets/_Project scripts outside Unity; reports errors and .editorconfig warnings.
+# Runtime scripts are built twice: as in the Editor, and as in a player build (UNITY_EDITOR off), so code under
+# #if UNITY_ANDROID && !UNITY_EDITOR is checked too.
 # Run from the project root: powershell -ExecutionPolicy Bypass -File Tools/CodeCheck/check-code.ps1
 # Needs the .NET SDK and Unity-generated csproj files.
 param([switch]$ErrorsOnly)
 
 $ErrorActionPreference = 'Stop'
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
 $work = Join-Path $root 'Temp\CodeCheck'
 $scripts = Join-Path $root 'Assets\_Project\Scripts'
 New-Item -ItemType Directory -Force $work | Out-Null
 
 # Copies a Unity csproj to Temp with absolute paths and a glob, so files Unity has not listed yet are checked.
-function New-CheckProject([string]$source, [string]$target, [bool]$editor, [string]$runtimeProject)
+function New-CheckProject([string]$source, [string]$target, [bool]$editor, [string]$runtimeProject, [bool]$player = $false)
 {
     $path = Join-Path $root $source
-    if (-not (Test-Path $path)) { throw "$source not found: open the project in Unity once so it generates the csproj files." }
+    if (-not (Test-Path -LiteralPath $path)) { throw "$source not found: open the project in Unity once so it generates the csproj files." }
     $xml = [xml](Get-Content $path -Raw)
     $absolute = { param([string]$p) if ([IO.Path]::IsPathRooted($p)) { $p } else { [IO.Path]::Combine($root, $p) } }
 
@@ -25,6 +27,14 @@ function New-CheckProject([string]$source, [string]$target, [bool]$editor, [stri
     foreach ($n in @($xml.SelectNodes('//Analyzer'))) { $n.SetAttribute('Include', [string](& $absolute $n.GetAttribute('Include'))) }
     foreach ($n in @($xml.SelectNodes('//HintPath'))) { $n.InnerText = [string](& $absolute $n.InnerText) }
     foreach ($n in @($xml.SelectNodes('//ProjectReference'))) { $n.SetAttribute('Include', $runtimeProject) }
+    if ($player)  # no editor defines and no editor assemblies, as in a player build
+    {
+        foreach ($n in @($xml.SelectNodes('//DefineConstants')))
+        {
+            $n.InnerText = (($n.InnerText -split ';') | Where-Object { $_ -notlike 'UNITY_EDITOR*' }) -join ';'
+        }
+        foreach ($n in @($xml.SelectNodes("//Reference[starts-with(@Include, 'UnityEditor')]"))) { [void]$n.ParentNode.RemoveChild($n) }
+    }
 
     $group = $xml.CreateElement('ItemGroup')
     $compile = $xml.CreateElement('Compile')
@@ -38,14 +48,20 @@ function New-CheckProject([string]$source, [string]$target, [bool]$editor, [stri
         $compile.SetAttribute('Exclude', "$scripts\**\Editor\**")
     }
     [void]$group.AppendChild($compile)
-    [void]$xml.Project.AppendChild($group)
+    # Both groups go before the SDK targets, which read them when they load (.editorconfig lookup, documentation file).
+    $targets = $xml.SelectSingleNode("//Import[contains(@Project, 'Sdk.targets')]")
+    $insert = { param($node) if ($targets -ne $null) { [void]$targets.ParentNode.InsertBefore($node, $targets) } else { [void]$xml.Project.AppendChild($node) } }
+    & $insert $group
 
     $props = $xml.CreateElement('PropertyGroup')
-    foreach ($kv in @(@('EnforceCodeStyleInBuild', 'true'), @('RunAnalyzersDuringBuild', 'true'), @('NuGetAudit', 'false')))
+    # Documentation file on: needed for unused-using warnings (IDE0005); missing-XML-comment warnings off.
+    foreach ($kv in @(@('EnforceCodeStyleInBuild', 'true'), @('RunAnalyzersDuringBuild', 'true'), @('NuGetAudit', 'false'),
+                      @('GenerateDocumentationFile', 'true'), @('NoWarn', '$(NoWarn);1591;1573'),
+                      @('OutputPath', $(if ($player) { 'Temp\bin\Player\' } else { 'Temp\bin\Debug\' }))))
     {
         $e = $xml.CreateElement($kv[0]); $e.InnerText = $kv[1]; [void]$props.AppendChild($e)
     }
-    [void]$xml.Project.AppendChild($props)
+    & $insert $props
 
     $out = Join-Path $work $target
     $xml.Save($out)
@@ -54,9 +70,10 @@ function New-CheckProject([string]$source, [string]$target, [bool]$editor, [stri
 
 $runtime = New-CheckProject 'Assembly-CSharp.csproj' 'Runtime.csproj' $false ''
 $editorProj = New-CheckProject 'Assembly-CSharp-Editor.csproj' 'Editor.csproj' $true $runtime
+$playerProj = New-CheckProject 'Assembly-CSharp.csproj' 'Player.csproj' $false '' $true
 
 # Builds both projects; one line per diagnostic, paths relative to the root.
-$lines = foreach ($p in @($runtime, $editorProj))
+$lines = foreach ($p in @($runtime, $editorProj, $playerProj))
 {
     dotnet build $p -nologo -v q -clp:NoSummary 2>&1 | ForEach-Object { "$_" }
 }

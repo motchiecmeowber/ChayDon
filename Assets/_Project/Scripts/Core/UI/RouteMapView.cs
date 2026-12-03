@@ -4,6 +4,8 @@ using UnityEngine;
 // Route map in the HUD, Google-Maps-like: heading-up, grey streets, the chosen route in blue with a white casing,
 // traffic overlays (orange busy, red jam), player puck, destination pin or an edge arrow toward it.
 // Near view follows the player; when SetFocus gets points (e.g. junction branches) it zooms out to frame them.
+// Only the parts of each line inside the card are drawn, and the map sits on its own Canvas so redrawing it
+// every frame does not rebuild the rest of the HUD.
 public class RouteMapView : MonoBehaviour
 {
     public class Edge
@@ -24,8 +26,10 @@ public class RouteMapView : MonoBehaviour
     public float smoothTime = 0.45f;
     public float padding = 14f;
 
-    static readonly Color Street = new Color(0.79f, 0.8f, 0.82f, 0.55f);
-    static readonly Color Casing = new Color(0.98f, 0.96f, 0.9f, 0.95f);
+    // Opaque, pre-mixed with the dark card, so overlapping stroke pieces do not darken into beads.
+    static readonly Color Street = new Color(0.5f, 0.5f, 0.53f, 1f);
+    static readonly Color Casing = new Color(0.98f, 0.96f, 0.9f, 1f);
+    const float ClipMargin = 12f;  // dp outside the card still drawn, so lines leave the edge cleanly
     static readonly Color RouteBlue = new Color32(0x3F, 0xA7, 0xD6, 0xFF);
     static readonly Color Busy = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
     static readonly Color Jam = new Color32(0xE5, 0x39, 0x35, 0xFF);
@@ -36,31 +40,47 @@ public class RouteMapView : MonoBehaviour
     readonly List<Vector2> scratch = new List<Vector2>();
     Vector3 player, destination;
     float playerYaw;
-    bool hasDestination, initialized;
+    bool hasDestination, hasPlayer, initialized;
     Vector3 center, centerVel;
     float scale, scaleVel, yaw, yawVel, flash;
 
     public void SetEdges(IList<Edge> mapEdges) => edges = mapEdges;
     public void SetDestination(Vector3 p) { destination = p; hasDestination = true; }
-    public void SetPlayer(Vector3 position, float headingDeg) { player = position; playerYaw = headingDeg; }
+    public void SetPlayer(Vector3 position, float headingDeg)
+    {
+        player = position;
+        playerYaw = headingDeg;
+        hasPlayer = true;
+    }
     public void Flash() => flash = 1f;
 
     public void SetRoute(IList<Vector3> points)
     {
         route.Clear();
-        route.AddRange(points);
+        for (int i = 0; i < points.Count; i++)
+            route.Add(points[i]);
     }
 
     // Empty list: near view around the player.
     public void SetFocus(IList<Vector3> points)
     {
         focus.Clear();
-        if (points != null)
-            focus.AddRange(points);
+        if (points == null)
+            return;
+        for (int i = 0; i < points.Count; i++)
+            focus.Add(points[i]);
+    }
+
+    void Awake()
+    {
+        if (GetComponent<Canvas>() == null)
+            gameObject.AddComponent<Canvas>();
     }
 
     void LateUpdate()
     {
+        if (!hasPlayer)  // nothing to centre on yet
+            return;
         Rect r = viewport.rect;
         TargetView(r, out Vector3 targetCenter, out float targetScale);
         float dt = Time.deltaTime;
@@ -89,9 +109,9 @@ public class RouteMapView : MonoBehaviour
             return;
         }
         float minX = 0f, maxX = 0f, minY = 0f, maxY = 0f;
-        foreach (Vector3 p in focus)
+        for (int i = 0; i < focus.Count; i++)
         {
-            Vector3 d = p - player;
+            Vector3 d = focus[i] - player;
             float x = Vector3.Dot(d, right), y = Vector3.Dot(d, fwd);
             minX = Mathf.Min(minX, x); maxX = Mathf.Max(maxX, x);
             minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
@@ -107,27 +127,87 @@ public class RouteMapView : MonoBehaviour
         return new Vector2(Vector3.Dot(d, q * Vector3.right), Vector3.Dot(d, q * Vector3.forward)) / scale;
     }
 
-    void Stroke(IList<Vector3> points, float width, Color color)
+    // Draws the runs of the line that fall inside the card (plus a margin); points outside are dropped.
+    void Stroke(List<Vector3> points, Rect r, float width, Color color)
     {
+        Rect clip = new Rect(r.xMin - ClipMargin, r.yMin - ClipMargin, r.width + 2f * ClipMargin, r.height + 2f * ClipMargin);
         scratch.Clear();
-        foreach (Vector3 p in points)
-            scratch.Add(Map(p));
+        Vector2 previous = Vector2.zero;
+        bool previousInside = false;
+        for (int i = 0; i < points.Count; i++)
+        {
+            Vector2 p = Map(points[i]);
+            bool inside = clip.Contains(p);
+            if (inside && !previousInside && i > 0)
+                scratch.Add(previous);  // keep the segment that enters the card
+            if (inside || previousInside)
+            {
+                scratch.Add(p);
+            }
+            else
+            {
+                Flush(width, color);
+                if (i > 0 && Crosses(previous, p, clip))  // both ends outside, but the segment cuts across the card
+                {
+                    scratch.Add(previous);
+                    scratch.Add(p);
+                    Flush(width, color);
+                }
+            }
+            previous = p;
+            previousInside = inside;
+        }
+        Flush(width, color);
+    }
+
+    // True if segment ab passes through rect r (Liang-Barsky clipping).
+    static bool Crosses(Vector2 a, Vector2 b, Rect r)
+    {
+        float t0 = 0f, t1 = 1f;
+        Vector2 d = b - a;
+        return Clip(-d.x, a.x - r.xMin, ref t0, ref t1) && Clip(d.x, r.xMax - a.x, ref t0, ref t1) &&
+               Clip(-d.y, a.y - r.yMin, ref t0, ref t1) && Clip(d.y, r.yMax - a.y, ref t0, ref t1);
+    }
+
+    static bool Clip(float p, float q, ref float t0, ref float t1)
+    {
+        if (Mathf.Abs(p) < 1e-6f)
+            return q >= 0f;
+        float t = q / p;
+        if (p < 0f)
+        {
+            if (t > t1)
+                return false;
+            t0 = Mathf.Max(t0, t);
+        }
+        else
+        {
+            if (t < t0)
+                return false;
+            t1 = Mathf.Min(t1, t);
+        }
+        return true;
+    }
+
+    void Flush(float width, Color color)
+    {
         graphic.AddStroke(scratch, width, color);
+        scratch.Clear();
     }
 
     void Draw(Rect r)
     {
         graphic.Clear();
-        foreach (Edge e in edges)
-            Stroke(e.points, 5f, Street);
+        for (int i = 0; i < edges.Count; i++)
+            Stroke(edges[i].points, r, 5f, Street);
         if (route.Count > 1)
         {
-            Stroke(route, 9f, Casing);
-            Stroke(route, 6f, Color.Lerp(RouteBlue, Color.white, flash));
+            Stroke(route, r, 9f, Casing);
+            Stroke(route, r, 6f, Color.Lerp(RouteBlue, Color.white, flash));
         }
-        foreach (Edge e in edges)
-            if (e.traffic > 0)
-                Stroke(e.points, 4.5f, e.traffic > 1 ? Jam : Busy);
+        for (int i = 0; i < edges.Count; i++)
+            if (edges[i].traffic > 0)
+                Stroke(edges[i].points, r, 4.5f, edges[i].traffic > 1 ? Jam : Busy);
 
         Vector2 p = Map(player);
         puck.anchoredPosition = p;

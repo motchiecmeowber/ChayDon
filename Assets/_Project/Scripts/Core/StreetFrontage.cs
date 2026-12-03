@@ -3,7 +3,7 @@ using UnityEngine;
 // Frontage data of a street building, measured by PrefabBuilder. Front faces +Z; facade at z = 0.
 public class StreetFrontage : MonoBehaviour
 {
-    // Tall sidewalk props (trees, poles, standing signs) stand 1.4 m from the facade and need this much clearance.
+    // Deepest ground-floor overhang that still leaves room for tall sidewalk props, which stand 1.4 m from the facade.
     public const float TallPropLimit = 0.85f;
 
     [Tooltip("Frontage width along X (m).")]

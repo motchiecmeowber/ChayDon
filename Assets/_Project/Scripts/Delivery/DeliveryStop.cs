@@ -15,7 +15,7 @@ public class DeliveryStop : MonoBehaviour
     {
         if (arrived || route == null || vehicle == null || !vehicle.enabled)
             return;
-        if (!approaching && vehicle.RouteDistance >= route.DeliveryDistance - approach)
+        if (!approaching && !vehicle.OnShortcut && vehicle.RouteDistance >= route.DeliveryDistance - approach)
         {
             approaching = true;
             vehicle.PullOver(route.DeliveryDistance, route.DeliveryLane);

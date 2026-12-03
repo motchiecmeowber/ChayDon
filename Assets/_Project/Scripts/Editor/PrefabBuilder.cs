@@ -181,6 +181,8 @@ public static class PrefabBuilder
             Bounds bounds = ComputeBounds(root.transform, child);
             AddColliders(root, bounds, KindFor(folder, modelName));
             UpdateFrontage(root, child, bounds, IsStreetBuilding(folder, modelName));
+            if (IsAlleyBuilding(folder, modelName))
+                UpdateAlleyFrontage(root, child);
 
             PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
         }
@@ -216,6 +218,40 @@ public static class PrefabBuilder
             frontage = root.AddComponent<StreetFrontage>();
         frontage.width = bounds.size.x;
         frontage.groundDepth = GroundDepth(root.transform, model);
+    }
+
+    // Alley houses and shops: their frontage is the ground-floor wall width, so neighbours stand wall to wall.
+    static bool IsAlleyBuilding(string folder, string modelName) =>
+        folder == "Hem" && (modelName.StartsWith("NhaHem") || modelName.StartsWith("HemTiem") || modelName.StartsWith("HemQuan"));
+
+    static void UpdateAlleyFrontage(GameObject root, Transform model)
+    {
+        var frontage = root.GetComponent<StreetFrontage>();
+        if (frontage == null)
+            frontage = root.AddComponent<StreetFrontage>();
+        frontage.width = WallWidth(root.transform, model);
+        frontage.groundDepth = GroundDepth(root.transform, model);
+    }
+
+    // Width of the walls below 2.5 m and behind the facade (no eaves, awnings or roof ornaments).
+    static float WallWidth(Transform root, Transform model)
+    {
+        float min = float.MaxValue, max = float.MinValue;
+        foreach (MeshFilter mf in model.GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (mf.sharedMesh == null)
+                continue;
+            Matrix4x4 toRoot = root.worldToLocalMatrix * mf.transform.localToWorldMatrix;
+            foreach (Vector3 v in mf.sharedMesh.vertices)
+            {
+                Vector3 p = toRoot.MultiplyPoint3x4(v);
+                if (p.y >= 2.5f || p.z > 0.05f)
+                    continue;
+                min = Mathf.Min(min, p.x);
+                max = Mathf.Max(max, p.x);
+            }
+        }
+        return max > min ? max - min : 0f;
     }
 
     // Furthest point in front of the facade (z > 0) between 0.3 m and 3 m above ground.

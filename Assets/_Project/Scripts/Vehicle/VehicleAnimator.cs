@@ -38,8 +38,8 @@ public class VehicleAnimator : MonoBehaviour
         float k = vehicle.Curvature;
         if (Mathf.Abs(k) < 1e-4f)
             return 0f;
-        float radius = Mathf.Max(1f, 1f / Mathf.Abs(k) - Mathf.Sign(k) * lanes.Offset);
-        float v = vehicle.Speed * vehicle.SpeedFactor;
+        float radius = Mathf.Max(1f, 1f / Mathf.Abs(k) - Mathf.Sign(k) * vehicle.LateralOffset);
+        float v = vehicle.CurrentSpeed;
         float physical = Mathf.Atan(v * v / (Gravity * radius)) * Mathf.Rad2Deg;
         return -Mathf.Sign(k) * Mathf.Min(physical * curveLeanScale, maxCurveLean);
     }
@@ -49,7 +49,7 @@ public class VehicleAnimator : MonoBehaviour
         if (model == null)
             return;
         float curveLean = CurveLean();
-        float laneLean = Mathf.Clamp(-lanes.LateralSpeed * laneLeanPerSpeed, -maxLaneLean, maxLaneLean);
+        float laneLean = Mathf.Clamp(-vehicle.LateralSpeed * laneLeanPerSpeed, -maxLaneLean, maxLaneLean);
         float target = Mathf.Clamp(curveLean + laneLean, -maxCurveLean, maxCurveLean);
         lean = Mathf.Lerp(lean, target, 1f - Mathf.Exp(-12f * Time.deltaTime));
         float wobble = Mathf.Sin(Time.time * 28f) * staggerWobble * vehicle.StaggerProgress;  // fades out with the stagger

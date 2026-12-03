@@ -5,7 +5,8 @@ using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 
 // Rebuilds the Run scene: scooter with swipe lanes, cargo, hits and horn, chase camera, morning light, a route with bends,
-// obstacles, AI traffic and the customer's stop, HUD and a temporary run driver. Also creates the three MVP cargo assets if missing.
+// corner buildings and alley shortcuts, obstacles, AI traffic and the customer's stop, HUD with the route map and a
+// temporary run driver. Also creates the three MVP cargo assets and the commit-line material if missing.
 public static class RunSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Run.unity";
@@ -18,6 +19,20 @@ public static class RunSceneSetup
     static readonly string[] WideBarriers = { "VatCan/LoCot_2Lan" };
     static readonly string[] GentleBends = { "Duong/DuongLon_CongTrai_30", "Duong/DuongLon_CongPhai_30" };
     static readonly string[] SharpBends = { "Duong/DuongLon_CongTrai_90", "Duong/DuongLon_CongPhai_90" };
+    static readonly string[] Puddles = { "VatCan/VungNuoc_Nho", "VatCan/VungNuoc_Lon" };
+    static readonly string[] ParkedScooters = { "Hem/XeMayDau_1", "Hem/XeMayDau_2" };
+    // Alley blocks: parked scooters and street carts, about 0.7–1.3 m wide, placed against a wall.
+    static readonly string[] AlleyBlocks = { "Hem/XeMayDau_1", "Hem/XeMayDau_2", "Hem/XeBanhMi", "Hem/XeNuocMia",
+                                             "Hem/XeHuTieu", "Hem/XeTraiCay" };
+    static readonly string[] AlleyMouths = { "Duong/DuongLon_100m_HemTrai", "Duong/DuongLon_100m_HemPhai" };
+    static readonly string[] AlleyBends = { "Duong/Hem_CongTrai_45", "Duong/Hem_CongPhai_45" };
+    // Alley houses: only ones with nothing in front reaching into the alley (no parked scooters, tables, barber
+    // chairs, goods or hanging snacks), so both alley sub-lanes stay clear.
+    static readonly string[] AlleyHouses = { "Hem/NhaHem_1", "Hem/NhaHem_2", "Hem/NhaHem_3", "Hem/NhaHem_4", "Hem/NhaHem_5",
+                                             "Hem/NhaHem_Co", "Hem/NhaHem_Tret_1", "Hem/NhaHem_Tret_2" };
+    const string CommitLinePath = "Assets/_Project/Art/Materials/M_CommitLine.mat";
+    const string PaletteMaterialPath = "Assets/_Project/Art/Materials/M_Palette_LowPoly.mat";
+    static readonly Vector2 YellowCell = new Vector2(0.6875f, 0.6875f);  // centre of palette cell 21 "vang" (8 x 8 grid)
     // AI vehicle types and cruise speeds in m/s (all below the player's 11.11).
     static readonly (string prefab, float speed)[] Traffic =
     {
@@ -102,6 +117,10 @@ public static class RunSceneSetup
         SetArray(obstacles, "lightBarriers", LightBarriers);
         SetArray(obstacles, "heavyBarriers", HeavyBarriers);
         SetArray(obstacles, "wideBarriers", WideBarriers);
+        SetArray(obstacles, "puddles", Puddles);
+        SetArray(obstacles, "alleyBlocks", AlleyBlocks);
+        Set(obstacles, "alleyPole", Load("Pho/CotDien"));
+        Set(obstacles, "alleyWires", Load("Hem/DayDien_Hem"));
 
         // Route: straights and bends ending at the customer's branch; the scooter and traffic follow its centre line.
         var track = new GameObject("Track").AddComponent<RouteBuilder>();
@@ -110,6 +129,14 @@ public static class RunSceneSetup
         SetArray(track, "gentleBends", GentleBends);
         SetArray(track, "sharpBends", SharpBends);
         Set(track, "branchEnd", Load("Duong/DuongLon_CuoiNhanh_30m"));
+        SetArray(track, "alleyMouths", AlleyMouths);
+        Set(track, "alleyStraight", Load("Duong/Hem_50m"));
+        SetArray(track, "alleyBends", AlleyBends);
+        Set(track, "alleyGate", Load("Hem/CongHem"));
+        Set(track, "mouthMirror", Load("Hem/GuongCauLoi"));
+        SetArray(track, "parkedScooters", ParkedScooters);
+        SetArray(track, "alleyHouses", AlleyHouses);
+        Set(track, "commitLine", CommitLineMaterial());
         SetArray(track, "houses", Houses);
         SetArray(track, "tallProps", TallProps);
         SetArray(track, "shortProps", ShortProps);
@@ -134,6 +161,10 @@ public static class RunSceneSetup
         Set(session, "cargo", cargo);
         Set(session, "vehicle", player);
         Set(session, "horn", horn);
+        var mapFeed = timer.gameObject.AddComponent<RouteMapFeed>();
+        Set(mapFeed, "route", track);
+        Set(mapFeed, "hud", hud);
+        Set(mapFeed, "player", player.transform);
 
         lighting.Apply();
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -199,6 +230,37 @@ public static class RunSceneSetup
             item.FindPropertyRelative("speed").floatValue = Traffic[i].speed;
         }
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Commit-line material: the palette material reading only the "vang" cell (palette colour standard); created once,
+    // refreshed from the palette material and saved on every build.
+    static Material CommitLineMaterial()
+    {
+        var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
+        if (palette == null)
+        {
+            Debug.LogWarning("[RunSceneSetup] Palette material missing; run Chạy Đơn/Build Prefabs From Models first.");
+            return null;
+        }
+        var m = AssetDatabase.LoadAssetAtPath<Material>(CommitLinePath);
+        bool created = m == null;
+        if (created)
+            m = new Material(palette);
+        else
+        {
+            m.shader = palette.shader;  // CopyPropertiesFromMaterial keeps the old shader
+            m.CopyPropertiesFromMaterial(palette);  // follow palette changes
+        }
+        m.SetTextureScale("_BaseMap", Vector2.zero);  // every UV maps to one texel
+        m.SetTextureOffset("_BaseMap", YellowCell);
+        if (created)
+        {
+            PrefabBuilder.EnsureFolder(System.IO.Path.GetDirectoryName(CommitLinePath).Replace('\\', '/'));
+            AssetDatabase.CreateAsset(m, CommitLinePath);
+        }
+        EditorUtility.SetDirty(m);
+        AssetDatabase.SaveAssets();
+        return m;
     }
 
     // Fills an array with every prefab in a Prefabs subfolder.

@@ -27,7 +27,8 @@ public static class EventBus
             handlers[typeof(T)] = rest;
     }
 
-    // Sends an event to all listeners of type T.
+    // Sends an event to all listeners of type T. Listeners added or removed meanwhile take effect from the next
+    // publish; a listener that throws stops the ones after it, so listeners must not throw.
     public static void Publish<T>(T evt) where T : struct
     {
         if (handlers.TryGetValue(typeof(T), out Delegate current))

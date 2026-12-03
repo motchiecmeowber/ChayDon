@@ -4,7 +4,8 @@ using UnityEngine;
 
 // AI scooters around the player from the very start: a fixed pool, recycled from behind the player to ahead.
 // Each vehicle type has its own cruise speed (all below the player's 11.11 m/s), varied ±10% per vehicle.
-// No traffic near the customer's stop: scooters past that point are parked out of sight.
+// No traffic near the customer's stop: scooters that reach that point pull over at the kerb and are removed once
+// behind the player. A recycled scooter goes to a lane with no scooter or barrier near its spot.
 public class TrafficSpawner : MonoBehaviour
 {
     [Serializable]
@@ -29,6 +30,8 @@ public class TrafficSpawner : MonoBehaviour
     [Tooltip("Traffic ends this far before the customer's stop.")]
     [SerializeField] float endClear = 80f;
     [SerializeField] int seed = 5;
+
+    const float MinSpacing = 8f;
 
     readonly List<CarFollower> cars = new List<CarFollower>();
     readonly List<float> baseSpeeds = new List<float>();
@@ -56,7 +59,7 @@ public class TrafficSpawner : MonoBehaviour
         front = s;
     }
 
-    // Moves scooters that fell behind the player to the front of the traffic; parks those past the end.
+    // Moves scooters that fell behind the player to the front of the traffic; parks those that reach the end.
     void Update()
     {
         float s = follower.RouteDistance;
@@ -66,31 +69,55 @@ public class TrafficSpawner : MonoBehaviour
             CarFollower car = cars[i];
             if (!car.gameObject.activeSelf)
                 continue;
-            bool behind = car.RouteDistance < s - despawnBehind;
-            if (!behind && car.RouteDistance < end)
+            if (car.RouteDistance >= end)
+                car.Park();
+            if (car.RouteDistance >= s - despawnBehind)
                 continue;
-            if (front < end)
+            float cruise = Vary(baseSpeeds[i]);
+            if (front < end && TryLane(front, cruise, out int lane))
             {
-                car.Place(random.Next(-1, 2), front, Vary(baseSpeeds[i]));
+                car.Place(lane, front, cruise);
                 front += Gap();
+            }
+            else if (front >= end || car.Parked)
+            {
+                car.gameObject.SetActive(false);
             }
             else
             {
-                car.gameObject.SetActive(false);
+                front += MinSpacing;  // spot taken: try further ahead next frame
             }
         }
     }
 
+    // A random lane free at route distance s for a scooter at 'speed', if any.
+    bool TryLane(float s, float speed, out int lane)
+    {
+        int first = random.Next(-1, 2);
+        for (int k = 0; k < 3; k++)
+        {
+            lane = (first + k + 1) % 3 - 1;
+            if (CarFollower.SpotClear(lane, s, speed))
+                return true;
+        }
+        lane = 0;
+        return false;
+    }
+
+    // A new scooter at route distance s, in a free lane; none if every lane is taken there.
     void Spawn(float routeDistance)
     {
         VehicleType type = types[random.Next(types.Length)];
+        float cruise = Vary(type.speed);
+        if (!TryLane(routeDistance, cruise, out int lane))
+            return;
         GameObject go = Instantiate(type.prefab, transform);
         var obstacle = go.AddComponent<Obstacle>();
         obstacle.kind = ObstacleKind.Vehicle;
         var car = go.AddComponent<CarFollower>();
         if (PedalAnimator.HasFrames(go))
             go.AddComponent<PedalAnimator>();
-        car.Place(random.Next(-1, 2), routeDistance, Vary(type.speed));
+        car.Place(lane, routeDistance, cruise);
         cars.Add(car);
         baseSpeeds.Add(type.speed);
     }

@@ -61,7 +61,8 @@ public class LaneTurnRunner : MonoBehaviour
         {
             hud.SetAddress("27 Lý Tự Trọng");
             hud.SetCoins(1250);
-            hud.horn.Pressed += Honk;
+            if (hud.horn != null)
+                hud.horn.Pressed += Honk;
             hud.PausePressed += () => { paused = !paused; Time.timeScale = paused ? 0f : 1f; };
         }
     }
@@ -69,9 +70,16 @@ public class LaneTurnRunner : MonoBehaviour
     // Scooters ahead in the player's lane within 20 m move to an adjacent lane.
     void Honk()
     {
+        if (state == State.Stopped)
+            return;
+        int moved = 0;
         foreach (PrototypeTraffic t in PrototypeTraffic.All)
             if (IsAheadInLane(t.transform.position, 20f))
+            {
                 t.Evade();
+                moved++;
+            }
+        EventBus.Publish(new HornUsed { Moved = moved });  // starts the button's cooldown ring
     }
 
     bool IsAheadInLane(Vector3 position, float range)
@@ -155,8 +163,9 @@ public class LaneTurnRunner : MonoBehaviour
         hud.SetQ(q);
         bool blocked = false;
         foreach (PrototypeTraffic t in PrototypeTraffic.All)
-            blocked |= IsAheadInLane(t.transform.position, 25f);
-        hud.horn.SetHint(blocked);
+            blocked |= IsAheadInLane(t.transform.position, 20f);  // same reach as Honk
+        if (hud.horn != null)
+            hud.horn.SetHint(blocked);
     }
 
     void ReadInput()

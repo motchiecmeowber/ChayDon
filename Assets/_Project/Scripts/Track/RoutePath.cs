@@ -81,4 +81,13 @@ public interface IRouteFollower
 {
     float RouteDistance { get; }
     float LateralOffset { get; }
+
+    // Lane being driven or moved to (-1 left, 0 middle, 1 right).
+    int Lane { get; }
+
+    // True while the player has asked to turn into the next alley (swiped toward it from the lane beside it).
+    bool WantsAlley { get; }
+
+    // False while in an alley; RouteDistance then is only an estimate along the main road.
+    bool OnMainRoad { get; }
 }

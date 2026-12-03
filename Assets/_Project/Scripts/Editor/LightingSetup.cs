@@ -72,6 +72,7 @@ public static class LightingSetup
         }
         if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
             return;
+        widthCache.Clear();  // prefabs may have been rebuilt since the last run
         CreatePresets();
         if (AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/Duong/DuongLon_100m.prefab") == null)
         {

@@ -26,6 +26,8 @@ public class Hud : MonoBehaviour
     static readonly Color TimeLow = new Color32(0xFF, 0x8A, 0x3D, 0xFF);
     const float LowTime = 20f;  // GDD 4.2.1: last 20 s
 
+    int shownSeconds = -1, shownQ = -1;  // texts are rebuilt only when these change (no garbage every frame)
+
     void Awake()
     {
         if (pauseButton != null)
@@ -36,7 +38,11 @@ public class Hud : MonoBehaviour
     {
         seconds = Mathf.Max(0f, seconds);
         int s = Mathf.CeilToInt(seconds);
-        timerText.text = $"{s / 60:00}:{s % 60:00}";
+        if (s != shownSeconds)
+        {
+            shownSeconds = s;
+            timerText.text = $"{s / 60:00}:{s % 60:00}";
+        }
         bool low = seconds < LowTime;
         timerText.color = low && Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.4f ? TimeLow : Color.white;  // blink when low
     }
@@ -49,9 +55,13 @@ public class Hud : MonoBehaviour
     {
         float q = Mathf.Clamp01(percent / 100f);
         qFill.anchorMax = new Vector2(q, 1f);
-        Color c = q >= 0.6f ? Good : q >= 0.3f ? Fair : Bad;
+        Color c = q >= 0.6f ? Good : q >= 0.3f ? Fair : Bad;  // bands from the exact value, not the rounded text
         qFillImage.color = c;
         cargoRing.color = c;
-        qText.text = $"{Mathf.RoundToInt(percent)}%";
+        int rounded = Mathf.RoundToInt(percent);
+        if (rounded == shownQ)
+            return;
+        shownQ = rounded;
+        qText.text = $"{rounded}%";
     }
 }

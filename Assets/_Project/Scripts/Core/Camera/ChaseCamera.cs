@@ -7,7 +7,7 @@ public class ChaseCamera : MonoBehaviour
 {
     [Tooltip("Usually a follow anchor on the road center line, not the scooter itself.")]
     public Transform target;
-    [Tooltip("Camera position relative to the target, in the target's heading (about 5 m behind).")]
+    [Tooltip("Camera position relative to the target, in the target's heading (4 m behind, 3 m up).")]
     public Vector3 offset = new Vector3(0f, 3f, -4f);
     [Tooltip("Point the camera looks at, this far ahead of the target.")]
     public float lookAhead = 10f;
@@ -36,7 +36,7 @@ public class ChaseCamera : MonoBehaviour
         Quaternion heading = Quaternion.Euler(0f, target.eulerAngles.y, 0f);
         transform.position = target.position + heading * offset;
         transform.LookAt(target.position + heading * new Vector3(0f, lookHeight, lookAhead));
-        if (Application.isPlaying && shakeLeft > 0f)
+        if (Application.isPlaying && shakeLeft > 0f && Time.deltaTime > 0f)  // no shake while paused
         {
             shakeLeft -= Time.deltaTime;
             transform.position += Random.insideUnitSphere * shakeAmount * (shakeLeft / shakeTime);

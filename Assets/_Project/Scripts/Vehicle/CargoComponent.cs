@@ -4,7 +4,8 @@ using UnityEngine;
 // Cargo integrity Q (GDD formula 3): time decay, road shake, hits and potholes; shows the model for the current Q band.
 public class CargoComponent : MonoBehaviour
 {
-    const float SafeShake = 2f;  // GDD a_safe in m/s²
+    const float SafeShake = 2f;   // GDD a_safe in m/s²
+    const float AlleyShake = 3f;  // GDD a_env in alleys
 
     [SerializeField] CargoData cargo;
     [Tooltip("Attach point on the scooter where the carrier goes (DiemGanThung).")]
@@ -20,8 +21,13 @@ public class CargoComponent : MonoBehaviour
     // Integrity in percent, 100 at pick-up.
     public float Q { get; private set; } = 100f;
 
-    // Road shake in m/s²: 0 on the main road, 3 in alleys (GDD a_env). Set by the track.
+    // Road shake in m/s²: 0 on the main road, 3 in alleys (GDD a_env), from RoadChanged.
     public float RoadShake { get; set; }
+
+    void OnEnable() => EventBus.Subscribe<RoadChanged>(OnRoadChanged);
+    void OnDisable() => EventBus.Unsubscribe<RoadChanged>(OnRoadChanged);
+
+    void OnRoadChanged(RoadChanged e) => RoadShake = e.Alley ? AlleyShake : 0f;
 
     void Start()
     {
@@ -47,7 +53,7 @@ public class CargoComponent : MonoBehaviour
 
     float Damage(float amount)
     {
-        if (broken || amount <= 0f)
+        if (broken || !enabled || amount <= 0f)  // disabled once the order is over
             return 0f;
         float before = Q;
         Q = Mathf.Max(0f, Q - amount);

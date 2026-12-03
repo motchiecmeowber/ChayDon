@@ -40,15 +40,28 @@ public struct OrderTimeUp
 {
 }
 
-// Raised by the HUD horn button (or Space on a keyboard) to ask for a honk.
+// Raised for a press of the HUD horn button (RunSession forwards it); Space honks directly.
 public struct HornRequested
 {
 }
 
-// Raised when the horn actually sounds; Moved is how many AI vehicles swerved.
+// Raised when the horn actually sounds; Moved is how many AI vehicles swerved or sped up; Cooldown in seconds.
 public struct HornUsed
 {
     public int Moved;
+    public float Cooldown;
+}
+
+// Raised when the scooter crosses the yellow commit line before an alley; Alley is true if it will turn in.
+public struct TurnCommitted
+{
+    public bool Alley;
+}
+
+// Raised when the scooter enters (true) or leaves (false) an alley.
+public struct RoadChanged
+{
+    public bool Alley;
 }
 
 // Raised when the scooter nears the customer's stop and starts pulling over by itself.

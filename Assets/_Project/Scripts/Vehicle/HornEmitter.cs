@@ -27,36 +27,41 @@ public class HornEmitter : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        if (Time.timeScale > 0f && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
             Honk();
     }
 
     // Sounds the horn if ready; returns how many scooters swerved or sped up.
     public int Honk()
     {
-        if (!Ready)
+        if (!Ready || Time.timeScale <= 0f)
             return 0;
         readyAt = Time.time + cooldown;
         float minDot = Mathf.Cos(halfAngle * Mathf.Deg2Rad);
         int moved = 0;
+        if (self != null && !self.OnMainRoad)  // in an alley the horn sounds but no traffic is near
+        {
+            EventBus.Publish(new HornUsed { Moved = 0, Cooldown = cooldown });
+            return 0;
+        }
         foreach (CarFollower car in CarFollower.All)
         {
             Vector3 v = car.transform.position - transform.position;
             float d = v.magnitude;
-            if (d <= 0.1f || d > range || Vector3.Dot(transform.forward, v / d) < minDot)
+            if (car.Parked || d <= 0.1f || d > range || Vector3.Dot(transform.forward, v / d) < minDot)
                 continue;
-            car.Swerve();
-            car.Hurry();  // honked drivers also speed off, so they never linger in the lane the player swerves into
-            moved++;
+            bool swerved = car.Swerve();
+            if (car.Hurry() || swerved)  // honked drivers also speed off, so they never linger in the lane the player takes
+                moved++;
         }
-        EventBus.Publish(new HornUsed { Moved = moved });
+        EventBus.Publish(new HornUsed { Moved = moved, Cooldown = cooldown });
         return moved;
     }
 
     // True if a scooter blocks the player's lane within 'distance' metres of road; lights the horn button hint.
     public bool BlockedAhead(float distance)
     {
-        if (self == null)
+        if (self == null || !self.OnMainRoad)
             return false;
         foreach (CarFollower car in CarFollower.All)
         {

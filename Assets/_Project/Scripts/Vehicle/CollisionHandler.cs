@@ -30,6 +30,8 @@ public class CollisionHandler : MonoBehaviour
     // Called by HitSensor when the scooter touches an obstacle.
     public void Hit(Obstacle obstacle)
     {
+        if (!vehicle.enabled)  // order already over
+            return;
         if (obstacle.kind == ObstacleKind.Pothole)
         {
             vehicle.Slow(potholeTime, potholeSpeed, 0f);

@@ -32,12 +32,21 @@ public class LaneChanger : MonoBehaviour
         return true;
     }
 
+    // Puts the scooter straight into a lane with no move (leaving an alley).
+    public void Snap(int lane)
+    {
+        Lane = Mathf.Clamp(lane, -1, 1);
+        from = to = Offset = Lane * laneWidth;
+        elapsed = changeTime;
+        LateralSpeed = 0f;
+    }
+
     // Advances the move; called by VehicleController so position and offset update in the same frame.
     public void Step(float dt)
     {
         float previous = Offset;
         elapsed += dt;
-        float s = Mathf.Clamp01(elapsed / changeTime);
+        float s = Mathf.Clamp01(elapsed / Mathf.Max(changeTime, 1e-3f));
         Offset = from + (to - from) * s * s * (3f - 2f * s);
         LateralSpeed = (Offset - previous) / Mathf.Max(dt, 1e-4f);
     }

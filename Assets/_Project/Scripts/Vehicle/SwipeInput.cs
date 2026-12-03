@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Turns horizontal swipes (or A/D, arrow keys) into lane steps; one step per swipe, UI and screen edges ignored.
+// Only a press that starts while this component runs can swipe (a finger still down from a restart tap cannot).
 public class SwipeInput : MonoBehaviour
 {
     [Tooltip("Swipe length for one lane step, as a fraction of screen width.")]
@@ -12,10 +13,14 @@ public class SwipeInput : MonoBehaviour
     public event Action<int> Swiped;
 
     Vector2 pressStart;
-    bool used;
+    bool used = true;  // no swipe until a fresh press
+
+    void OnEnable() => used = true;
 
     void Update()
     {
+        if (Time.timeScale <= 0f)  // paused
+            return;
         Keyboard keyboard = Keyboard.current;
         if (keyboard != null)
         {

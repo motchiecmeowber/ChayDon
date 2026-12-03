@@ -4,9 +4,62 @@ using UnityEngine;
 // Builds one order's route (GDD 4.1.2): straights and 30°/90° bends chained at their DiemNoi points, ending in a
 // dead-end branch with the customer's house and flag. Houses line the straights; bends get corner buildings
 // curved to fit them (row houses as a fallback); pieces far from the player are hidden.
+// Shortcuts (GDD 4.1): the main road turns 90° around a block while an alley cuts across it diagonally.
+// A yellow commit line lies 25 m before the alley mouth; the lane at that line decides alley or main road.
 public class RouteBuilder : MonoBehaviour
 {
     const float FacadeX = 6.5f, PropDepth = 1.4f, SidewalkY = 0.25f, StraightLength = 100f, BranchLength = 30f;
+    const float LaneWidth = 3f;
+    // Turn into an alley at full speed: from the side lane an arc of R 6.5 m to 76°, then R 6 m back to 45° where the
+    // alley's first bend ends (about 1.1 s at 40 km/h). Points relative to the mouth (x toward the alley, y along the
+    // road); the exit turn is the same, mirrored.
+    const float TurnPeak = 76.113f;
+    static readonly Vector2 TurnStart = new Vector2(-3.5f, -6.1347f);
+    static readonly Vector2 TurnMid = new Vector2(1.44f, 0.1754f);
+    static readonly Vector2 TurnEnd = new Vector2(4.2426f, 1.7574f);
+    const float CommitDistance = 25f, LeadIn = 15f, Tail = 8f;     // GDD d_chot; lane run before and after the turns
+    const float AlleyHalf = 1.75f, AlleyPiece = 50f, AlleyHouseMargin = 0.5f;
+    const float GateScale = 0.8f;        // the gate model is 5.6 m wide; scaled so its posts stand at the alley's edges
+    const float GapChance = 0.35f;       // share of alley houses followed by a narrow gap (0.4–1.4 m)
+    const float FillerSpacing = 3f;      // sidewalk props where a main-road house cannot fit beside an alley
+
+    // One alley shortcut: route distances on the main road and the alley's own path (main lane to main lane).
+    public class Shortcut
+    {
+        public int Side;               // 1 alley on the right, -1 on the left
+        public float CommitDistance;   // yellow line
+        public float TurnDistance;     // where the path leaves the main road
+        public float RejoinDistance;   // where it joins the main road again
+        public RoutePath Path;         // lane run, turn in, alley, turn out, lane run
+        public float LaneRunIn;        // metres of Path still in the main road's lane at the start
+        public float LaneRunOut;       // and at the end
+        public float MouthIn;          // Path distance of the entry mouth: the alley surface starts here
+        public float MouthOut;         // and ends here
+
+        // Main-road distance a point on Path stands for: within 2 m up to the entry mouth and from the exit mouth
+        // (the scooter is still beside the main road there; the turn arcs are a little longer), spread evenly in between.
+        public float MainDistance(float a)
+        {
+            float tail = Path.Length - MouthOut;
+            if (a <= MouthIn)
+                return TurnDistance + a;
+            if (a >= MouthOut)
+                return RejoinDistance - (Path.Length - a);
+            return Mathf.Lerp(TurnDistance + MouthIn, RejoinDistance - tail, (a - MouthIn) / (MouthOut - MouthIn));
+        }
+
+        // The inverse of MainDistance.
+        public float PathDistance(float s)
+        {
+            float tail = Path.Length - MouthOut;
+            if (s <= TurnDistance + MouthIn)
+                return Mathf.Max(0f, s - TurnDistance);
+            if (s >= RejoinDistance - tail)
+                return Mathf.Min(Path.Length, Path.Length - (RejoinDistance - s));
+            float t = Mathf.InverseLerp(TurnDistance + MouthIn, RejoinDistance - tail, s);
+            return Mathf.Lerp(MouthIn, MouthOut, t);
+        }
+    }
 
     [Header("Road pieces")]
     [SerializeField] GameObject straight;
@@ -15,6 +68,19 @@ public class RouteBuilder : MonoBehaviour
     [Tooltip("90° bends: left, right.")]
     [SerializeField] GameObject[] sharpBends;
     [SerializeField] GameObject branchEnd;
+    [Tooltip("Straights with an alley mouth half way: mouth on the left, on the right.")]
+    [SerializeField] GameObject[] alleyMouths;
+    [Header("Alley")]
+    [SerializeField] GameObject alleyStraight;
+    [Tooltip("45° alley bends: left, right.")]
+    [SerializeField] GameObject[] alleyBends;
+    [SerializeField] GameObject alleyGate;
+    [SerializeField] GameObject[] alleyHouses;
+    [Tooltip("At each alley mouth: a convex traffic mirror on the corner.")]
+    [SerializeField] GameObject mouthMirror;
+    [Tooltip("Parked scooters on the sidewalk beside alley mouths.")]
+    [SerializeField] GameObject[] parkedScooters;
+    [SerializeField] Material commitLine;
     [Header("Street")]
     [SerializeField] GameObject[] houses;
     [SerializeField] GameObject[] tallProps;
@@ -32,6 +98,10 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float sharpShare = 0.3f;
     [Tooltip("Largest heading away from the start direction, so the route never runs back into itself.")]
     [SerializeField] float maxHeading = 90f;
+    [Tooltip("Alley shortcuts per route (GDD: 2–3 on Level 1).")]
+    [SerializeField] int shortcuts = 2;
+    [Tooltip("100 m straights on each leg of the block an alley cuts across.")]
+    [SerializeField, Range(1, 3)] int shortcutLegs = 1;
     [SerializeField] int seed = 3;
     [Header("Visibility")]
     [SerializeField] Transform player;
@@ -44,17 +114,41 @@ public class RouteBuilder : MonoBehaviour
         public float start, end;
     }
 
+    // A house's ground rectangle: centre, its own right and forward axes, half sizes (shrunk so touching walls pass).
+    struct Footprint
+    {
+        public Vector2 center, axisX, axisZ;
+        public float halfX, halfZ;
+    }
+
     readonly List<Built> built = new List<Built>();
+    readonly List<Shortcut> shortcutList = new List<Shortcut>();
+    readonly Dictionary<GameObject, Bounds> localBoxes = new Dictionary<GameObject, Bounds>();
+    readonly List<Footprint> blockers = new List<Footprint>();  // main-road houses and roads of the current shortcut block
+    readonly List<Footprint> alleyRoad = new List<Footprint>(); // the current alley's road surface, mouth to mouth
+    readonly List<Footprint> mouthProps = new List<Footprint>(); // mirrors and parked scooters at the current alley's mouths
+    bool recordHouses;
+    Transform alleyRoot;  // alley being built: its diagonal, where alley houses go
+    Vector3 alleyStart;
+    Quaternion alleyHeading;
+    float alleyLength;
     System.Random random;
     IRouteFollower follower;
     Vector3 position;
     float yaw;
+    bool lastSharp;  // the last piece was a 90° bend
 
     public RoutePath Path { get; private set; }
 
     // Route distance of the delivery stop box and its lane (right lane).
     public float DeliveryDistance { get; private set; }
     public int DeliveryLane => 1;
+
+    // World position of the stop box, for the route map pin.
+    public Vector3 DeliveryPoint { get; private set; }
+
+    // Alley shortcuts in route order.
+    public IReadOnlyList<Shortcut> Shortcuts => shortcutList;
 
     void Awake() => Build();
 
@@ -70,7 +164,11 @@ public class RouteBuilder : MonoBehaviour
             return;
         float s = follower.RouteDistance;
         foreach (Built b in built)
-            b.root.SetActive(b.end > s - showBehind && b.start < s + showAhead);
+        {
+            bool show = b.end > s - showBehind && b.start < s + showAhead;
+            if (b.root.activeSelf != show)
+                b.root.SetActive(show);
+        }
     }
 
     void Build()
@@ -81,50 +179,435 @@ public class RouteBuilder : MonoBehaviour
         yaw = 0f;
         PlaceStraight(true);
         PlaceStraight(true);
+        float module = 3f * StraightLength + 2f * shortcutLegs * StraightLength + 24f;
+        float spacing = (length - shortcuts * module) / (shortcuts + 1);
+        int placed = 0;
+        bool shortcutsFailed = false;
         while (Path.Length < length - StraightLength)
         {
-            if (random.NextDouble() < bendShare)
+            bool due = placed < shortcuts && Path.Length >= spacing * (placed + 1) + module * placed;
+            if (due && !shortcutsFailed && Path.Length + module < length - StraightLength && HasAlleyMouths)
+            {
+                if (PlaceShortcut())
+                    placed++;
+                else
+                    shortcutsFailed = true;  // missing pieces or a misfit: carry on with ordinary road
+            }
+            else if (random.NextDouble() < bendShare)
+            {
                 PlaceBend();
+            }
             else
+            {
                 PlaceStraight(true);
+            }
         }
+        if (placed < shortcuts)
+            Debug.LogWarning($"[RouteBuilder] Only {placed} of {shortcuts} shortcuts fit in {length:0} m.");
         PlaceStraight(false);  // calm last 100 m (GDD 4.2.1)
         PlaceBranchEnd();
     }
 
-    void PlaceStraight(bool withObstacles)
+    bool HasAlleyMouths => alleyMouths != null && alleyMouths.Length == 2 && alleyMouths[0] != null && alleyMouths[1] != null;
+
+    // After a 90° bend the first 20 m stay clear: AI scooters cast straight ahead and would see a barrier there late.
+    void PlaceStraight(bool withObstacles, bool allowWide = true)
     {
         float start = Path.Length;
+        float clearHead = lastSharp ? 20f : 0f;
         GameObject root = PlacePiece(straight);
+        lastSharp = false;
+        RecordRoad(root.transform);
         PlaceRow(root.transform, 1f);
         PlaceRow(root.transform, -1f);
         if (withObstacles && obstacles != null)
         {
             Transform container = new GameObject("Obstacles").transform;
             container.SetParent(root.transform, false);
-            obstacles.Populate(container, start, StraightLength);
+            obstacles.Populate(container, start, StraightLength, allowWide, clearHead);
         }
     }
 
     // A 30° or 90° bend; the side is random unless it would turn the route too far from the start direction.
+    // Two 90° bends are never back to back: turning the same way twice makes a U with facing houses 30 m apart.
     void PlaceBend()
     {
-        GameObject[] set = random.NextDouble() < sharpShare ? sharpBends : gentleBends;
+        GameObject[] set = random.NextDouble() < sharpShare && !lastSharp ? sharpBends : gentleBends;
         int side = random.Next(2);
         float turn = TurnOf(set[side]);
         if (Mathf.Abs(yaw + turn) > maxHeading)
             side = 1 - side;
+        PlaceBend(set[side]);
+    }
+
+    void PlaceBend(GameObject prefab)
+    {
         float start = Path.Length;
-        GameObject root = PlacePiece(set[side]);
+        GameObject root = PlacePiece(prefab);
         float end = Path.Length;
+        lastSharp = System.Array.IndexOf(sharpBends, prefab) >= 0;
         Path.Sample((start + end) * 0.5f, out _, out float curvature);
         float radius = 1f / Mathf.Abs(curvature);
         float outer = curvature > 0f ? -1f : 1f;  // turning right: the outside is on the left
-        string bend = set[side].name.Replace("DuongLon_", "");
+        string bend = prefab.name.Replace("DuongLon_", "");
         if (!PlaceCorner(root.transform, bend, "Ngoai"))
             PlaceAlongBend(root.transform, start, end, outer);
         if (!PlaceCorner(root.transform, bend, "Trong") && radius >= 40f)
             PlaceAlongBend(root.transform, start, end, -outer);
+    }
+
+    // A block with an alley shortcut: lead-in, straight with the alley mouth, legs around a 90° corner toward the alley
+    // side, straight with the exit mouth. The side is chosen so the heading stays within maxHeading.
+    bool PlaceShortcut()
+    {
+        int side = yaw > 0.5f ? -1 : yaw < -0.5f ? 1 : (random.Next(2) == 0 ? -1 : 1);
+        GameObject mouth = alleyMouths[side > 0 ? 1 : 0];
+        blockers.Clear();
+        alleyRoad.Clear();
+        mouthProps.Clear();
+        recordHouses = true;  // the block's main-road houses, which alley houses must not overlap
+        PlaceStraight(true, false);  // no two-lane barriers in the 45 m before the commit line (GDD d_trong)
+        float entryStart = Path.Length;
+        GameObject entry = PlacePiece(mouth);
+        RecordRoad(entry.transform);
+        PlaceRow(entry.transform, -side);
+        for (int i = 0; i < shortcutLegs; i++)
+            PlaceStraight(true);
+        PlaceBend(sharpBends[side > 0 ? 1 : 0]);
+        for (int i = 0; i < shortcutLegs; i++)
+            PlaceStraight(true);
+        float exitStart = Path.Length;
+        GameObject exit = PlacePiece(mouth);
+        RecordRoad(exit.transform);
+        PlaceRow(exit.transform, -side);
+        bool alley = PlaceAlley(entry, entryStart, exit, exitStart, side);
+        // The alley side is filled last: houses go everywhere except over the alley road (none recorded if no alley).
+        PlaceRow(entry.transform, side, alleyRoad);
+        PlaceRow(exit.transform, side, alleyRoad);
+        recordHouses = false;
+        if (alley)
+        {
+            PlaceAlleyHouses(1f);
+            PlaceAlleyHouses(-1f);
+        }
+        return alley;
+    }
+
+    // The alley path and its pieces: lane run, turn into the mouth, 45° bend, diagonal straight sized to reach the exit
+    // mouth, 45° bend back, short straight, turn out into the main road's lane on the same side, lane run.
+    bool PlaceAlley(GameObject entry, float entryStart, GameObject exit, float exitStart, int side)
+    {
+        Transform mouthIn = entry.GetComponent<AttachPoints>().Get("DiemVaoHem");
+        Transform mouthOut = exit.GetComponent<AttachPoints>().Get("DiemVaoHem");
+        if (mouthIn == null || mouthOut == null || alleyBends == null || alleyBends.Length < 2 || alleyStraight == null)
+        {
+            Debug.LogWarning("[RouteBuilder] Alley pieces or DiemVaoHem missing; shortcut skipped.");
+            return false;
+        }
+        float inS = entryStart + Vector3.Dot(mouthIn.position - entry.transform.position, entry.transform.forward);
+        float outS = exitStart + Vector3.Dot(mouthOut.position - exit.transform.position, exit.transform.forward);
+        float yawIn = entry.transform.eulerAngles.y, yawOut = exit.transform.eulerAngles.y;
+        Quaternion hIn = Quaternion.Euler(0f, yawIn, 0f), hOut = Quaternion.Euler(0f, yawOut, 0f);
+        Vector3 f = hIn * Vector3.forward, right = hIn * Vector3.right;
+
+        Transform root = new GameObject("Alley").transform;
+        root.SetParent(transform, false);
+        float yaw0 = yawIn + 90f * side;
+        Quaternion h0 = Quaternion.Euler(0f, yaw0, 0f);
+        Vector3 m0 = mouthIn.position;
+        GameObject bend = alleyBends[side > 0 ? 0 : 1];  // turns back toward the main road's direction
+        GameObject first = Instantiate(bend, m0, h0, root);
+        var firstPoints = first.GetComponent<AttachPoints>();  // no ?. on Unity objects: a missing one is a fake null
+        Transform firstEnd = firstPoints != null ? firstPoints.Get("DiemNoi") : null;
+        if (firstEnd == null)
+        {
+            Debug.LogWarning("[RouteBuilder] Alley bend has no DiemNoi; shortcut skipped.");
+            Destroy(root.gameObject);
+            return false;
+        }
+        Vector3 p1 = firstEnd.position;
+        float yaw1 = firstEnd.eulerAngles.y;
+        Quaternion h1 = Quaternion.Euler(0f, yaw1, 0f);
+        Vector3 d = h1 * Vector3.forward;
+        Vector3 bendOffset = h1 * first.transform.InverseTransformPoint(p1);  // the second bend, same shape, from p2
+
+        float diagonal = Vector3.Dot(mouthOut.position - p1 - bendOffset, right) / Vector3.Dot(d, right);
+        Vector3 p2 = p1 + d * diagonal, p3 = p2 + bendOffset;
+        float straightOn = Vector3.Dot(mouthOut.position - p3, f);
+        if (diagonal < 5f || straightOn < -0.05f)  // the exit arc needs the alley to reach the exit mouth
+        {
+            Debug.LogWarning($"[RouteBuilder] Alley does not fit (diagonal {diagonal:0.0} m, end {straightOn:0.0} m); shortcut skipped.");
+            Destroy(root.gameObject);
+            return false;
+        }
+        Vector3 m1 = straightOn > 0.01f ? mouthOut.position : p3;
+
+        // Driving path: lane run, wide turn in, the diagonal, the mirrored turn out, lane run. The alley pieces above stay
+        // as they are; the path cuts their bends by at most 0.35 m.
+        Vector3 aIn = right * side, fBack = -(hOut * Vector3.forward), aOut = hOut * Vector3.right * side;
+        Vector3 turnIn = AtMouth(mouthIn.position, f, aIn, TurnStart), midIn = AtMouth(mouthIn.position, f, aIn, TurnMid);
+        Vector3 endIn = AtMouth(mouthIn.position, f, aIn, TurnEnd);
+        Vector3 endOut = AtMouth(mouthOut.position, fBack, aOut, TurnEnd);
+        Vector3 midOut = AtMouth(mouthOut.position, fBack, aOut, TurnMid), turnOut = AtMouth(mouthOut.position, fBack, aOut, TurnStart);
+        float offLine = Vector3.Cross(d, endOut - endIn).magnitude;  // the exit turn must start on the diagonal
+        if (offLine > 0.05f)  // the diagonal straight is exact, so the exit turn must start on it
+        {
+            Debug.LogWarning($"[RouteBuilder] Alley exit is {offLine:0.00} m off the diagonal; shortcut skipped.");
+            Destroy(root.gameObject);
+            return false;
+        }
+        float peakIn = yawIn + TurnPeak * side;
+        float peakOut = YawOf(-(fBack * Mathf.Cos(TurnPeak * Mathf.Deg2Rad) + aOut * Mathf.Sin(TurnPeak * Mathf.Deg2Rad)));
+        var alley = new RoutePath();
+        alley.Add(turnIn - f * LeadIn, yawIn, turnIn, yawIn);
+        alley.Add(turnIn, yawIn, midIn, peakIn);
+        float mouthInAt = alley.Length;
+        alley.Add(midIn, peakIn, endIn, yaw1);
+        alley.Add(endIn, yaw1, endOut, yaw1);
+        alley.Add(endOut, yaw1, midOut, peakOut);
+        float mouthOutAt = alley.Length;
+        alley.Add(midOut, peakOut, turnOut, yawOut);
+        alley.Add(turnOut, yawOut, turnOut + hOut * Vector3.forward * Tail, yawOut);
+
+        for (float a = mouthInAt; a <= mouthOutAt; a += 1.5f)  // the alley road, for houses to keep clear of
+        {
+            Vector3 c = alley.Sample(a, out Quaternion h);
+            alleyRoad.Add(Rectangle(c, h, AlleyHalf + 0.25f, 1f));
+        }
+
+        Instantiate(bend, p2, h1, root);
+        Tile(root, p1, h1, diagonal);
+        if (straightOn > 0.01f)
+            Tile(root, p3, hIn, straightOn);
+        if (alleyGate != null)
+        {
+            Instantiate(alleyGate, m0 + h0 * Vector3.forward * 1.5f, h0, root).transform.localScale = Vector3.one * GateScale;
+            Instantiate(alleyGate, m1 - f * 1.5f, hIn, root).transform.localScale = Vector3.one * GateScale;
+            // Gate posts reach 2.05 m from the alley centre: keep main-road houses beside the mouths clear of them.
+            alleyRoad.Add(Rectangle(m0 + h0 * Vector3.forward * 1.5f, h0, 2.4f, 0.6f));
+            alleyRoad.Add(Rectangle(m1 - f * 1.5f, hIn, 2.4f, 0.6f));
+        }
+        alleyRoot = root;
+        alleyStart = p1;
+        alleyHeading = h1;
+        alleyLength = diagonal;
+        if (obstacles != null)
+        {
+            Transform container = new GameObject("Obstacles").transform;
+            container.SetParent(root, false);
+            container.SetPositionAndRotation(p1, h1);
+            obstacles.PopulateAlley(container, diagonal);
+        }
+        // The sidewalk openings (6 m, model DuongLon_100m_Hem*) stay clear of houses and sidewalk props.
+        alleyRoad.Add(Rectangle(AtMouth(mouthIn.position, f, aIn, new Vector2(-1f, 0f)), hIn, 1.3f, 3f));
+        alleyRoad.Add(Rectangle(AtMouth(mouthOut.position, fBack, aOut, new Vector2(-1f, 0f)), hOut, 1.3f, 3f));
+        PlaceMouthProps(root, mouthIn.position, f, aIn);
+        PlaceMouthProps(root, mouthOut.position, fBack, aOut);
+        PlaceCommitLine(entry.transform, inS - CommitDistance);
+        built.Add(new Built { root = root.gameObject, start = inS - 30f, end = outS + 30f });
+        shortcutList.Add(new Shortcut
+        {
+            Side = side,
+            CommitDistance = inS - CommitDistance,
+            TurnDistance = inS + TurnStart.y - LeadIn,
+            RejoinDistance = outS - TurnStart.y + Tail,
+            Path = alley,
+            LaneRunIn = LeadIn,
+            LaneRunOut = Tail,
+            MouthIn = mouthInAt,
+            MouthOut = mouthOutAt,
+        });
+        return true;
+    }
+
+    // A point near an alley mouth: 'local' x toward the alley ('toAlley'), y along 'forward'.
+    static Vector3 AtMouth(Vector3 mouth, Vector3 forward, Vector3 toAlley, Vector2 local) =>
+        mouth + toAlley * local.x + forward * local.y;
+
+    static float YawOf(Vector3 direction) => Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+
+    // Alley straights from 'start' along 'heading': 50 m pieces, the last one shortened.
+    void Tile(Transform parent, Vector3 start, Quaternion heading, float total)
+    {
+        for (float z = 0f; z < total - 0.01f; z += AlleyPiece)
+        {
+            GameObject piece = Instantiate(alleyStraight, start + heading * Vector3.forward * z, heading, parent);
+            float part = Mathf.Min(AlleyPiece, total - z);
+            if (part < AlleyPiece)
+                piece.transform.localScale = new Vector3(1f, 1f, part / AlleyPiece);
+        }
+    }
+
+    // Alley houses facing the alley along one side (1 right, -1 left) of the diagonal, right up to the mouths.
+    // At each spot the house types are tried in random order and the first that fits without overlapping a main-road
+    // house, the main road or the alley road is used (near the mouths often a shallow one); if none fits, the next
+    // spot is 1 m further. Most houses stand wall to wall, some with a narrow gap.
+    void PlaceAlleyHouses(float side)
+    {
+        if (alleyHouses == null || alleyHouses.Length == 0 || alleyRoot == null)
+            return;
+        Quaternion face = alleyHeading * Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f);
+        float z = AlleyHouseMargin;
+        for (int tries = 0; tries < 200 && z < alleyLength - AlleyHouseMargin - 3f; tries++)
+        {
+            int first = random.Next(alleyHouses.Length);
+            GameObject chosen = null;
+            Vector3 at = Vector3.zero;
+            float width = 0f;
+            for (int k = 0; k < alleyHouses.Length && chosen == null; k++)
+            {
+                GameObject prefab = alleyHouses[(first + k) % alleyHouses.Length];
+                if (prefab == null)
+                    continue;
+                width = AlleyWidthOf(prefab);
+                at = alleyStart + alleyHeading * new Vector3(side * AlleyHalf, 0f, z + width / 2f);
+                if (z + width <= alleyLength - AlleyHouseMargin && !Blocked(FootprintOf(prefab, at, face, true)))
+                    chosen = prefab;
+            }
+            if (chosen == null)
+            {
+                z += 1f;
+                continue;
+            }
+            Instantiate(chosen, at, face, alleyRoot);
+            z += width;
+            if (random.NextDouble() < GapChance)
+                z += 0.4f + (float)random.NextDouble();
+        }
+    }
+
+    // Corner furniture of an alley mouth: a convex mirror facing out of the alley, a couple of parked scooters on the
+    // sidewalk just before the mouth. 'forward' is the main road's direction of travel toward the mouth.
+    void PlaceMouthProps(Transform parent, Vector3 mouth, Vector3 forward, Vector3 toAlley)
+    {
+        if (mouthMirror != null)
+        {
+            Vector3 mirror = AtMouth(mouth, forward, toAlley, new Vector2(-0.6f, 3.6f));  // just past the opening
+            Instantiate(mouthMirror, mirror + Vector3.up * SidewalkY, Quaternion.LookRotation(toAlley), parent);
+            mouthProps.Add(Rectangle(mirror, Quaternion.LookRotation(toAlley), 0.5f, 0.5f));
+        }
+        if (parkedScooters == null || parkedScooters.Length == 0)
+            return;
+        Quaternion parked = Quaternion.LookRotation(-toAlley);  // nose to the road, as scooters park on a sidewalk
+        for (int i = 0; i < 2; i++)
+        {
+            GameObject prefab = parkedScooters[random.Next(parkedScooters.Length)];
+            Vector3 at = AtMouth(mouth, forward, toAlley, new Vector2(-1f, -4.2f - i * 1f)) + Vector3.up * SidewalkY;
+            Footprint spot = Rectangle(at, parked, 0.35f, 0.9f);
+            if (prefab == null || Hits(spot, alleyRoad))
+                continue;
+            Instantiate(prefab, at, parked, parent);
+            mouthProps.Add(spot);
+        }
+    }
+
+    // While building a shortcut block: the straight's road and sidewalks (facade to facade) as a blocker, so alley
+    // houses never reach onto the main road where its house row is left open for the alley.
+    void RecordRoad(Transform piece)
+    {
+        if (!recordHouses)
+            return;
+        Vector3 c = piece.position + piece.rotation * new Vector3(0f, 0f, StraightLength * 0.5f);
+        // FacadeX + 0.3 matches the 0.3 m shrink of house footprints, so houses stop at the facade line.
+        blockers.Add(Rectangle(c, piece.rotation, FacadeX + 0.3f, StraightLength * 0.5f));
+    }
+
+    // True if the footprint overlaps a recorded main-road house or road, or the alley road.
+    bool Blocked(Footprint f) => Hits(f, blockers) || Hits(f, alleyRoad);
+
+    static bool Hits(Footprint f, List<Footprint> list)
+    {
+        foreach (Footprint other in list)
+            if (Overlap(f, other))
+                return true;
+        return false;
+    }
+
+    // Rectangle centred at 'center', axes from 'heading', half sizes across and along.
+    static Footprint Rectangle(Vector3 center, Quaternion heading, float halfAcross, float halfAlong)
+    {
+        Vector3 x = heading * Vector3.right, z = heading * Vector3.forward;
+        return new Footprint
+        {
+            center = new Vector2(center.x, center.z),
+            axisX = new Vector2(x.x, x.z).normalized,
+            axisZ = new Vector2(z.x, z.z).normalized,
+            halfX = halfAcross,
+            halfZ = halfAlong,
+        };
+    }
+
+    // Ground rectangle of 'prefab' placed at 'position' facing 'rotation', 0.3 m smaller on each side.
+    // bodyOnly: drop what sticks out in front of the facade (awnings, balconies), which may hang over a road.
+    Footprint FootprintOf(GameObject prefab, Vector3 position, Quaternion rotation, bool bodyOnly = false)
+    {
+        Bounds local = LocalBoxOf(prefab);
+        if (bodyOnly && local.max.z > 0f)
+            local.SetMinMax(local.min, new Vector3(local.max.x, local.max.y, Mathf.Max(local.min.z, 0f)));
+        Vector3 c = position + rotation * local.center;
+        Vector3 x = rotation * Vector3.right, z = rotation * Vector3.forward;
+        return new Footprint
+        {
+            center = new Vector2(c.x, c.z),
+            axisX = new Vector2(x.x, x.z).normalized,
+            axisZ = new Vector2(z.x, z.z).normalized,
+            halfX = Mathf.Max(0f, local.extents.x - 0.3f),
+            halfZ = Mathf.Max(0f, local.extents.z - 0.3f),
+        };
+    }
+
+    // Separating-axis test for two rectangles.
+    static bool Overlap(Footprint a, Footprint b) =>
+        !Separated(a, b, a.axisX) && !Separated(a, b, a.axisZ) && !Separated(a, b, b.axisX) && !Separated(a, b, b.axisZ);
+
+    static bool Separated(Footprint a, Footprint b, Vector2 axis)
+    {
+        float ra = a.halfX * Mathf.Abs(Vector2.Dot(a.axisX, axis)) + a.halfZ * Mathf.Abs(Vector2.Dot(a.axisZ, axis));
+        float rb = b.halfX * Mathf.Abs(Vector2.Dot(b.axisX, axis)) + b.halfZ * Mathf.Abs(Vector2.Dot(b.axisZ, axis));
+        return Mathf.Abs(Vector2.Dot(b.center - a.center, axis)) > ra + rb;
+    }
+
+    static Bounds BoundsOf(GameObject go)
+    {
+        Renderer[] renderers = go.GetComponentsInChildren<Renderer>();
+        Bounds b = renderers.Length > 0 ? renderers[0].bounds : new Bounds(go.transform.position, Vector3.zero);
+        foreach (Renderer r in renderers)
+            b.Encapsulate(r.bounds);
+        return b;
+    }
+
+    // Wall width of an alley house (StreetFrontage, measured by PrefabBuilder; else its whole box), to 0.25 m.
+    float AlleyWidthOf(GameObject prefab)
+    {
+        var frontage = prefab.GetComponent<StreetFrontage>();
+        float width = frontage != null && frontage.width > 0f ? frontage.width : LocalBoxOf(prefab).size.x;
+        return Mathf.Max(3f, Mathf.Round(width * 4f) / 4f);
+    }
+
+    // Box around a prefab's renderers when placed at the origin facing +Z; measured once per prefab.
+    Bounds LocalBoxOf(GameObject prefab)
+    {
+        if (localBoxes.TryGetValue(prefab, out Bounds box))
+            return box;
+        GameObject probe = Instantiate(prefab, Vector3.zero, Quaternion.identity);
+        box = BoundsOf(probe);
+        DestroyImmediate(probe);  // build time only, before the first frame
+        localBoxes[prefab] = box;
+        return box;
+    }
+
+    // Thin yellow bar across the road at the commit line (GDD colour #FFD54F).
+    void PlaceCommitLine(Transform parent, float distance)
+    {
+        Vector3 at = Path.Sample(distance, out Quaternion heading);
+        GameObject bar = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        Destroy(bar.GetComponent<Collider>());
+        bar.name = "CommitLine";
+        bar.transform.SetParent(parent, true);
+        bar.transform.SetPositionAndRotation(at + Vector3.up * 0.02f, heading);
+        bar.transform.localScale = new Vector3(9f, 0.02f, 0.4f);
+        if (commitLine != null)
+            bar.GetComponent<Renderer>().sharedMaterial = commitLine;
     }
 
     // Puts a random corner building made for this bend and side; it shares the bend's origin.
@@ -152,6 +635,7 @@ public class RouteBuilder : MonoBehaviour
         var points = root.GetComponent<AttachPoints>();
         Transform stop = points != null ? points.Get("DiemGiao") : null;
         DeliveryDistance = stop != null ? start + Vector3.Dot(stop.position - position, root.transform.forward) : Path.Length - 10f;
+        DeliveryPoint = stop != null ? stop.position : end;
         Spawn(customerHouse, points != null ? points.Get("DiemNhaKhach") : null, root.transform);
         Spawn(flag, points != null ? points.Get("DiemCoDich") : null, root.transform);
     }
@@ -179,19 +663,31 @@ public class RouteBuilder : MonoBehaviour
     }
 
     // Houses along one side of a straight (1 right, -1 left); tall props only where nothing overhangs the sidewalk.
-    void PlaceRow(Transform parent, float side)
+    // Beside an alley ('avoid' = its road), every house type is tried at a spot and the first that stays off the alley
+    // is used; where none fits, a sidewalk prop stands instead and the next spot is tried 1 m further.
+    void PlaceRow(Transform parent, float side, List<Footprint> avoid = null)
     {
         Quaternion houseRotation = Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f);
         Quaternion propRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f);  // canopies lean over the road
-        float z = 0f;
-        for (int tries = 0; tries < 40 && StraightLength - z >= 4f; tries++)
+        float z = 0f, lastFiller = float.MinValue;
+        for (int tries = 0; tries < 200 && StraightLength - z >= 4f; tries++)
         {
             GameObject house = houses[random.Next(houses.Length)];
             float width = WidthOf(house, out StreetFrontage frontage);
             if (z + width > StraightLength)
                 continue;
+            if (avoid != null && avoid.Count > 0 && !FitsBeside(parent, side, houseRotation, avoid, z, ref house, ref width))
+            {
+                if (z - lastFiller >= FillerSpacing && PlaceFiller(parent, side, z + 0.5f, propRotation, avoid))
+                    lastFiller = z;
+                z += 1f;
+                continue;
+            }
+            frontage = house.GetComponent<StreetFrontage>();
             float middle = z + width / 2f;
-            SpawnLocal(house, parent, new Vector3(side * FacadeX, SidewalkY, middle), houseRotation);
+            GameObject placed = SpawnLocal(house, parent, new Vector3(side * FacadeX, SidewalkY, middle), houseRotation);
+            if (recordHouses && placed != null)
+                blockers.Add(FootprintOf(house, placed.transform.position, placed.transform.rotation));
             Vector3 propPosition = new Vector3(side * (FacadeX - PropDepth), SidewalkY, middle);
             if (frontage == null || frontage.AllowsTallProps)
                 SpawnLocal(tallProps[random.Next(tallProps.Length)], parent, propPosition, propRotation);
@@ -221,16 +717,52 @@ public class RouteBuilder : MonoBehaviour
         }
     }
 
+    // Whether a house can stand at z without touching the alley road: the chosen one, else the first other type that fits.
+    bool FitsBeside(Transform parent, float side, Quaternion rotation, List<Footprint> avoid, float z, ref GameObject house,
+                    ref float width)
+    {
+        int first = random.Next(houses.Length);
+        for (int k = -1; k < houses.Length; k++)
+        {
+            GameObject candidate = k < 0 ? house : houses[(first + k) % houses.Length];
+            float w = WidthOf(candidate, out _);
+            if (z + w > StraightLength)
+                continue;
+            Vector3 local = new Vector3(side * FacadeX, SidewalkY, z + w / 2f);
+            if (Hits(FootprintOf(candidate, parent.TransformPoint(local), parent.rotation * rotation), avoid))
+                continue;
+            house = candidate;
+            width = w;
+            return true;
+        }
+        return false;
+    }
+
+    // A tree or sign on the sidewalk at z, if it stays off the alley road.
+    bool PlaceFiller(Transform parent, float side, float z, Quaternion rotation, List<Footprint> avoid)
+    {
+        Vector3 local = new Vector3(side * (FacadeX - PropDepth), SidewalkY, z);
+        Footprint spot = Rectangle(parent.TransformPoint(local), parent.rotation, 0.6f, 0.6f);
+        if (Hits(spot, avoid) || Hits(spot, mouthProps))
+            return false;
+        GameObject[] set = random.Next(2) == 0 ? tallProps : shortProps;
+        SpawnLocal(set[random.Next(set.Length)], parent, local, rotation);
+        return true;
+    }
+
     static float WidthOf(GameObject house, out StreetFrontage frontage)
     {
         frontage = house.GetComponent<StreetFrontage>();
         return frontage != null && frontage.width > 0f ? Mathf.Round(frontage.width * 2f) / 2f : 4f;
     }
 
-    static void SpawnLocal(GameObject prefab, Transform parent, Vector3 localPosition, Quaternion localRotation)
+    static GameObject SpawnLocal(GameObject prefab, Transform parent, Vector3 localPosition, Quaternion localRotation)
     {
-        if (prefab != null)
-            Instantiate(prefab, parent).transform.SetLocalPositionAndRotation(localPosition, localRotation);
+        if (prefab == null)
+            return null;
+        GameObject go = Instantiate(prefab, parent);
+        go.transform.SetLocalPositionAndRotation(localPosition, localRotation);
+        return go;
     }
 
     static void Spawn(GameObject prefab, Transform point, Transform parent)

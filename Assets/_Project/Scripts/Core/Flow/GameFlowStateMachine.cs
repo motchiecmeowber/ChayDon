@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Game flow state machine (GDD 7.3): allows only diagram transitions and publishes each change.
+// A change asked for by a GameStateChanged listener waits until every listener has seen the current one.
 public class GameFlowStateMachine
 {
     // Allowed next states for each state.
@@ -17,6 +18,9 @@ public class GameFlowStateMachine
         { GameState.Summary, new[] { GameState.PreRun, GameState.Home } },
     };
 
+    readonly Queue<GameState> queued = new Queue<GameState>();
+    bool publishing;
+
     // Current state; starts at Boot.
     public GameState Current { get; private set; } = GameState.Boot;
 
@@ -25,7 +29,22 @@ public class GameFlowStateMachine
         allowed.TryGetValue(Current, out GameState[] next) && Array.IndexOf(next, to) >= 0;
 
     // Moves to the target and publishes GameStateChanged; warns and refuses illegal moves.
+    // Called from a listener, the move is only queued (true means queued, not accepted) and checked after the publish.
     public bool TryChange(GameState to)
+    {
+        if (publishing)
+        {
+            queued.Enqueue(to);
+            return true;
+        }
+        if (!Apply(to))
+            return false;
+        while (queued.Count > 0)
+            Apply(queued.Dequeue());
+        return true;
+    }
+
+    bool Apply(GameState to)
     {
         if (!CanChange(to))
         {
@@ -34,7 +53,20 @@ public class GameFlowStateMachine
         }
         GameState from = Current;
         Current = to;
-        EventBus.Publish(new GameStateChanged { From = from, To = to });
+        publishing = true;
+        try
+        {
+            EventBus.Publish(new GameStateChanged { From = from, To = to });
+        }
+        catch
+        {
+            queued.Clear();  // a failed publish must not leave stale moves for a later change
+            throw;
+        }
+        finally
+        {
+            publishing = false;
+        }
         return true;
     }
 }

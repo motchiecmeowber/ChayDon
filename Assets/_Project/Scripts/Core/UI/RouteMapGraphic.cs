@@ -14,7 +14,7 @@ public class RouteMapGraphic : MaskableGraphic
         public Color color;
     }
 
-    const int CapSegments = 8;
+    const int CapSegments = 5;  // half-circle segments of a join or cap; few, to keep the vertex count low
     readonly List<Stroke> strokes = new List<Stroke>();
     readonly Stack<List<Vector2>> pool = new Stack<List<Vector2>>();
 

@@ -39,11 +39,16 @@ public static class LaneTurnPrototypeSetup
         ground.name = "Ground";
         ground.transform.SetPositionAndRotation(new Vector3(0f, -0.25f, 150f), Quaternion.identity);
         ground.transform.localScale = new Vector3(60f, 1f, 60f);
-        var grass = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-        grass.SetColor("_BaseColor", new Color32(0x6D, 0xBA, 0x45, 0xFF));
+        const string grassPath = "Assets/Scenes/LaneTurnPrototype_Ground.mat";
+        var grass = AssetDatabase.LoadAssetAtPath<Material>(grassPath);
+        if (grass == null)  // created once, reused on later runs
+        {
+            grass = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            grass.SetColor("_BaseColor", new Color32(0x6D, 0xBA, 0x45, 0xFF));
+            AssetDatabase.CreateAsset(grass, grassPath);
+        }
         ground.GetComponent<Renderer>().sharedMaterial = grass;
         Object.DestroyImmediate(ground.GetComponent<Collider>());
-        AssetDatabase.CreateAsset(grass, "Assets/Scenes/LaneTurnPrototype_Ground.mat");
 
         // Route: straight → left T-junction.
         //   left:     straight → left T-junction → left: end, straight: end
@@ -72,7 +77,8 @@ public static class LaneTurnPrototypeSetup
 
         var runner = new GameObject("Player").AddComponent<LaneTurnRunner>();
         runner.transform.position = new Vector3(0f, 0f, 5f);
-        runner.model = LightingSetup.Place("XeShipper/XeShipper", runner.transform.position, Quaternion.identity, runner.transform).transform;
+        GameObject shipper = LightingSetup.Place("XeShipper/XeShipper", runner.transform.position, Quaternion.identity, runner.transform);
+        runner.model = shipper != null ? shipper.transform : null;
         runner.cameraAnchor = new GameObject("CameraAnchor").transform;
         runner.cameraAnchor.position = runner.transform.position;
         var chase = cam.gameObject.AddComponent<ChaseCamera>();
