@@ -9,8 +9,8 @@ public class QuizPopup : MonoBehaviour
 {
     public const int Skipped = -1, TimedOut = -2;
 
-    static readonly Color Right = new Color32(0x3E, 0x9B, 0x57, 0xFF);
-    static readonly Color Wrong = new Color32(0xE5, 0x39, 0x35, 0xFF);
+    static readonly Color Right = new Color32(0x1C, 0x9B, 0x3E, 0xFF);
+    static readonly Color Wrong = new Color32(0xE7, 0x44, 0x1B, 0xFF);
 
     public TMP_Text street;
     public TMP_Text prompt;

@@ -682,7 +682,9 @@ public class RouteBuilder : MonoBehaviour
                 fits.Add(corner);
         if (fits.Count == 0)
             return false;
-        Instantiate(fits[random.Next(fits.Count)], bendRoot).transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
+        // On the sidewalk (0.25 m up), like row houses: the corner models stand on z = 0
+        Instantiate(fits[random.Next(fits.Count)], bendRoot).transform.SetLocalPositionAndRotation(
+            new Vector3(0f, SidewalkY, 0f), Quaternion.identity);
         return true;
     }
 

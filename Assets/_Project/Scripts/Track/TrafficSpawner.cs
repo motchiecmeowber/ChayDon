@@ -39,6 +39,7 @@ public class TrafficSpawner : MonoBehaviour
 
     const float MinSpacing = 8f;
     static readonly int[] AnyLane = { -1, 0, 1 }, CarLanes = { 0, 1 }, OuterLanes = { -1, 1 };
+    const float BarrierFreeAhead = 45f;  // new vehicles go to a lane with no barrier this far ahead when one is free
 
     readonly List<CarFollower> cars = new List<CarFollower>();
     readonly List<VehicleType> carTypes = new List<VehicleType>();
@@ -121,12 +122,13 @@ public class TrafficSpawner : MonoBehaviour
     {
         int[] lanes = outerOnly ? OuterLanes : kind == TrafficKind.Scooter ? AnyLane : CarLanes;
         int first = random.Next(lanes.Length);
-        for (int k = 0; k < lanes.Length; k++)
-        {
-            lane = lanes[(first + k) % lanes.Length];
-            if (CarFollower.SpotClear(lane, s, speed, half))
-                return true;
-        }
+        for (int pass = 0; pass < 2; pass++)  // first a lane with no barrier coming up, then any free one
+            for (int k = 0; k < lanes.Length; k++)
+            {
+                lane = lanes[(first + k) % lanes.Length];
+                if ((pass > 0 || !CarFollower.BarrierWithin(lane, s, BarrierFreeAhead)) && CarFollower.SpotClear(lane, s, speed, half))
+                    return true;
+            }
         lane = 0;
         return false;
     }

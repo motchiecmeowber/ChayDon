@@ -8,8 +8,8 @@ using UnityEngine;
 public class RunSession : MonoBehaviour
 {
     const float QuizSeconds = 15f, RevealTime = 0.8f, ResultTime = 1f;  // GDD clock; marked answers; result alone
-    static readonly Color RightColor = new Color32(0x3E, 0x9B, 0x57, 0xFF);
-    static readonly Color WrongColor = new Color32(0xE5, 0x39, 0x35, 0xFF);
+    static readonly Color RightColor = new Color32(0x1C, 0x9B, 0x3E, 0xFF);
+    static readonly Color WrongColor = new Color32(0xE7, 0x44, 0x1B, 0xFF);
 
     [SerializeField] Hud hud;
     [SerializeField] Popups popups;

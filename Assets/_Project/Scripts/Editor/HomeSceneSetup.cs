@@ -172,7 +172,7 @@ public static class HomeSceneSetup
 
         RectTransform card = HudBuilder.Rect("Card", view);
         HudBuilder.Place(card, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290, 420));
-        HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), new Color32(0x6E, 0xA8, 0x7C, 0xFF), true), 46f / 20f);
+        HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), new Color32(0x19, 0xA6, 0x3E, 0xFF), true), 46f / 20f);
         RectTransform title = HudBuilder.Rect("Title", card);
         HudBuilder.Place(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -18), new Vector2(260, 36));
         book.viewTitle = HudBuilder.Text(title, font, null, 26, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");

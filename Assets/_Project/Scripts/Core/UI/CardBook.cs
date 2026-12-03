@@ -7,7 +7,7 @@ using UnityEngine.UI;
 // pages, tapping outside closes it. The front art comes later (placeholder colour).
 public class CardBook : MonoBehaviour
 {
-    static readonly Color Owned = new Color32(0x6E, 0xA8, 0x7C, 0xFF);
+    static readonly Color Owned = new Color32(0x19, 0xA6, 0x3E, 0xFF);
     static readonly Color Missing = new Color32(0xC9, 0xCB, 0xD1, 0xFF);
 
     public OrderCatalog catalog;

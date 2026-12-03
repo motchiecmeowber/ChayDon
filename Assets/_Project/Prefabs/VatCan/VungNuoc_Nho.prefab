@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7773412286029979243}
-  - component: {fileID: 6965646118439629423}
+  - component: {fileID: 6461456225163046029}
   m_Layer: 0
   m_Name: VungNuoc_Nho
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 3661632549234592651}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &6965646118439629423
+--- !u!65 &6461456225163046029
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -52,8 +52,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.8688482, y: 0.5, z: 1.3159938}
-  m_Center: {x: -0.03313589, y: 0.25, z: -0.06436062}
+  m_Size: {x: 1.5708009, y: 0.5, z: 1.3537376}
+  m_Center: {x: -0.02942568, y: 0.25, z: -0.012646079}
 --- !u!1001 &3844387543640419424
 PrefabInstance:
   m_ObjectHideFlags: 0

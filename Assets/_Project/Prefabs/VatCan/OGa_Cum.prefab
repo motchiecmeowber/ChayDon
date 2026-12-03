@@ -9,7 +9,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5347842431283659787}
-  - component: {fileID: 4244243955492856891}
+  - component: {fileID: 4098223823317346279}
   m_Layer: 0
   m_Name: OGa_Cum
   m_TagString: Untagged
@@ -33,7 +33,7 @@ Transform:
   - {fileID: 2336388232688408279}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!65 &4244243955492856891
+--- !u!65 &4098223823317346279
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -52,8 +52,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 2.0028024, y: 0.5, z: 1.9451072}
-  m_Center: {x: 0.059001386, y: 0.25, z: 0.029957294}
+  m_Size: {x: 2.232059, y: 0.5, z: 2.1279953}
+  m_Center: {x: -0.03265834, y: 0.25, z: -0.11412549}
 --- !u!1001 &2875053330394444092
 PrefabInstance:
   m_ObjectHideFlags: 0

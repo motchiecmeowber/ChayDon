@@ -23,6 +23,10 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     const float PlayerHalf = 1f;    // half the player's scooter length
     const int BusLane = 1;          // buses pull over into the right lane for a stop
     const float BusDwell = 4f, StopReach = 1f;  // seconds at a stop
+    const float EarlyLook = 50f;      // sees barriers this far ahead and changes lane early while gaps are easy
+    const float ZipperReach = 25f;    // lets a blocked vehicle this far ahead in the next lane merge in front
+    const float ZipperPlayerBehind = 70f;  // but not with the player this close behind: it could not pull away in time
+    const int NoMerge = int.MinValue;
     const float OnlyWayBehind = 35f, OnlyWayReach = 15f;  // player this close behind; lanes checked this far around
     const float BusApproach = 150f, BusLineShare = 0.75f;  // moves right this far before a stop; share of stops on its line
     const float None = float.PositiveInfinity;  // gap when nothing is in range
@@ -38,7 +42,7 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     const float ParkOffset = 5.6f, SpotBehind = 8f, EndMargin = 35f;  // stop this far before the route's end
 
     public static readonly List<CarFollower> All = new List<CarFollower>();
-    static readonly Collider[] spotOverlaps = new Collider[16];
+    static readonly Collider[] spotOverlaps = new Collider[64];
 
     // The player's scooter, so AI never cuts in right in front of it; set by TrafficSpawner.
     public static IRouteFollower Player;
@@ -62,8 +66,8 @@ public class CarFollower : MonoBehaviour, IRouteFollower
 
     [SerializeField] float laneSpeed = 6f;
 
-    readonly RaycastHit[] hits = new RaycastHit[16];
-    readonly Collider[] overlaps = new Collider[16];
+    readonly RaycastHit[] hits = new RaycastHit[64];
+    readonly Collider[] overlaps = new Collider[64];
     Obstacle obstacle;
     float speed;
     float distance;
@@ -79,6 +83,7 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     float dwellLeft;                        // bus: seconds still to wait at a stop
     int nextStop;                           // bus: index of the next bus stop
     float onlyWayIn;                        // car or bus: seconds until the next only-way check
+    int mergeLane = NoMerge;                // lane it waits to merge into (a barrier ahead in its own), or NoMerge
     bool stopsNext;                         // bus: it stops at the next stop (people wait and it is on its line)
 
     public TrafficKind Kind { get; private set; }
@@ -264,6 +269,13 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     // The slow scooter just ahead in the same lane hurries too, so the whole queue clears. False for a parked scooter.
     public bool Hurry() => Yields && Rush();
 
+    // Ran into the player from behind: drops back and stops hurrying.
+    public void GiveWay()
+    {
+        hurryLeft = 0f;
+        speed *= 0.4f;
+    }
+
     // Hurry for any kind: also used by cars and buses that are the player's only way through (see OtherLanesBlocked).
     bool Rush()
     {
@@ -294,8 +306,25 @@ public class CarFollower : MonoBehaviour, IRouteFollower
             MoveToKerb();
         float barrier = Barrier();
         // Swerves only for real barriers; the end of the road is not something to swerve around.
-        if (!Parked && restLeft <= 0f && (BarrierAhead() < BarrierLookAhead || StoppedBusAhead()) && Swerve())
+        // A bus waiting at or heading for its stop keeps the old short look, so it does not leave the kerb lane
+        bool busStopping = Kind == TrafficKind.Bus && (dwellLeft > 0f || stopsNext);
+        float ahead = Parked ? None : BarrierAhead(busStopping ? BarrierLookAhead : EarlyLook);
+        if (Parked || ahead >= EarlyLook)
+            mergeLane = NoMerge;
+        if (!Parked && ahead < EarlyLook && dwellLeft <= 0f && restLeft <= 0f)
+        {
+            // Changes lane toward one free of barriers as soon as there is a safe gap; until then asks that lane to
+            // let it in (zipper). With no free lane it only swerves at the last moment, as before.
+            int free = FreeNeighbour(ahead);
+            bool swerved = free != NoMerge ? Swerve(free - Lane, true) : ahead < BarrierLookAhead && Swerve();
+            mergeLane = swerved ? NoMerge : free;
+            if (swerved)
+                barrier = Barrier();
+        }
+        else if (!Parked && restLeft <= 0f && StoppedBusAhead() && Swerve())
+        {
             barrier = Barrier();
+        }
         if (Kind == TrafficKind.Bus)
             barrier = Mathf.Min(barrier, BusStopGap(dt));
         onlyWayIn -= dt;
@@ -449,9 +478,16 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     float VehicleAhead()
     {
         float nearest = None;
+        bool yieldToMerge = !PlayerRightBehind();
         foreach (CarFollower car in All)
-            if (car != this && Overlaps(car.offset, car.toX))
+        {
+            if (car == this)
+                continue;
+            if (Overlaps(car.offset, car.toX))
                 nearest = Gap(car.distance, car.halfLength, nearest);
+            else if (yieldToMerge && car.mergeLane == Lane && car.distance - distance < ZipperReach)
+                nearest = Gap(car.distance, car.halfLength + LaneClearance, nearest);  // room for it to merge in front (zipper)
+        }
         return nearest;
     }
 
@@ -484,10 +520,10 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     }
 
     // Distance to the nearest barrier ahead in this lane (potholes and vehicles ignored); barriers sit on straights only.
-    float BarrierAhead()
+    float BarrierAhead(float range = RayRange)
     {
         Vector3 origin = transform.position + Vector3.up * 0.8f + Heading * Vector3.forward * (halfLength + 0.2f);
-        int count = Physics.SphereCastNonAlloc(origin, 0.4f, Heading * Vector3.forward, hits, RayRange, ~0, QueryTriggerInteraction.Collide);
+        int count = Physics.SphereCastNonAlloc(origin, 0.4f, Heading * Vector3.forward, hits, range, ~0, QueryTriggerInteraction.Collide);
         float nearest = None;
         for (int i = 0; i < count; i++)
             if (IsBarrier(hits[i].collider.GetComponentInParent<Obstacle>()))
@@ -564,6 +600,45 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     }
 
     // True if no scooter is too close, no barrier lies in the next ~18 m and the player is not just behind in that lane.
+    // A neighbouring lane with no barrier from here to just past 'ahead' metres, or NoMerge.
+    int FreeNeighbour(float ahead)
+    {
+        for (int k = 0; k < 2; k++)
+        {
+            int lane = Lane + (k == 0 ? (Lane >= 0 ? -1 : 1) : (Lane >= 0 ? 1 : -1));
+            if (lane >= -1 && lane <= 1 && !BarrierWithin(lane, distance, ahead + 10f))
+                return lane;
+        }
+        return NoMerge;
+    }
+
+    // The player is right behind in this lane: never slow down for a merge then (it cannot brake).
+    bool PlayerRightBehind()
+    {
+        if (Player == null || !Player.OnMainRoad || Mathf.Abs(Player.LateralOffset - offset) >= LaneWidth * 0.75f)
+            return false;
+        float behind = distance - Player.RouteDistance;
+        return behind > 0f && behind < ZipperPlayerBehind;
+    }
+
+    // True if a barrier stands in 'lane' between route distances s and s + length (checked in 10 m boxes, bends too).
+    public static bool BarrierWithin(int lane, float s, float length)
+    {
+        if (Route == null)
+            return false;
+        for (float a = 0f; a < length; a += 10f)
+        {
+            float step = Mathf.Min(10f, length - a);
+            Vector3 center = Route.Sample(s + a + step * 0.5f, out Quaternion heading) + heading * new Vector3(lane * LaneWidth, 1f, 0f);
+            int count = Physics.OverlapBoxNonAlloc(center, new Vector3(1.2f, 1f, step * 0.5f), spotOverlaps, heading, ~0,
+                                                   QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+                if (IsBarrier(spotOverlaps[i].GetComponentInParent<Obstacle>()))
+                    return true;
+        }
+        return false;
+    }
+
     bool LaneClear(int lane)
     {
         if (PlayerClose(lane) || !CarsClear(lane))
