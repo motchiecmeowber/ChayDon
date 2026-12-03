@@ -39,7 +39,9 @@ public class TrafficSpawner : MonoBehaviour
 
     const float MinSpacing = 8f;
     static readonly int[] AnyLane = { -1, 0, 1 }, CarLanes = { 0, 1 }, OuterLanes = { -1, 1 };
-    const float BarrierFreeAhead = 45f;  // new vehicles go to a lane with no barrier this far ahead when one is free
+    const float BarrierFreeAhead = 45f;
+    const float VanishBeforeEnd = 40f;  // vehicles leave this far before the road's end (beyond the customer)
+    float vanishAt = float.PositiveInfinity;  // new vehicles go to a lane with no barrier this far ahead when one is free
 
     readonly List<CarFollower> cars = new List<CarFollower>();
     readonly List<VehicleType> carTypes = new List<VehicleType>();
@@ -72,7 +74,7 @@ public class TrafficSpawner : MonoBehaviour
             CarFollower.BusStopWaiting = route.BusStopWaiting;
             CarFollower.DeliverySide = route.DeliveryLane;
             end = route.DeliveryDistance - endClear;
-            CarFollower.ParkLimit = route.DeliveryDistance - 15f;  // parked traffic stays clear of the door
+            vanishAt = route.Path.Length - VanishBeforeEnd;
         }
         // Scooters already riding in the outer lanes beside and just ahead of the player at the start
         for (float b = follower.RouteDistance - 10f; b < follower.RouteDistance + startClear; b += 2.5f + 2.5f * (float)random.NextDouble())
@@ -86,7 +88,7 @@ public class TrafficSpawner : MonoBehaviour
         front = s;
     }
 
-    // Moves vehicles that fell behind the player to the front of the traffic; parks those that reach the end.
+    // Moves vehicles that fell behind the player to the front of the traffic; removes those that reach the far end.
     void Update()
     {
         float s = follower.RouteDistance;
@@ -95,9 +97,24 @@ public class TrafficSpawner : MonoBehaviour
         {
             CarFollower car = cars[i];
             if (!car.gameObject.activeSelf)
+            {
+                // A vehicle dropped from a queue comes back ahead (others stay gone: they left past the customer)
+                float again = Vary(carTypes[i].speed);
+                if (car.Dropped && front < end && TryLane(carTypes[i].kind, front, again, halfLengths[i], false, out int back))
+                {
+                    car.Dropped = false;
+                    car.gameObject.SetActive(true);
+                    car.Place(back, front, again);
+                    front += Gap();
+                }
                 continue;
-            if (car.RouteDistance >= end)
-                car.Park();
+            }
+            // Near the customer traffic just drives on (GDD: no pulling over); it leaves well past the customer
+            if (car.RouteDistance >= vanishAt)
+            {
+                car.gameObject.SetActive(false);
+                continue;
+            }
             if (car.RouteDistance >= s - despawnBehind)
                 continue;
             float cruise = Vary(carTypes[i].speed);

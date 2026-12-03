@@ -23,6 +23,9 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     const float PlayerHalf = 1f;    // half the player's scooter length
     const int BusLane = 1;          // buses pull over into the right lane for a stop
     const float BusDwell = 4f, StopReach = 1f;  // seconds at a stop
+    const float StoppedSpeed = 0.5f, SqueezeWait = 2f, SqueezeGap = 1.5f;  // scooters squeeze after waiting 2 s
+    const float QueueWait = 3f, QueueReach = 40f, OutOfSight = 120f;
+    const int QueueCap = 4;           // at most about 4 vehicles stand in a queue
     const float EarlyLook = 50f;      // sees barriers this far ahead and changes lane early while gaps are easy
     const float ZipperReach = 25f;    // lets a blocked vehicle this far ahead in the next lane merge in front
     const float ZipperPlayerBehind = 70f;  // but not with the player this close behind: it could not pull away in time
@@ -83,10 +86,14 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     float dwellLeft;                        // bus: seconds still to wait at a stop
     int nextStop;                           // bus: index of the next bus stop
     float onlyWayIn;                        // car or bus: seconds until the next only-way check
-    int mergeLane = NoMerge;                // lane it waits to merge into (a barrier ahead in its own), or NoMerge
+    int mergeLane = NoMerge;
+    float waited;                           // seconds standing still (not at a bus stop)                // lane it waits to merge into (a barrier ahead in its own), or NoMerge
     bool stopsNext;                         // bus: it stops at the next stop (people wait and it is on its line)
 
     public TrafficKind Kind { get; private set; }
+
+    // Removed from a long queue; TrafficSpawner places it again ahead.
+    public bool Dropped { get; set; }
 
     // Scooters swerve and hurry on the horn or when hit; cars and buses keep going.
     public bool Yields => Kind == TrafficKind.Scooter;
@@ -160,7 +167,7 @@ public class CarFollower : MonoBehaviour, IRouteFollower
         distance = routeDistance;
         offset = fromX = toX = lane * LaneWidth;
         swerve = 1f;
-        wobbleLeft = hurryLeft = restLeft = lean = dwellLeft = 0f;
+        wobbleLeft = hurryLeft = restLeft = lean = dwellLeft = waited = 0f;
         nextStop = 0;
         while (BusStops != null && nextStop < BusStops.Count && BusStops[nextStop] < distance)
             nextStop++;
@@ -269,6 +276,16 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     // The slow scooter just ahead in the same lane hurries too, so the whole queue clears. False for a parked scooter.
     public bool Hurry() => Yields && Rush();
 
+    // The player pulls over across this lane: leave it (away from 'playerLane' side if possible), else speed off.
+    public void MakeWay(int playerLane)
+    {
+        if (Parked)
+            return;
+        int away = Lane == playerLane ? 0 : (Lane > playerLane ? 1 : -1);
+        if (!Swerve(away, false))
+            Rush();
+    }
+
     // Ran into the player from behind: drops back and stops hurrying.
     public void GiveWay()
     {
@@ -342,6 +359,13 @@ public class CarFollower : MonoBehaviour, IRouteFollower
         bool hurrying = hurryLeft > 0f;
         float target = Mathf.Clamp(Allowed(hurrying, barrier), 0f, hurrying ? HurrySpeed : laneSpeed);
         speed += Mathf.Clamp(target - speed, -Brake * dt, (hurrying ? HurryAccel : Accel) * dt);
+        waited = speed < StoppedSpeed && !Parked && dwellLeft <= 0f ? waited + dt : 0f;
+        if (waited > QueueWait && FarFromPlayer() && QueueAhead() >= QueueCap)
+        {
+            Dropped = true;  // a long queue out of the player's sight thins out; the spawner reuses this vehicle
+            gameObject.SetActive(false);
+            return;
+        }
         distance += speed * dt;
 
         if (Kind == TrafficKind.Bus && stopsNext && !Parked && Lane != BusLane && restLeft <= 0f &&
@@ -541,8 +565,14 @@ public class CarFollower : MonoBehaviour, IRouteFollower
         {
             float d = car.distance - distance, reach = halfLength + car.halfLength;
             float ahead = Mathf.Max(LaneClearance, reach + MinGap * 0.5f + speed * speed / (2f * Brake));
+            float behind = Mathf.Max(LaneClearance + reach - 2f, BehindNeeded(car.speed, speed, reach));
+            if (Squeezing)  // a scooter that has waited squeezes into a much smaller gap, as riders do
+            {
+                ahead = reach + SqueezeGap;
+                behind = Mathf.Max(reach + SqueezeGap, 0.5f * BehindNeeded(car.speed, speed, reach));
+            }
             bool inLane = car.Lane == lane || (car.Parked && Mathf.Abs(car.offset - lane * LaneWidth) < LaneWidth * 0.5f);
-            if (car != this && inLane && d < ahead && -d < Mathf.Max(LaneClearance + reach - 2f, BehindNeeded(car.speed, speed, reach)))
+            if (car != this && inLane && d < ahead && -d < behind)
                 return false;
         }
         return true;
@@ -600,6 +630,26 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     }
 
     // True if no scooter is too close, no barrier lies in the next ~18 m and the player is not just behind in that lane.
+    // A scooter that has waited a while squeezes into small gaps.
+    bool Squeezing => Yields && waited > SqueezeWait;
+
+    // Vehicles standing in this lane within QueueReach ahead (the queue this one would add to).
+    int QueueAhead()
+    {
+        int count = 0;
+        foreach (CarFollower car in All)
+        {
+            float d = car.distance - distance;
+            if (car != this && car.Lane == Lane && d > 0f && d < QueueReach && car.speed < StoppedSpeed)
+                count++;
+        }
+        return count;
+    }
+
+    // Behind the player, or far enough ahead that it is out of sight.
+    bool FarFromPlayer() =>
+        Player == null || distance < Player.RouteDistance - 10f || distance > Player.RouteDistance + OutOfSight;
+
     // A neighbouring lane with no barrier from here to just past 'ahead' metres, or NoMerge.
     int FreeNeighbour(float ahead)
     {

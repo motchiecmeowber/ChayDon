@@ -14,6 +14,10 @@ public class Popups : MonoBehaviour
     public SummaryPopup summary;
     public QuizPopup quiz;
     public PagePopup page;
+    public SpeechPopup speech;
+    [Tooltip("Full-screen black layer for quick cuts, with a caption in the middle.")]
+    public Image fade;
+    public TMP_Text fadeCaption;
     public TMP_Text countdown;
 
     void Awake() => HideAll();
@@ -26,6 +30,7 @@ public class Popups : MonoBehaviour
         summary.gameObject.SetActive(false);
         quiz.gameObject.SetActive(false);
         page.gameObject.SetActive(false);
+        speech.gameObject.SetActive(false);
         countdown.gameObject.SetActive(false);
     }
 
@@ -36,6 +41,36 @@ public class Popups : MonoBehaviour
         dim.gameObject.SetActive(popup != null);
         if (popup != null)
             popup.SetActive(true);
+    }
+
+    // A speech bubble alone (no dim, the scene stays visible).
+    public void Speak(string who, string line)
+    {
+        HideAll();
+        speech.Fill(who, line);
+        speech.gameObject.SetActive(true);
+    }
+
+    // Fades the black layer to 'alpha' (0 clear, 1 black) over 'seconds' of real time; 'caption' shows while it is dark.
+    public IEnumerator Fade(float alpha, float seconds, string caption)
+    {
+        if (fade == null || fadeCaption == null)  // prefab built before the fade layer existed: cut without fading
+            yield break;
+        fade.gameObject.SetActive(true);
+        fadeCaption.text = caption ?? "";
+        Color c = fade.color;
+        float from = c.a;
+        for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+        {
+            c.a = Mathf.Lerp(from, alpha, t / seconds);
+            fade.color = c;
+            fadeCaption.alpha = c.a;
+            yield return null;
+        }
+        c.a = alpha;
+        fade.color = c;
+        fadeCaption.alpha = alpha;
+        fade.gameObject.SetActive(alpha > 0f);
     }
 
     // 3, 2, 1 one second apart (game time), then 'done'.

@@ -10,6 +10,9 @@ public class QuizQuestion
     public string[] answers = new string[3];
     public int correct;
     [TextArea(3, 8)] public string page;
+    [Tooltip("The customer's lead-in before the question, and praise after a right answer (GDD 5.x).")]
+    [TextArea] public string lead;
+    [TextArea] public string praise;
 }
 
 // A street orders are delivered to (GDD 5.x), with its quiz questions; each question's page belongs to the street's
@@ -22,6 +25,8 @@ public class StreetData : ScriptableObject
     public string streetName;
     [Tooltip("House numbers used for addresses on this street.")]
     public Vector2Int houseNumbers = new Vector2Int(1, 200);
+    [Tooltip("Regular customer on this street (GDD 5.x), e.g. Cô Lan.")]
+    public string customer;
     public QuizQuestion[] questions;
 
     public string Key => $"{area}/{streetName}";

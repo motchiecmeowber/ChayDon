@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "L\xEA Du\u1EA9n"
   houseNumbers: {x: 1, y: 200}
+  customer: "C\xF4 Lan"
   questions:
   - code: 7a
     prompt: "\u0110\u1EA1i l\u1ED9 L\xEA Du\u1EA9n mang t\xEAn ng\u01B0\u1EDDi t\u1EEBng
@@ -32,6 +33,11 @@ MonoBehaviour:
       x\xE3 Paris, n\u1EB1m gi\u1EEFa \u0111\u01B0\u1EDDng n\xE0y v\xE0 \u0111\u01B0\u1EDDng
       Nguy\u1EC5n Du, n\u01A1i Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0 v\xE0 B\u01B0u
       \u0111i\u1EC7n Th\xE0nh ph\u1ED1 \u0111\u1EE9ng c\u1EA1nh nhau."
+    lead: "\u0110\u1EA1i l\u1ED9 n\xE0y mang t\xEAn m\u1ED9t ng\u01B0\u1EDDi t\u1EEBng
+      gi\u1EEF ch\u1EE9c v\u1EE5 r\u1EA5t l\u1EDBn c\u1EE7a \u0110\u1EA3ng. Con \u0111o\xE1n
+      xem l\xE0 ch\u1EE9c g\xEC?"
+    praise: "\u0110\xFAng r\u1ED3i, T\u1ED5ng B\xED th\u01B0! \u0110\u1EC3 c\xF4
+      k\u1EC3 th\xEAm."
   - code: 7b
     prompt: "\xD4ng sinh ra \u1EDF t\u1EC9nh n\xE0o?"
     answers:
@@ -41,3 +47,6 @@ MonoBehaviour:
     correct: 2
     page: "\xD4ng L\xEA Du\u1EA9n sinh ng\xE0y 7-4-1907 \u1EDF l\xE0ng B\xEDch La
       \u0110\xF4ng, Qu\u1EA3ng Tr\u1ECB."
+    lead: "\xD4ng L\xEA Du\u1EA9n sinh ra \u1EDF t\u1EC9nh n\xE0o, con c\xF2n nh\u1EDB
+      b\xE0i h\u1ECDc kh\xF4ng?"
+    praise: "\u0110\xFAng, Qu\u1EA3ng Tr\u1ECB. C\xF4 k\u1EC3 th\xEAm nh\xE9."

@@ -12,7 +12,8 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     const float RecoilTime = 0.25f;
     const float LaneWidth = 3f, ExitClearBehind = 35f, ExitClearAhead = 10f;  // traffic cleared from the rejoin lane
     const float ExitWarning = 15f;  // metres before the exit mouth where traffic starts to see the scooter
-    const float PullOverPause = 0.6f;  // seconds between lane changes when pulling over at the customer
+    const float PullOverPause = 0.6f;
+    const float PullOverClearBehind = 8f, PullOverClearAhead = 10f;  // gap needed beside the scooter to pull over  // seconds between lane changes when pulling over at the customer
     const float IntentWindow = 100f; // metres before a commit line where a swipe toward the alley asks to turn in
     const float AlleyLaneX = 0.85f, AlleyFade = 6f;  // alley sub-lanes ±0.85 m; eased in and out over 6 m at the mouths
 
@@ -159,7 +160,30 @@ public class VehicleController : MonoBehaviour, IRouteFollower
         stopAt = distance;
         stopLength = Mathf.Max(1f, distance - Distance);
         stopLane = lane;
+        // Traffic in the lanes the scooter will cross, up to the stop, moves out of the way or speeds off
+        foreach (CarFollower car in CarFollower.All)
+        {
+            float d = car.RouteDistance - Distance;
+            bool crossed = (car.Lane - lanes.Lane) * (car.Lane - stopLane) <= 0;  // between the two lanes, inclusive
+            if (crossed && car.Lane != lanes.Lane && d > -PullOverClearBehind && d < distance - Distance + 10f)
+                car.MakeWay(stopLane);
+        }
     }
+
+    // No AI vehicle beside the scooter in 'lane' (a little behind to a little ahead): the pull-over waits for a gap.
+    bool LaneFree(int lane)
+    {
+        foreach (CarFollower car in CarFollower.All)
+        {
+            float d = car.RouteDistance - Distance;
+            if (car.Lane == lane && d > -PullOverClearBehind && d < PullOverClearAhead)
+                return false;
+        }
+        return true;
+    }
+
+    // True from the moment the scooter takes over the steering at the customer.
+    public bool PullingOver => stopAt >= 0f;
 
     // Dips the speed to 'slowestFactor' of cruise, recovering over 'seconds'; staggers for 'staggerSeconds' (0 = none).
     public void Slow(float seconds, float slowestFactor, float staggerSeconds)
@@ -226,7 +250,8 @@ public class VehicleController : MonoBehaviour, IRouteFollower
 
         CheckShortcut();
         pullOverWait -= dt;
-        if (stopAt >= 0f && lanes.Lane != stopLane && !lanes.Moving && pullOverWait <= 0f)
+        if (stopAt >= 0f && lanes.Lane != stopLane && !lanes.Moving && pullOverWait <= 0f &&
+            LaneFree(lanes.Lane + (stopLane > lanes.Lane ? 1 : -1)))
         {
             lanes.Shift(stopLane > lanes.Lane ? 1 : -1);  // one lane at a time, with a short pause between
             pullOverWait = PullOverPause;

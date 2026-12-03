@@ -3,7 +3,7 @@ using UnityEngine;
 
 // Builds one order's route (GDD 4.1.2): straights and 30°/90° bends chained at their DiemNoi points, ending in a
 // delivery straight with the customer's house, the customer waving and a glowing parking spot, then a dead end
-// (now or 200 m on). Houses line the straights; bends get corner buildings
+// 100 or 200 m on. Houses line the straights; bends get corner buildings
 // curved to fit them (row houses as a fallback); pieces far from the player are hidden.
 // Shortcuts (GDD 4.1): the main road turns 90° around a block while an alley cuts across it diagonally.
 // A yellow commit line lies 25 m before the alley mouth; the lane at that line decides alley or main road.
@@ -24,6 +24,7 @@ public class RouteBuilder : MonoBehaviour
     const float GateScale = 0.8f;        // the gate model is 5.6 m wide; scaled so its posts stand at the alley's edges
     const float GapChance = 0.35f;       // share of alley houses followed by a narrow gap (0.4–1.4 m)
     const float FillerSpacing = 3f;
+    const int MaxMisfits = 3;            // shortcut tries that may fail before the route goes on without more
     const float WalkerClearDepth = 0.4f; // a shop reaching further onto the sidewalk than this is in the walkers' way
     const float MinWalk = 4f;            // shortest free stretch a walker paces      // sidewalk props where a main-road house cannot fit beside an alley
 
@@ -71,7 +72,7 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] GameObject[] gentleBends;
     [Tooltip("90° bends: left, right.")]
     [SerializeField] GameObject[] sharpBends;
-    [Tooltip("Share of routes that end in a dead end just past the customer; the rest run on 200 m before one.")]
+    [Tooltip("Share of routes whose road ends 100 m past the customer; the rest end 200 m past it.")]
     [SerializeField, Range(0f, 1f)] float deadEndShare = 0.5f;
     [Tooltip("Customer waiting at the door, waving (model with Vay_ arm frames).")]
     [SerializeField] GameObject waitingCustomer;
@@ -107,7 +108,7 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] float busStopSpacing = 350f;
     [Tooltip("People walking on the main road's sidewalks (decoration).")]
     [SerializeField] GameObject[] pedestrians;
-    [SerializeField] int walkersPerSide = 4;
+    [SerializeField] int walkersPerSide = 6;
     [Header("Layout")]
     [Tooltip("Main-road length in metres (GDD 3.2: 2000 coffee, 3000 flowers, 4000 pottery).")]
     [SerializeField] float length = 2000f;
@@ -125,6 +126,9 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] Transform player;
     [SerializeField] float showAhead = 320f;
     [SerializeField] float showBehind = 60f;
+    const float ShopZ = 20f;  // the pickup shop's middle along the first straight (the scooter starts at 8 m)
+    GameObject shop;
+    bool showAll;
 
     struct Built
     {
@@ -187,6 +191,24 @@ public class RouteBuilder : MonoBehaviour
     // Main-road length of this run's order (GDD L by cargo); call before Awake (the run driver runs earlier).
     public void SetLength(float metres) => length = metres;
 
+    // Shop of this run's cargo, on the right just ahead of the start; call before Awake.
+    public void SetShop(GameObject prefab) => shop = prefab;
+
+    // The shop placed at the start (null if none), for the pickup scene.
+    public Transform ShopPoint { get; private set; }
+
+    // Material of the glowing markers (parking spot), reused by the route overview.
+    public Material MarkerMaterial => beaconMaterial;
+
+    // Shows every piece of the route (overview from above) or only those near the player.
+    public void ShowAll(bool on)
+    {
+        showAll = on;
+        if (on)
+            foreach (Built b in built)
+                b.root.SetActive(true);
+    }
+
     void Start()
     {
         if (player != null)
@@ -195,7 +217,7 @@ public class RouteBuilder : MonoBehaviour
 
     void Update()
     {
-        if (follower == null)
+        if (follower == null || showAll)
             return;
         float s = follower.RouteDistance;
         foreach (Built b in built)
@@ -215,18 +237,22 @@ public class RouteBuilder : MonoBehaviour
         PlaceStraight(true);
         PlaceStraight(true);
         float module = 3f * StraightLength + 2f * shortcutLegs * StraightLength + 24f;
-        float spacing = (length - shortcuts * module) / (shortcuts + 1);
-        int placed = 0;
-        bool shortcutsFailed = false;
+        // Every route gets at least one shortcut (the alley choice is the core decision): short routes get as many
+        // as fit, and a route too short for one is lengthened to hold it.
+        length = Mathf.Max(length, 2f * StraightLength + module + 2f * StraightLength);
+        int wanted = Mathf.Clamp(Mathf.FloorToInt((length - 3f * StraightLength) / (module + 50f)), 1, Mathf.Max(1, shortcuts));
+        float spacing = (length - wanted * module) / (wanted + 1);
+        int placed = 0, misfits = 0;
         while (Path.Length < length - StraightLength)
         {
-            bool due = placed < shortcuts && Path.Length >= spacing * (placed + 1) + module * placed;
-            if (due && !shortcutsFailed && Path.Length + module < length - StraightLength && HasAlleyMouths)
+            bool due = placed < wanted && Path.Length >= spacing * (placed + 1) + module * placed;
+            bool fits = Path.Length + module < length - StraightLength || placed == 0;  // the first one always tries
+            if (due && fits && misfits < MaxMisfits && HasAlleyMouths)
             {
                 if (PlaceShortcut())
                     placed++;
                 else
-                    shortcutsFailed = true;  // missing pieces or a misfit: carry on with ordinary road
+                    misfits++;  // a misfit (its block of road stays, without the alley): try again further on
             }
             else if (random.NextDouble() < bendShare)
             {
@@ -237,8 +263,8 @@ public class RouteBuilder : MonoBehaviour
                 PlaceStraight(true);
             }
         }
-        if (placed < shortcuts)
-            Debug.LogWarning($"[RouteBuilder] Only {placed} of {shortcuts} shortcuts fit in {length:0} m.");
+        if (placed < wanted)
+            Debug.LogWarning($"[RouteBuilder] Only {placed} of {wanted} shortcuts fit in {length:0} m.");
         PlaceStraight(false);  // calm last 100 m (GDD 4.2.1)
         PlaceDeliveryStretch();
         PlaceGround();
@@ -255,9 +281,11 @@ public class RouteBuilder : MonoBehaviour
         lastSharp = false;
         RecordRoad(root.transform);
         List<Footprint> stop = PlaceBusStop(root.transform, start);
+        if (start == 0f && shop != null)
+            stop = PlaceShop(root.transform);
         PlaceRow(root.transform, 1f, stop);
         PlaceRow(root.transform, -1f);
-        if (stop == null)  // walkers would pass through the bus shelter
+        if (stop == null)  // walkers would pass through the bus shelter or the shop's front
             PlaceWalkers(root.transform, 1f);
         PlaceWalkers(root.transform, -1f);
         if (withObstacles && obstacles != null)
@@ -689,7 +717,7 @@ public class RouteBuilder : MonoBehaviour
     }
 
     // The customer's straight: their house on a random side, the customer waving at the kerb and a glowing parking spot.
-    // Then the road either ends in a row of houses across it, or runs on 200 m before one.
+    // Then the road runs on 100 or 200 m and ends in a row of houses across it.
     void PlaceDeliveryStretch()
     {
         DeliveryLane = random.Next(2) == 0 ? -1 : 1;
@@ -722,11 +750,10 @@ public class RouteBuilder : MonoBehaviour
         PlaceWalkers(piece, -side);
         DeliveryDistance = start + DeliveryZ;
         DeliveryPoint = piece.TransformPoint(new Vector3(side * LaneWidth, 0f, DeliveryZ));
+        // At least 100 m of road past the customer, so traffic can drive on out of sight before it leaves
+        PlaceStraight(false);
         if (random.NextDouble() >= deadEndShare)
-        {
             PlaceStraight(false);
-            PlaceStraight(false);
-        }
         PlaceEndWall();
     }
 
@@ -939,6 +966,19 @@ public class RouteBuilder : MonoBehaviour
                            Quaternion.Euler(0f, -90f, 0f));
         }
         return new List<Footprint> { Rectangle(piece.TransformPoint(local), piece.rotation, 1f, 3f) };
+    }
+
+    // The cargo's shop on the right sidewalk of the first straight; returns its footprint and front for the row to avoid.
+    List<Footprint> PlaceShop(Transform piece)
+    {
+        GameObject placed = SpawnLocal(shop, piece, new Vector3(FacadeX, SidewalkY, ShopZ), Quaternion.Euler(0f, -90f, 0f));
+        ShopPoint = placed.transform;
+        float half = WidthOf(shop, out _) * 0.5f + 1f;
+        return new List<Footprint>
+        {
+            FootprintOf(shop, placed.transform.position, placed.transform.rotation),
+            Rectangle(piece.TransformPoint(new Vector3(FacadeX - 1.2f, SidewalkY, ShopZ)), piece.rotation, 1.2f, half),
+        };
     }
 
     // People walking up and down one sidewalk of a straight (decoration, no collisions with the scooter).

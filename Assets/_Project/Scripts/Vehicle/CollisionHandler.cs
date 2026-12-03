@@ -43,9 +43,10 @@ public class CollisionHandler : MonoBehaviour
         if (vehicle.Staggering)
             return;
         if (obstacle.kind == ObstacleKind.Vehicle && obstacle.TryGetComponent(out CarFollower car) &&
-            car.RouteDistance < vehicle.RouteDistance - BehindMargin)
+            (car.RouteDistance < vehicle.RouteDistance - BehindMargin || vehicle.PullingOver))
         {
-            car.GiveWay();  // it came from behind (out of sight) while the player changed lanes: its fault, no hit
+            // Came from behind out of sight, or the scooter is steering itself at the customer: not the player's hit
+            car.GiveWay();
             return;
         }
 

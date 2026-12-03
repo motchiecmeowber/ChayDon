@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "Nguy\u1EC5n Hu\u1EC7"
   houseNumbers: {x: 1, y: 200}
+  customer: "C\u1EADu Ph\xE1t"
   questions:
   - code: 1a
     prompt: "Tr\u01B0\u1EDBc khi th\xE0nh \u0111\u1EA1i l\u1ED9, con \u0111\u01B0\u1EDDng
@@ -29,6 +30,9 @@ MonoBehaviour:
       l\u1EA5p trong kho\u1EA3ng 1886 \u0111\u1EBFn 1887 \u0111\u1EC3 l\u1EADp \u0111\u1EA1i
       l\u1ED9 Charner. N\u0103m 1955 \u0111\u1EA1i l\u1ED9 \u0111\u1ED5i t\xEAn th\xE0nh
       Nguy\u1EC5n Hu\u1EC7, theo t\xEAn ho\xE0ng \u0111\u1EBF Quang Trung."
+    lead: "Con bi\u1EBFt kh\xF4ng, ch\u1ED7 n\xE0y x\u01B0a ch\u1EB3ng ph\u1EA3i
+      \u0111\u01B0\u1EDDng \u0111\xE2u. N\xF3 t\u1EEBng l\xE0 g\xEC?"
+    praise: "\u0110\xFAng, m\u1ED9t con k\xEAnh! \u0110\u1EC3 tui k\u1EC3."
   - code: 1b
     prompt: "Ph\u1ED1 \u0111i b\u1ED9 Nguy\u1EC5n Hu\u1EC7 ho\xE0n th\xE0nh v\xE0o
       n\u0103m n\xE0o?"
@@ -40,3 +44,6 @@ MonoBehaviour:
     page: "T\u1EEB th\xE1ng 4/2015, ph\u1EA7n gi\u1EEFa \u0111\u01B0\u1EDDng l\xE0
       ph\u1ED1 \u0111i b\u1ED9; c\u1EA3 \u0111\u1EA1i l\u1ED9 d\xE0i kho\u1EA3ng
       670 m."
+    lead: "Gi\u1EDD ph\u1ED1 \u0111i b\u1ED9 \u0111\xF4ng vui v\u1EADy, m\xE0 con
+      \u0111o\xE1n n\xF3 ho\xE0n th\xE0nh n\u0103m n\xE0o?"
+    praise: "\u0110\xFAng, n\u0103m 2015! Tui k\u1EC3 th\xEAm cho."

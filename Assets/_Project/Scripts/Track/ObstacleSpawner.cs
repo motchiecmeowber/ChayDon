@@ -7,6 +7,7 @@ using UnityEngine;
 // scooter or street cart against a wall, or nothing. Poles, scooters and carts count as heavy barriers.
 public class ObstacleSpawner : MonoBehaviour
 {
+    const float RiderMargin = 12f;  // alley riders stay this far from the alley's ends
     const float WideGap = 32f;  // rows next to a two-lane barrier: bus (about 12 m) plus room to change lane
     const float MinGap = 17f, LaneWidth = 3f, AlleyRowStep = 18f, AlleyRowJitter = 4f, AlleyEmptyShare = 0.3f;
     const float WireSpan = 5.2f;  // length of the wire bundle model
@@ -30,7 +31,9 @@ public class ObstacleSpawner : MonoBehaviour
     [SerializeField] GameObject alleyPole;
     [Tooltip("People walking in an alley sub-lane; hitting one slows the scooter, then they step aside.")]
     [SerializeField] GameObject[] alleyPeople;
-    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.6f;
+    [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.75f;
+    [Tooltip("Scooters ridden up and down the middle of an alley (decoration, 1–2 per alley).")]
+    [SerializeField] GameObject[] alleyRiders;
     [Tooltip("Sagging wire bundle; stretched between poles and hung across the alley at each pole.")]
     [SerializeField] GameObject alleyWires;
     [Tooltip("Average obstacle rows per 100 m.")]
@@ -137,6 +140,29 @@ public class ObstacleSpawner : MonoBehaviour
             GameObject go = Spawn(prefab, container, z, 0, 0, puddle ? ObstacleKind.Puddle : ObstacleKind.Pothole);
             if (go != null)
                 go.transform.localPosition = new Vector3(side * AlleyLaneX, 0f, z);
+        }
+        PlaceAlleyRiders(container, length);
+    }
+
+    // Locals riding up or down the middle of the alley (decoration: the player's sub-lanes at ±0.85 m stay clear, and
+    // they keep away from the mouths, where the player crosses the middle).
+    void PlaceAlleyRiders(Transform container, float length)
+    {
+        if (alleyRiders == null || alleyRiders.Length == 0 || length < 2f * RiderMargin + 10f)
+            return;
+        int count = 1 + random.Next(2);
+        for (int i = 0; i < count; i++)
+        {
+            GameObject prefab = Pick(alleyRiders);
+            if (prefab == null)
+                continue;
+            float z = RiderMargin + (float)random.NextDouble() * (length - 2f * RiderMargin);
+            GameObject rider = Instantiate(prefab, container);
+            rider.transform.localPosition = new Vector3(0f, 0f, z);
+            foreach (Obstacle o in rider.GetComponentsInChildren<Obstacle>())
+                Destroy(o);
+            rider.AddComponent<Walker>().Begin(RiderMargin, length - RiderMargin, 3f + (float)random.NextDouble(),
+                                               random.Next(2) == 0, false);
         }
     }
 

@@ -15,6 +15,7 @@ MonoBehaviour:
   area: "Qu\u1EADn 1"
   streetName: "Th\xE1i V\u0103n Lung"
   houseNumbers: {x: 1, y: 200}
+  customer: "Anh H\u1EA3i"
   questions:
   - code: 12a
     prompt: "\xD4ng Th\xE1i V\u0103n Lung (1916\u20131946) l\xE0m ngh\u1EC1 g\xEC?"
@@ -28,6 +29,9 @@ MonoBehaviour:
       ph\u1EA3n \u0111\u1ED1i vi\u1EC7c Ph\xE1p quay l\u1EA1i sau Th\u1EBF chi\u1EBFn
       II v\xE0 m\u1EA5t sau khi b\u1ECB tra t\u1EA5n trong nh\xE0 t\xF9 c\u1EE7a
       Ph\xE1p."
+    lead: "\xD4ng Th\xE1i V\u0103n Lung l\xE0m ngh\u1EC1 g\xEC h\u1ED3i tr\u01B0\u1EDBc,
+      con \u0111o\xE1n th\u1EED?"
+    praise: "\u0110\xFAng, lu\u1EADt s\u01B0! Anh k\u1EC3 th\xEAm nh\xE9."
   - code: 12b
     prompt: "Tr\u01B0\u1EDBc khi mang t\xEAn Pasteur n\u0103m 1897, con \u0111\u01B0\u1EDDng
       n\xE0y mang t\xEAn g\xEC?"
@@ -41,3 +45,6 @@ MonoBehaviour:
       h\u01A1n 35 n\u0103m. N\u0103m 1897 \u0111\u01B0\u1EDDng \u0111\u1ED5i th\xE0nh
       Pasteur; n\u0103m 1955 mang t\xEAn \u0110\u1ED3n \u0110\u1EA5t v\xE0 t\xEAn
       Pasteur chuy\u1EC3n sang \u0111\u01B0\u1EDDng Pellerin c\u0169."
+    lead: "Con \u0111\u01B0\u1EDDng n\xE0y t\u1EEBng mang t\xEAn Pasteur t\u1EEB
+      n\u0103m 1897. Tr\u01B0\u1EDBc \u0111\xF3 n\xF3 t\xEAn g\xEC?"
+    praise: "\u0110\xFAng, ph\u1ED1 B\u1EC7nh vi\u1EC7n. Anh k\u1EC3 th\xEAm nh\xE9."

@@ -11,6 +11,11 @@ public class CargoData : ScriptableObject
     public string damageHint;
     [Tooltip("Cô Ba's line on the order popup.")]
     [TextArea] public string orderLine;
+    [Tooltip("Shop model at the start of the route, where the cargo is picked up.")]
+    public GameObject shop;
+    [Tooltip("Shop owner handing over the cargo (GDD 5.x), and her line.")]
+    public string shopkeeper;
+    [TextArea] public string pickupLine;
     public Sprite icon;
     [Tooltip("Player level from which this cargo is ordered.")]
     public int unlockLevel = 1;

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8041f2cd68a4bd49a702afd4a41acd0, type: 3}
+  m_Name: Areas
+  m_EditorClassIdentifier: Assembly-CSharp::AreaList
+  areas:
+  - {fileID: 2768205143727953399}
+  - {fileID: 1767814421292147876}
+--- !u!114 &1767814421292147876
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5aa7ecb66ad63e4eb3ab406cfb764c0, type: 3}
+  m_Name: "Qu\u1EADn 3"
+  m_EditorClassIdentifier: Assembly-CSharp::AreaData
+  id: Q3
+  displayName: "Qu\u1EADn 3"
+  order: 1
+  catalog: {fileID: 11400000, guid: 1089cb2ae821e7e4e882b53114963fb7, type: 2}
+--- !u!114 &2768205143727953399
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5aa7ecb66ad63e4eb3ab406cfb764c0, type: 3}
+  m_Name: "Qu\u1EADn 1"
+  m_EditorClassIdentifier: Assembly-CSharp::AreaData
+  id: Q1
+  displayName: "Qu\u1EADn 1"
+  order: 0
+  catalog: {fileID: 11400000, guid: 4b9ba439a70693e4a8c53c7a3dd6498f, type: 2}
