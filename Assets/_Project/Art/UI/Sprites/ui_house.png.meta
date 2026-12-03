@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 1760ce6371d0ef842842a135288c7c78
+guid: 1939c8c9aceda5242943e51f01afba2a
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 712030484446951216
-    second: ru_bang_0
+      213: -6867178667695069083
+    second: ui_house_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -72,10 +72,10 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 4
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 4096
+    maxTextureSize: 2048
     resizeAlgorithm: 0
     textureFormat: -1
-    textureCompression: 1
+    textureCompression: 0
     compressionQuality: 50
     crunchedCompression: 0
     allowsAlphaSplitting: 0
@@ -113,13 +113,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: ru_bang_0
+      name: ui_house_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 520
-        height: 140
+        width: 128
+        height: 128
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -128,8 +128,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 037b5bef3f3a1e900800000000000000
-      internalID: 712030484446951216
+      spriteID: 56825e6b261e2b0a0800000000000000
+      internalID: -6867178667695069083
       vertices: []
       indices: 
       edges: []

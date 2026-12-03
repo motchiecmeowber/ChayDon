@@ -5,8 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // The main screen's map (GDD 6.2): a road winding up a tall picture, scrolled vertically, with one low-poly scene
-// per area (rendered from the game's own models). Open areas are in colour; locked ones are grey under a light cloud
-// with a padlock; the next ones ("Sắp có") stay grey. Tapping an open area makes it the area orders come from
+// per area (rendered from the game's own models) and a one-line name plate under it. Open areas are in colour; locked
+// ones are grey under a light cloud, with a padlock on the plate; the next ones ("Sắp có") stay grey. The area being
+// played has a yellow plate and ring; what a locked area needs shows only in its unlock popup. Tapping an open area makes it the area orders come from
 // (yellow ring); tapping a locked one opens the unlock popup, and on unlocking the cloud lifts and the colour returns.
 public class AreaMap : MonoBehaviour
 {
@@ -23,9 +24,15 @@ public class AreaMap : MonoBehaviour
         public CanvasGroup cloud;      // light cloud and padlock over a locked area
         public GameObject ring;        // shown under the area being played
         public TMP_Text label;
+        public Image plate;            // the plate's fill: yellow for the area being played
+        public GameObject padlock;     // on the plate of a locked area
     }
 
-    const float LiftTime = 1.2f;
+    static readonly Color Playing = new Color32(0xFF, 0xC6, 0x10, 0xFF);  // palette "vang"
+    static readonly Color Open = new Color32(0xFB, 0xF4, 0xE6, 0xFF);
+    static readonly Color Locked = new Color32(0xE4, 0xE0, 0xD8, 0xFF);
+
+    const float LiftTime = 1.2f, EdgeMargin = 10f;
 
     public AreaList list;
     public Tile[] tiles;
@@ -33,6 +40,11 @@ public class AreaMap : MonoBehaviour
     [Tooltip("Called after coins change (unlock) so the main screen can refresh.")]
     public HomeScreen home;
     public ScrollRect scroll;
+    [Tooltip("Chạy đơn under the chosen area's plate; it moves with the map.")]
+    public RectTransform runButton;
+    public TMP_Text runInfo;      // "Quận 1 · 3/9 thẻ"
+    [Tooltip("Round ▶ in the corner, shown while runButton is scrolled out of view.")]
+    public GameObject quickRun;
 
     Tile pending;
 
@@ -51,10 +63,14 @@ public class AreaMap : MonoBehaviour
         StartCoroutine(ScrollToCurrent());
     }
 
-    // After the first layout pass, centre the area being played.
+    // Back to the area being played.
+    public void Recentre() => StartCoroutine(ScrollToCurrent());
+
+    // After the first layout pass, centre the area being played and its Chạy đơn button.
     IEnumerator ScrollToCurrent()
     {
         yield return null;
+        yield return null;  // MapContentFit sizes the content in LateUpdate
         AreaData current = AreaProgress.Current(list);
         foreach (Tile t in tiles)
             if (t.area != null && t.area == current)
@@ -63,9 +79,9 @@ public class AreaMap : MonoBehaviour
                 float travel = content.rect.height - view.rect.height;
                 if (travel > 0f)
                 {
-                    float centre = 1f - (t.rect.anchorMin.y + t.rect.anchorMax.y) * 0.5f;  // from the top, share of content
-                    float fromTop = centre * content.rect.height - view.rect.height * 0.5f;
-                    scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(fromTop / travel);
+                    float fromTop = -content.InverseTransformPoint(t.rect.TransformPoint(t.rect.rect.center)).y;
+                    float top = fromTop + 40f - view.rect.height * 0.5f;  // a little low: the button is under the plate
+                    scroll.verticalNormalizedPosition = 1f - Mathf.Clamp01(top / travel);
                 }
             }
     }
@@ -119,6 +135,28 @@ public class AreaMap : MonoBehaviour
         cloud.gameObject.SetActive(false);
     }
 
+    void Update()
+    {
+        if (runButton == null || quickRun == null)
+            return;
+        KeepInside(runButton, (RectTransform)runButton.parent);
+        var b = new Vector3[4];
+        var v = new Vector3[4];
+        runButton.GetWorldCorners(b);
+        scroll.viewport.GetWorldCorners(v);
+        quickRun.SetActive(b[1].y < v[0].y || b[0].y > v[1].y);  // wholly below or above the view
+    }
+
+    // Slides the button sideways so it never reaches past the map's edges (areas near the edge).
+    static void KeepInside(RectTransform button, RectTransform area)
+    {
+        Vector3 local = area.InverseTransformPoint(button.position);
+        float half = button.rect.width * 0.5f;
+        float x = Mathf.Clamp(local.x, area.rect.xMin + half + EdgeMargin, area.rect.xMax - half - EdgeMargin);
+        if (!Mathf.Approximately(x, local.x))
+            button.anchoredPosition += new Vector2(x - local.x, 0f);
+    }
+
     void Refresh()
     {
         AreaData current = AreaProgress.Current(list);
@@ -130,14 +168,22 @@ public class AreaMap : MonoBehaviour
             t.picture.enabled = t.picture.sprite != null;  // the mystery stop is drawn in the background
             if (t.ring != null)
                 t.ring.SetActive(t.area != null && t.area == current);
-            string name = $"{i + 1}. {(t.area != null ? t.area.displayName : t.comingName)}";
-            if (t.area == null)
-                t.label.text = $"<b>{name}</b>\n<size=80%>Sắp có</size>";
-            else if (open)
-                t.label.text = $"<b>{name}</b>\n<size=80%>{(t.area == current ? "Đang chơi" : "Chạm để chọn")}</size>";
-            else
-                t.label.text = $"<b>{name}</b>\n<size=80%>Cấp {AreaProgress.LevelNeeded(t.area.order)} · " +
-                               $"{AreaProgress.CardsNeeded(t.area.order)} thẻ</size>";
+            bool playing = t.area != null && t.area == current;
+            t.label.text = t.area != null ? t.area.displayName : t.comingName;
+            if (t.plate != null)
+                t.plate.color = playing ? Playing : open ? Open : Locked;
+            if (t.padlock != null)
+                t.padlock.SetActive(!open);
+            if (playing && runButton != null)  // just under the plate
+            {
+                runButton.anchorMin = runButton.anchorMax = new Vector2((t.rect.anchorMin.x + t.rect.anchorMax.x) * 0.5f,
+                                                                        t.rect.anchorMin.y);
+                runButton.anchoredPosition = new Vector2(0f, -26f);
+                StreetData[] streets = t.area.catalog != null ? t.area.catalog.streets : null;
+                runInfo.text = streets != null
+                    ? $"{t.area.displayName} · {CardCollection.Count(streets)}/{streets.Length} thẻ"
+                    : t.area.displayName;
+            }
         }
     }
 }

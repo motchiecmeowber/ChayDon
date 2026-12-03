@@ -3,6 +3,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.UI;
 
 // Rebuilds the Run scene: scooter with swipe lanes, cargo, hits and horn, chase camera, morning light, a route with bends,
 // corner buildings and alley shortcuts, obstacles, AI traffic and the customer's stop, HUD with the route map and a
@@ -133,6 +134,7 @@ public static class RunSceneSetup
         cam.tag = "MainCamera";
         cam.farClipPlane = 250f;
         var chase = cam.gameObject.AddComponent<ChaseCamera>();
+        chase.maxVerticalFov = 82f;  // 1080x2340 and taller: keep the scooter close instead of showing more sky and road
 
         var lighting = new GameObject("Lighting").AddComponent<LightingController>();
         lighting.sun = sun;
@@ -234,11 +236,26 @@ public static class RunSceneSetup
         Set(session, "areas", areas);
         Set(session, "traffic", traffic);
         var intro = timer.gameObject.AddComponent<RunIntro>();
-        Set(intro, "chase", chase);
         Set(intro, "route", track);
         Set(intro, "popups", popups);
         Set(intro, "hud", hud);
         Set(session, "intro", intro);
+        // First-order hints on their own canvas, above the HUD and the popups
+        var coachCanvas = new GameObject("Coach", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+        coachCanvas.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
+        coachCanvas.GetComponent<Canvas>().sortingOrder = 20;
+        var coachScaler = coachCanvas.GetComponent<CanvasScaler>();
+        coachScaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        coachScaler.referenceResolution = new Vector2(360f, 780f);
+        coachScaler.matchWidthOrHeight = 0f;
+        coachCanvas.AddComponent<CanvasScaleByAspect>();
+        var runCoach = timer.gameObject.AddComponent<RunCoach>();
+        Set(runCoach, "coach", CoachBuilder.Build((RectTransform)coachCanvas.transform, HudBuilder.CreateFontAsset()));
+        Set(runCoach, "vehicle", player);
+        Set(runCoach, "route", track);
+        Set(runCoach, "horn", horn);
+        Set(runCoach, "hud", hud);
+        Set(runCoach, "popups", popups);
         var mapFeed = timer.gameObject.AddComponent<RouteMapFeed>();
         Set(mapFeed, "route", track);
         Set(mapFeed, "hud", hud);

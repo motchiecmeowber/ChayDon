@@ -2,9 +2,9 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Sổ Thẻ (GDD 6.2): the area's Memory Cards in a grid, owned ones in colour with their page count, missing ones
-// greyed. Tapping an owned card opens it: the front (street and area), then one page per question; < > turn the
-// pages, tapping outside closes it. The front art comes later (placeholder colour).
+// Sổ Ký Ức (GDD 5.1, 6.2): the area's Memory Cards in a grid, owned ones in colour with their page count, missing
+// ones greyed. Tapping an owned card opens it: the front (street and area), then one page per question; a swipe across
+// the card or the arrow buttons turn the pages, tapping outside or Back closes it. The front art comes later.
 public class CardBook : MonoBehaviour
 {
     static readonly Color Owned = new Color32(0x19, 0xA6, 0x3E, 0xFF);
@@ -26,6 +26,7 @@ public class CardBook : MonoBehaviour
     public TMP_Text viewCounter;
     public Button prev;
     public Button next;
+    public SwipePager pager;
 
     StreetData shown;
     int pageIndex;
@@ -36,6 +37,8 @@ public class CardBook : MonoBehaviour
         backdrop.onClick.AddListener(() => view.SetActive(false));
         prev.onClick.AddListener(() => Turn(-1));
         next.onClick.AddListener(() => Turn(1));
+        if (pager != null)
+            pager.Swiped += Turn;
     }
 
     public void Open()
@@ -68,7 +71,7 @@ public class CardBook : MonoBehaviour
             StreetData s = street;
             tile.onClick.AddListener(() => Show(s));
         }
-        header.text = $"Sổ Thẻ Ký Ức · {area}  {CardCollection.Count(streets)}/{streets.Length}";
+        header.text = $"Sổ Ký Ức · {area}  {CardCollection.Count(streets)}/{streets.Length}";
     }
 
     void Show(StreetData street)
@@ -93,7 +96,7 @@ public class CardBook : MonoBehaviour
         viewArea.text = shown.area;
         if (pageIndex == 0)
         {
-            viewBody.text = $"Đã mở {CardCollection.PageCount(shown)}/{n} trang thông tin.\nBấm › để đọc.";
+            viewBody.text = $"Đã mở {CardCollection.PageCount(shown)}/{n} trang thông tin.\nVuốt sang trái để đọc.";
             viewCounter.text = "Mặt trước";
             return;
         }

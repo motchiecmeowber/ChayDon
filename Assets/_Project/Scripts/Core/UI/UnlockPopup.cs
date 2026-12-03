@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // "Mở khu vực" (GDD 6.2): level needed, cards owned in the previous area, the full-card price and the price now;
-// Mở (when the level and the coins are enough) or Đóng.
+// Mở (when the level and the coins are enough); the round close button, a tap outside or Back closes it.
 public class UnlockPopup : MonoBehaviour
 {
     public TMP_Text title;
@@ -15,6 +15,7 @@ public class UnlockPopup : MonoBehaviour
     public TMP_Text status;
     public Button open;
     public Button close;
+    public Button backdrop;
 
     public event Action OpenPressed;
 
@@ -22,6 +23,7 @@ public class UnlockPopup : MonoBehaviour
     {
         open.onClick.AddListener(() => OpenPressed?.Invoke());
         close.onClick.AddListener(() => gameObject.SetActive(false));
+        backdrop.onClick.AddListener(() => gameObject.SetActive(false));
     }
 
     public void Show(string areaName, int levelNeeded, int playerLevel, int cardsOwned, int cardsNeeded, int fullPrice,

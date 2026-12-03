@@ -66,7 +66,7 @@ public static class HudBuilder
             Debug.LogError("[HudBuilder] TMP Essential Resources not found; import them from Window → TextMeshPro.");
     }
 
-    // Sprites: no mipmaps, transparent edges; pill and panel are 9-sliced around their rounded corners.
+    // Sprites: no mipmaps, transparent edges; pill, panel and frame are 9-sliced around their rounded corners.
     internal static void ConfigureSprites()
     {
         foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { SpritesFolder }))
@@ -80,7 +80,7 @@ public static class HudBuilder
             ti.filterMode = FilterMode.Bilinear;
             ti.textureCompression = TextureImporterCompression.Uncompressed;
             string file = System.IO.Path.GetFileNameWithoutExtension(path);
-            ti.spriteBorder = file == "ui_pill" ? new Vector4(63, 63, 63, 63) : file == "ui_panel" ? new Vector4(46, 46, 46, 46) : Vector4.zero;
+            ti.spriteBorder = file == "ui_pill" ? new Vector4(63, 63, 63, 63) : file == "ui_panel" || file == "ui_frame" ? new Vector4(46, 46, 46, 46) : Vector4.zero;
             ti.SaveAndReimport();
         }
     }
@@ -142,14 +142,15 @@ public static class HudBuilder
         Stretch(safe);
         safe.gameObject.AddComponent<SafeAreaFitter>();
 
-        // Pause: translucent round button
+        // Pause: translucent round button; it stops the order and opens Cài đặt
         RectTransform pause = Rect("Pause", safe);
-        Place(pause, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -10), new Vector2(46, 46));
+        Place(pause, new Vector2(0, 1), new Vector2(0, 1), new Vector2(12, -10), new Vector2(52, 52));
         Image pauseBg = Img(pause, S("circle"), DarkGlass, true);
         hud.pauseButton = pause.gameObject.AddComponent<Button>();
         hud.pauseButton.targetGraphic = pauseBg;
-        Child(pause, "Ring", S("ring"), new Color(1f, 1f, 1f, 0.35f), new Vector2(46, 46));
-        Child(pause, "Icon", S("pause"), Color.white, new Vector2(24, 24));
+        Touch(hud.pauseButton);
+        Child(pause, "Ring", S("ring"), new Color(1f, 1f, 1f, 0.35f), new Vector2(52, 52));
+        Child(pause, "Icon", S("pause"), Color.white, new Vector2(28, 28));
 
         // Timer, coins
         RectTransform timer = Rect("Timer", safe);
@@ -248,6 +249,26 @@ public static class HudBuilder
         var go = new GameObject(name, typeof(RectTransform));
         go.transform.SetParent(parent, false);
         return (RectTransform)go.transform;
+    }
+
+    // Mobile touch feedback: the button shrinks a little while pressed.
+    internal static Button Touch(Button button)
+    {
+        button.gameObject.AddComponent<PressScale>();
+        return button;
+    }
+
+    // Round cream button with an ink icon (close, page arrows); 44 px or more so a thumb hits it.
+    internal static Button IconButton(RectTransform rt, string icon, float size, Color ink, float rotation)
+    {
+        rt.sizeDelta = new Vector2(size, size);
+        Image bg = Img(rt, S("circle"), Cream, true);
+        rt.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -2);
+        RectTransform glyph = Child(rt, "Icon", S(icon), ink, new Vector2(size * 0.5f, size * 0.5f));
+        glyph.localEulerAngles = new Vector3(0f, 0f, rotation);
+        var button = rt.gameObject.AddComponent<Button>();
+        button.targetGraphic = bg;
+        return Touch(button);
     }
 
     internal static void Stretch(RectTransform rt)
