@@ -66,7 +66,7 @@ public class SceneLoader : MonoBehaviour
         loading = true;
         try
         {
-            yield return ScreenFade.Cover();
+            yield return ScreenFade.Cover(scene);
             while (scene != null)
             {
                 AsyncOperation op = SceneManager.LoadSceneAsync(scene);

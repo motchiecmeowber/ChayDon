@@ -36,12 +36,14 @@ public class ScreenFade : MonoBehaviour
             instance = null;
     }
 
-    // Covers the screen (taps blocked).
-    public static IEnumerator Cover()
+    // Covers the screen (taps blocked). Going to the main screen its music plays on; going anywhere else the cover is
+    // silent and the next scene starts its own music.
+    public static IEnumerator Cover(string next)
     {
         if (instance == null)
             yield break;
         instance.group.blocksRaycasts = true;
+        AudioManager.PlayMusic(next == "Home" ? Music.Home : Music.None);
         yield return instance.FadeTo(1f, FadeIn);
         instance.shownAt = Time.unscaledTime;
     }
@@ -70,7 +72,7 @@ public class ScreenFade : MonoBehaviour
 
     IEnumerator Loading(string scene)
     {
-        yield return Cover();
+        yield return Cover(scene);
         AsyncOperation op = SceneManager.LoadSceneAsync(scene);
         while (op != null && !op.isDone)
             yield return null;
