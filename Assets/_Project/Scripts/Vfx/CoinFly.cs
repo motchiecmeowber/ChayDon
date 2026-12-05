@@ -62,6 +62,7 @@ public class CoinFly : MonoBehaviour
             yield return null;
         }
         Destroy(go);
+        AudioManager.Play(Sfx.Coin, 0.5f);
         hud.SetCoins(Mathf.RoundToInt(Mathf.Lerp(before, after, (index + 1f) / Coins)));
         target.localScale = Vector3.one * 1.12f;  // bump; eased back below
         for (float t = 0f; t < 0.12f; t += Time.unscaledDeltaTime)

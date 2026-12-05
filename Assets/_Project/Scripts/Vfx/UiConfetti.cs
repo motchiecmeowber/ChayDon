@@ -17,7 +17,11 @@ public class UiConfetti : MonoBehaviour
 
     RectTransform[] pieces;
 
-    void OnEnable() => StartCoroutine(Burst());
+    void OnEnable()
+    {
+        AudioManager.Play(Sfx.LevelUp);
+        StartCoroutine(Burst());
+    }
 
     void OnDisable() => Clear();  // the coroutine stops with the banner; its pieces go too
 

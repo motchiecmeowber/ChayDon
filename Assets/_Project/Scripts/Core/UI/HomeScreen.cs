@@ -33,7 +33,11 @@ public class HomeScreen : MonoBehaviour
             settingsButton.onClick.AddListener(settings.Show);
     }
 
-    void Start() => Refresh();
+    void Start()
+    {
+        Refresh();
+        AudioManager.PlayMusic(Music.Home);
+    }
 
     // One press: the Run scene loads in the background.
     void StartRun()

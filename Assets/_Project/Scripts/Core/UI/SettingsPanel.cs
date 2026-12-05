@@ -39,7 +39,7 @@ public class SettingsPanel : MonoBehaviour
     public event Action HomePressed;
     public event Action ReplayPressed;
 
-    // Music and sound are kept for the audio still to come.
+    // Music and sound switches, read by AudioManager.
     public static bool MusicOn
     {
         get => PlayerPrefs.GetInt("music_enabled", 1) == 1;
@@ -57,8 +57,8 @@ public class SettingsPanel : MonoBehaviour
         close.onClick.AddListener(Hide);
         backdrop.onClick.AddListener(Hide);
         vibrate.button.onClick.AddListener(() => { Haptics.Enabled = !Haptics.Enabled; Haptics.ConfirmTick(); Refresh(); });
-        music.button.onClick.AddListener(() => { MusicOn = !MusicOn; Refresh(); });
-        sound.button.onClick.AddListener(() => { SoundOn = !SoundOn; Refresh(); });
+        music.button.onClick.AddListener(() => { MusicOn = !MusicOn; Refresh(); AudioManager.Refresh(); });
+        sound.button.onClick.AddListener(() => { SoundOn = !SoundOn; Refresh(); AudioManager.Refresh(); });
         if (home != null)
             home.onClick.AddListener(() => Ask("Về nhà?", "Đơn đang chạy sẽ bị bỏ. Bạn không mất xu nhưng cũng không " +
                                                "nhận được gì.", "Về nhà", () => HomePressed?.Invoke()));

@@ -109,6 +109,7 @@ public class AreaMap : MonoBehaviour
         if (pending == null || !AreaProgress.TryUnlock(list, pending.area))
             return;
         unlock.gameObject.SetActive(false);
+        AudioManager.Play(Sfx.Unlock);
         AreaProgress.Choose(pending.area);
         if (pending.cloud != null)
             StartCoroutine(Lift(pending.cloud));
