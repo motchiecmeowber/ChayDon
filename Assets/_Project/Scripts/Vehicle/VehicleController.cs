@@ -13,6 +13,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     const float LaneWidth = 3f, ExitClearBehind = 35f, ExitClearAhead = 10f;  // traffic cleared from the rejoin lane
     const float ExitWarning = 15f;  // metres before the exit mouth where traffic starts to see the scooter
     const float PullOverPause = 0.6f;
+    const float HoldBeforeForcing = 1f;  // standing at the stop this long, it moves over even with traffic beside
     const float PullOverClearBehind = 8f, PullOverClearAhead = 10f;  // gap needed beside the scooter to pull over  // seconds between lane changes when pulling over at the customer
     const float IntentWindow = 100f; // metres before a commit line where a swipe toward the alley asks to turn in
     const float AlleyLaneX = 0.85f, AlleyFade = 6f;  // alley sub-lanes ±0.85 m; eased in and out over 6 m at the mouths
@@ -36,6 +37,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     float stopAt = -1f, stopLength;         // pulling over at the customer
     int stopLane;
     float pullOverWait;                     // pause between lane changes while pulling over
+    float heldAtStop;                       // seconds standing at the stop still short of the customer's lane
     int nextShortcut;                       // index of the next shortcut ahead
     RouteBuilder.Shortcut alley;            // chosen alley, from the commit line until rejoining
     bool inAlley;                           // on the shortcut's path (lane runs included)
@@ -158,6 +160,7 @@ public class VehicleController : MonoBehaviour, IRouteFollower
     public void PullOver(float distance, int lane)
     {
         stopAt = distance;
+        heldAtStop = 0f;
         stopLength = Mathf.Max(1f, distance - Distance);
         stopLane = lane;
         // Traffic in the lanes the scooter will cross, up to the stop, moves out of the way or speeds off
@@ -250,8 +253,10 @@ public class VehicleController : MonoBehaviour, IRouteFollower
 
         CheckShortcut();
         pullOverWait -= dt;
+        // Standing at the stop but not yet in the customer's lane: after a moment it moves over anyway (it is not moving,
+        // so traffic beside it just passes)
         if (stopAt >= 0f && lanes.Lane != stopLane && !lanes.Moving && pullOverWait <= 0f &&
-            LaneFree(lanes.Lane + (stopLane > lanes.Lane ? 1 : -1)))
+            (LaneFree(lanes.Lane + (stopLane > lanes.Lane ? 1 : -1)) || heldAtStop > HoldBeforeForcing))
         {
             lanes.Shift(stopLane > lanes.Lane ? 1 : -1);  // one lane at a time, with a short pause between
             pullOverWait = PullOverPause;
@@ -367,6 +372,11 @@ public class VehicleController : MonoBehaviour, IRouteFollower
         if (left <= 0.05f)
         {
             Distance = stopAt;
+            if (lanes.Lane != stopLane || lanes.Moving)  // not at the parking spot yet: wait here, still moving over
+            {
+                heldAtStop += Time.deltaTime;
+                return 0f;
+            }
             Stopped = true;
             return 0f;
         }

@@ -21,6 +21,7 @@ public class Splash : MonoBehaviour
     void Start()
     {
         start = Time.unscaledTime;
+        AudioManager.PlayMusic(Music.Home);  // the main screen's music from the first frame; Home carries it on
         for (int i = items.Length - 1; i > 0; i--)  // which item goes above or below changes too
         {
             int j = Random.Range(0, i + 1);

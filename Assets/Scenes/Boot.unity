@@ -546,6 +546,83 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &659592353
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 659592355}
+  - component: {fileID: 659592354}
+  m_Layer: 0
+  m_Name: Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &659592354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 659592353}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4eb19c6d6af194548b88dd4c30e53c02, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  effects:
+  - {fileID: 8300000, guid: b9abd0d60b1d7444a9d9da21ad515cc2, type: 3}
+  - {fileID: 8300000, guid: b4b96eebf4567ac42be7fefc673d518d, type: 3}
+  - {fileID: 8300000, guid: 096653cffe641f746a13f407d16b4538, type: 3}
+  - {fileID: 8300000, guid: c16d81ec5a9072645ad6c015fe92f3eb, type: 3}
+  - {fileID: 8300000, guid: 9470a1de419a9054682c34884e995d90, type: 3}
+  - {fileID: 8300000, guid: dff4edb8df94a30438c80c851947dbe2, type: 3}
+  - {fileID: 8300000, guid: 1eee0548a19fda2438c530d84d071c1f, type: 3}
+  - {fileID: 8300000, guid: da26a0fc82521a945807419fb8e3d034, type: 3}
+  - {fileID: 8300000, guid: b4aaf0b94fce43f44a4b37730022d4be, type: 3}
+  - {fileID: 8300000, guid: 71cb4e7f90335fc45a79b9c83feb0e28, type: 3}
+  - {fileID: 8300000, guid: 4f441672fb29e144aaba0ee275f9add6, type: 3}
+  - {fileID: 8300000, guid: df1dd644d46daff499d1d5f0ac1cab04, type: 3}
+  - {fileID: 8300000, guid: 89ed41dbc563cde47949b134cce42370, type: 3}
+  - {fileID: 8300000, guid: ca151a5bd0bfc1549976c8641072daf8, type: 3}
+  - {fileID: 8300000, guid: 6064f9dd55bba2646a1e423d756af668, type: 3}
+  - {fileID: 8300000, guid: d00e9b082dca4c34c907b184c7bf67fb, type: 3}
+  - {fileID: 8300000, guid: 6b5e543f35233bb49b243024fa34438a, type: 3}
+  music:
+  - {fileID: 0}
+  - {fileID: 8300000, guid: 6158d75bd8d7cfc4888ac025735a81d2, type: 3}
+  - {fileID: 8300000, guid: ac1acb1637f077545a5f2e06c2d90a09, type: 3}
+  - {fileID: 8300000, guid: e9dab48e4da8f3e4ab24785fbebe92da, type: 3}
+  - {fileID: 8300000, guid: 7807cddda8ff7fd4f8d3a58a849b9692, type: 3}
+  - {fileID: 8300000, guid: 904c26fb347782b46a5194ebc28089e1, type: 3}
+  ambience:
+  - {fileID: 0}
+  - {fileID: 8300000, guid: 95cdfcaccf77c564cacbd3273634d699, type: 3}
+  - {fileID: 8300000, guid: 25da1d15b3572be4a9b77029d9cce60f, type: 3}
+  crowd: {fileID: 8300000, guid: d5bce9ed43f3cfb4fb68fcf7c1ac2be1, type: 3}
+  musicVolume: 0.55
+  ambienceVolume: 0.5
+  effectsVolume: 0.9
+--- !u!4 &659592355
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 659592353}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &680102306
 GameObject:
   m_ObjectHideFlags: 0
@@ -1058,7 +1135,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4281543211
   m_fontColor: {r: 0.16862746, g: 0.16470589, b: 0.2, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1071,7 +1148,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1487,7 +1564,7 @@ Canvas:
   m_OverridePixelPerfect: 0
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 100
@@ -1838,3 +1915,4 @@ SceneRoots:
   - {fileID: 266460174}
   - {fileID: 654428351}
   - {fileID: 1762828638}
+  - {fileID: 659592355}
