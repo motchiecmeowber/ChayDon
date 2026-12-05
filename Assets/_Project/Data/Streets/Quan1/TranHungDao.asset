@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8edf1883b40f50c45b39eb0e8bfd901f, type: 3}
+  m_Name: TranHungDao
+  m_EditorClassIdentifier: Assembly-CSharp::StreetData
+  area: "Qu\u1EADn 1"
+  streetName: "Tr\u1EA7n H\u01B0ng \u0110\u1EA1o"
+  houseNumbers: {x: 1, y: 200}
+  customer: "\xD4ng S\xE1u"
+  questions:
+  - code: 10a
+    prompt: "N\u0103m 1916, \u0111\u1EA1i l\u1ED9 S\xE0i G\xF2n\u2013Ch\u1EE3 L\u1EDBn
+      \u0111\u01B0\u1EE3c \u0111\u1ED5i t\xEAn theo m\u1ED9t v\u1ECB t\u01B0\u1EDBng
+      Ph\xE1p m\u1EDBi qua \u0111\u1EDDi. \u0110\u1EA1i l\u1ED9 khi \u0111\xF3 mang
+      t\xEAn n\xE0o?"
+    answers:
+    - "Galli\xE9ni"
+    - Bonard
+    - Charner
+    correct: 0
+    page: "\u0110\u1EA1i l\u1ED9 kh\xE1nh th\xE0nh ng\xE0y 9/12/1913 v\u1EDBi t\xEAn
+      S\xE0i G\xF2n\u2013Ch\u1EE3 L\u1EDBn, x\xE2y tr\xEAn v\xF9ng \u0111\u1EA7m
+      l\u1EA7y c\u0169 Marais Boresse. N\u0103m 1916, sau khi t\u01B0\u1EDBng Joseph
+      Galli\xE9ni qua \u0111\u1EDDi, \u0111\u1EA1i l\u1ED9 \u0111\u01B0\u1EE3c \u0111\u1ED5i
+      t\xEAn th\xE0nh Galli\xE9ni."
+    lead: "H\u1ED3i x\u01B0a \u0111\u1EA1i l\u1ED9 n\xE0y mang t\xEAn m\u1ED9t v\u1ECB
+      t\u01B0\u1EDBng Ph\xE1p \u0111\xF3. Con \u0111o\xE1n t\xEAn g\xEC?"
+    praise: "\u0110\xFAng, Galli\xE9ni! \xD4ng k\u1EC3 th\xEAm nghe."
+  - code: 10b
+    prompt: "Tr\u1EA7n H\u01B0ng \u0110\u1EA1o n\u1ED5i ti\u1EBFng v\xEC ba l\u1EA7n
+      \u0111\xE1nh b\u1EA1i qu\xE2n x\xE2m l\u01B0\u1EE3c n\xE0o?"
+    answers:
+    - "Qu\xE2n Minh"
+    - "Qu\xE2n M\xF4ng C\u1ED5"
+    - "Qu\xE2n Thanh"
+    correct: 1
+    page: "Tr\u1EA7n H\u01B0ng \u0110\u1EA1o l\xE0 anh h\xF9ng d\xE2n t\u1ED9c, ba
+      l\u1EA7n \u0111\xE1nh b\u1EA1i qu\xE2n M\xF4ng C\u1ED5 x\xE2m l\u01B0\u1EE3c.
+      N\u0103m 1952 \u0111o\u1EA1n t\u1EEB ph\u1ED1 Nancy t\u1EDBi ph\u1ED1 An B\xECnh
+      mang t\xEAn Tr\u1EA7n H\u01B0ng \u0110\u1EA1o; t\u1EEB n\u0103m 1955 t\xEAn
+      n\xE0y d\xF9ng cho c\u1EA3 \u0111\u1EA1i l\u1ED9 n\u1ED1i trung t\xE2m S\xE0i
+      G\xF2n v\u1EDBi Ch\u1EE3 L\u1EDBn."
+    lead: "Ng\u01B0\u1EDDi \u0111\u01B0\u1EE3c \u0111\u1EB7t t\xEAn cho con \u0111\u01B0\u1EDDng
+      n\xE0y n\u1ED5i ti\u1EBFng v\xEC ba l\u1EA7n \u0111\xE1nh b\u1EA1i gi\u1EB7c
+      n\xE0o, con c\xF2n nh\u1EDB kh\xF4ng?"
+    praise: "\u0110\xFAng, qu\xE2n M\xF4ng C\u1ED5! \xD4ng k\u1EC3 th\xEAm nghe."

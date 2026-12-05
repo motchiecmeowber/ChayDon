@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5cdba1b18071c446b8f5d9fc55aae23, type: 3}
+  m_Name: DoGom
+  m_EditorClassIdentifier: Assembly-CSharp::CargoData
+  displayName: "\u0110\u1ED3 g\u1ED1m"
+  shopName: "Ti\u1EC7m g\u1ED1m C\xF4 T\u01B0"
+  damageHint: "G\u1ED1m n\u1EE9t khi x\xF3c, v\u1EE1 khi va m\u1EA1nh"
+  orderLine: "C\xF4 Ba: \u201CG\u1ED1m c\xF4 T\u01B0 d\u1EC5 n\u1EE9t l\u1EAFm, n\xE9
+    \u1ED5 g\xE0, c\u1EA7m nh\u1EB9 tay nghen!\u201D"
+  shop: {fileID: 62097771275012402, guid: a437a925f8c9aaf4aab9aee040ee8fa0, type: 3}
+  shopkeeper: "C\xF4 T\u01B0"
+  pickupLine: "C\u1EA7m nh\u1EB9 tay nghe con! G\u1EB7p \u1ED5 g\xE0 th\xEC n\xE9,
+    x\xF3c l\xE0 n\u1EE9t li\u1EC1n \u0111\xF3."
+  icon: {fileID: 21300000, guid: 40e06cee1eb612743aefc20382d95384, type: 3}
+  unlockLevel: 3
+  routeLength: 2800
+  decayTime: 0
+  joltSensitivity: 0.25
+  hitDamage: 20
+  potholeDamage: 6
+  timeLimit: 305
+  basePay: 60
+  baseExp: 24
+  carrier: {fileID: 317072233981407544, guid: 7721370bd27dc15429f38bdfc62fddd2, type: 3}
+  stages:
+  - {fileID: 8414032727263748080, guid: 966290984506f6e4ba5ea17032af9e45, type: 3}
+  - {fileID: 5955994196463664821, guid: fae6ac19b8e85fa4f8495997e9459183, type: 3}
+  - {fileID: 6199434853111766704, guid: cad6280b13f9970498a17b465beea5d0, type: 3}
+  count: 1

@@ -1,0 +1,73 @@
+# C# code rules; used by VS Code (C# Dev Kit) and Tools/CodeCheck/check-code.ps1.
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.cs]
+indent_size = 4
+
+# Layout: braces on their own line, System usings first
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_indent_case_contents_when_block = false
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+# Spacing
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_space_after_cast = false
+csharp_space_around_binary_operators = before_and_after
+
+# Style: omit default "private"; => only for one-line members
+dotnet_style_require_accessibility_modifiers = omit_if_default:warning
+csharp_style_expression_bodied_methods = when_on_single_line:silent
+csharp_style_expression_bodied_properties = true:silent
+csharp_prefer_braces = when_multiline:silent
+
+# Naming: PascalCase types, members, constants; camelCase private fields, locals, parameters; public fields free
+dotnet_naming_symbols.types_and_members.applicable_kinds = class, struct, interface, enum, method, property, event, delegate
+dotnet_naming_symbols.static_readonly.applicable_kinds = field
+dotnet_naming_symbols.static_readonly.required_modifiers = static, readonly
+dotnet_naming_symbols.constants.applicable_kinds = field
+dotnet_naming_symbols.constants.required_modifiers = const
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private, protected, protected_internal, private_protected
+dotnet_naming_symbols.locals_and_parameters.applicable_kinds = parameter, local
+
+dotnet_naming_style.pascal.capitalization = pascal_case
+dotnet_naming_style.camel.capitalization = camel_case
+
+# static readonly: either case (colors PascalCase, tables camelCase)
+dotnet_naming_rule.static_readonly_free.symbols = static_readonly
+dotnet_naming_rule.static_readonly_free.style = camel
+dotnet_naming_rule.static_readonly_free.severity = none
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_rule.constants_pascal.severity = warning
+dotnet_naming_rule.types_and_members_pascal.symbols = types_and_members
+dotnet_naming_rule.types_and_members_pascal.style = pascal
+dotnet_naming_rule.types_and_members_pascal.severity = warning
+dotnet_naming_rule.private_fields_camel.symbols = private_fields
+dotnet_naming_rule.private_fields_camel.style = camel
+dotnet_naming_rule.private_fields_camel.severity = warning
+dotnet_naming_rule.locals_camel.symbols = locals_and_parameters
+dotnet_naming_rule.locals_camel.style = camel
+dotnet_naming_rule.locals_camel.severity = warning
+
+# Severities reported by the checker
+dotnet_diagnostic.IDE0055.severity = warning    # formatting
+dotnet_diagnostic.IDE1006.severity = warning    # naming
+dotnet_diagnostic.IDE0040.severity = warning    # accessibility modifiers
+dotnet_diagnostic.IDE0065.severity = warning    # using placement
+dotnet_diagnostic.IDE0005.severity = warning    # unused using
+dotnet_diagnostic.CS0168.severity = warning     # unused local
+dotnet_diagnostic.CS0219.severity = warning     # assigned, never used
+dotnet_diagnostic.IDE0051.severity = none       # Unity calls messages by name
+dotnet_diagnostic.IDE0052.severity = none       # same
+dotnet_diagnostic.IDE0044.severity = none       # serialized fields stay writable
+dotnet_diagnostic.CS0649.severity = none        # set in the Inspector

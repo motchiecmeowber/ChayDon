@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8edf1883b40f50c45b39eb0e8bfd901f, type: 3}
+  m_Name: TonDucThang
+  m_EditorClassIdentifier: Assembly-CSharp::StreetData
+  area: "Qu\u1EADn 1"
+  streetName: "T\xF4n \u0110\u1EE9c Th\u1EAFng"
+  houseNumbers: {x: 1, y: 200}
+  customer: "Anh Kh\u1EA3i"
+  questions:
+  - code: 9a
+    prompt: "\xD4ng T\xF4n \u0110\u1EE9c Th\u1EAFng t\u1EEBng gi\u1EEF ch\u1EE9c
+      v\u1EE5 n\xE0o?"
+    answers:
+    - "Ch\u1EE7 t\u1ECBch n\u01B0\u1EDBc"
+    - "Th\u1EE7 t\u01B0\u1EDBng"
+    - "T\u1ED5ng B\xED th\u01B0"
+    correct: 0
+    page: "Con \u0111\u01B0\u1EDDng mang t\xEAn Ch\u1EE7 t\u1ECBch T\xF4n \u0110\u1EE9c
+      Th\u1EAFng, ng\u01B0\u1EDDi sau n\xE0y l\xE3nh \u0111\u1EA1o phong tr\xE0o
+      c\xF4ng nh\xE2n S\xE0i G\xF2n."
+    lead: "\xD4ng T\xF4n \u0110\u1EE9c Th\u1EAFng t\u1EEBng gi\u1EEF ch\u1EE9c v\u1EE5
+      n\xE0o, con c\xF2n nh\u1EDB kh\xF4ng?"
+    praise: "\u0110\xFAng, Ch\u1EE7 t\u1ECBch n\u01B0\u1EDBc. Anh k\u1EC3 th\xEAm
+      nh\xE9."
+  - code: 9b
+    prompt: "N\u01A1i \xF4ng h\u1ECDc ngh\u1EC1 v\xE0 l\xE0m th\u1EE3, g\u1EA7n \u0111\u1EA7u
+      con \u0111\u01B0\u1EDDng n\xE0y, l\xE0 n\u01A1i n\xE0o?"
+    answers:
+    - "Ch\u1EE3 B\u1EBFn Th\xE0nh"
+    - "X\u01B0\u1EDFng Ba Son"
+    - "Nh\xE0 th\u1EDD \u0110\u1EE9c B\xE0"
+    correct: 1
+    page: "Thanh ni\xEAn T\xF4n \u0110\u1EE9c Th\u1EAFng h\u1ECDc tr\u01B0\u1EDDng
+      c\u01A1 kh\xED \xC1 Ch\xE2u (ti\u1EC1n th\xE2n c\u1EE7a tr\u01B0\u1EDDng Cao
+      Th\u1EAFng) t\u1EEB 1915 \u0111\u1EBFn 1917, v\u1EEBa h\u1ECDc v\u1EEBa l\xE0m
+      th\u1EE3 \u1EDF x\u01B0\u1EDFng c\u01A1 kh\xED Ba Son. Ng\xE0y 12/8/1993, x\u01B0\u1EDFng
+      c\u01A1 kh\xED trong khu Ba Son \u0111\u01B0\u1EE3c x\u1EBFp h\u1EA1ng di t\xEDch
+      qu\u1ED1c gia v\u1EDBi t\xEAn \u0111\u1ECBa \u0111i\u1EC3m l\u01B0u ni\u1EC7m
+      Ch\u1EE7 t\u1ECBch T\xF4n \u0110\u1EE9c Th\u1EAFng. Ba Son c\xF3 g\u1ED1c t\u1EEB
+      x\u01B0\u1EDFng th\u1EE7y do Nguy\u1EC5n \xC1nh l\u1EADp t\u1EEB n\u0103m 1790."
+    lead: "H\u1ED3i tr\u1EBB \xF4ng h\u1ECDc ngh\u1EC1 v\xE0 l\xE0m th\u1EE3 g\u1EA7n
+      \u0111\u1EA7u con \u0111\u01B0\u1EDDng n\xE0y. Ch\u1ED7 \u0111\xF3 l\xE0 n\u01A1i
+      n\xE0o?"
+    praise: "Chu\u1EA9n, x\u01B0\u1EDFng Ba Son. Anh k\u1EC3 th\xEAm nh\xE9."

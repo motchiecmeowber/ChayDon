@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8edf1883b40f50c45b39eb0e8bfd901f, type: 3}
+  m_Name: PhamNguLao
+  m_EditorClassIdentifier: Assembly-CSharp::StreetData
+  area: "Qu\u1EADn 1"
+  streetName: "Ph\u1EA1m Ng\u0169 L\xE3o"
+  houseNumbers: {x: 1, y: 200}
+  customer: "Ch\u1ECB Vy"
+  questions:
+  - code: 11a
+    prompt: "Ph\u1EA1m Ng\u0169 L\xE3o l\xE0 t\u01B0\u1EDBng c\u1EE7a tri\u1EC1u
+      \u0111\u1EA1i n\xE0o?"
+    answers:
+    - "Tri\u1EC1u L\xEA"
+    - "Tri\u1EC1u Nguy\u1EC5n"
+    - "Tri\u1EC1u Tr\u1EA7n"
+    correct: 2
+    page: "Ph\u1EA1m Ng\u0169 L\xE3o l\xE0 m\u1ED9t t\u01B0\u1EDBng c\u1EE7a tri\u1EC1u
+      Tr\u1EA7n. \u0110\u01B0\u1EDDng d\xE0i kho\u1EA3ng 1,2 km, mang t\xEAn \xF4ng
+      t\u1EEB n\u0103m 1955; tr\u01B0\u1EDBc \u0111\xF3 l\xE0 ph\u1ED1 Colonel Grimaud
+      (1917 \u0111\u1EBFn 1955)."
+    lead: "Ph\u1EA1m Ng\u0169 L\xE3o l\xE0 t\u01B0\u1EDBng \u0111\u1EDDi n\xE0o ha,
+      con bi\u1EBFt kh\xF4ng?"
+    praise: "Chu\u1EA9n, \u0111\u1EDDi Tr\u1EA7n! Ch\u1ECB k\u1EC3 th\xEAm nha."
+  - code: 11b
+    prompt: "Khu ph\u1ED1 quanh \u0111\u01B0\u1EDDng Ph\u1EA1m Ng\u0169 L\xE3o ng\xE0y
+      nay n\u1ED5i ti\u1EBFng l\xE0 khu g\xEC?"
+    answers:
+    - "Khu du l\u1ECBch ba l\xF4"
+    - "Khu ch\u1EE3 hoa"
+    - "Khu l\xE0ng ngh\u1EC1 g\u1ED1m"
+    correct: 0
+    page: "Ng\u01B0\u1EDDi Ph\xE1p x\xE2y con \u0111\u01B0\u1EDDng b\xEAn c\u1EA1nh
+      ga xe l\u1EEDa th\u1EE9 hai c\u1EE7a S\xE0i G\xF2n; n\u0103m 1978 ga chuy\u1EC3n
+      \u0111i v\xE0 khu \u0111\u1EA5t c\u0169 th\xE0nh c\xF4ng vi\xEAn 23 Th\xE1ng
+      9. C\xF9ng v\u1EDBi B\xF9i Vi\u1EC7n, \u0110\u1EC1 Th\xE1m v\xE0 \u0110\u1ED7
+      Quang \u0110\u1EA9u, \u0111\u01B0\u1EDDng t\u1EA1o th\xE0nh khu ph\u1ED1 du
+      l\u1ECBch ba l\xF4."
+    lead: "Kh\xE1ch ba l\xF4 \u1EDF \u0111\xE2y \u0111\xF4ng l\u1EAFm. Con \u0111o\xE1n
+      khu ph\u1ED1 n\xE0y gi\u1EDD n\u1ED5i ti\u1EBFng l\xE0 khu g\xEC?"
+    praise: "\u0110\xFAng, khu du l\u1ECBch ba l\xF4! Ch\u1ECB k\u1EC3 th\xEAm nha."
