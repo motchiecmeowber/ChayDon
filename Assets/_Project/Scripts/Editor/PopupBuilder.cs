@@ -385,7 +385,7 @@ public static class PopupBuilder
         v.enableAutoSizing = true;
         v.fontSizeMin = 12;
         v.fontSizeMax = v.fontSize;
-        v.overflowMode = TextOverflowModes.Ellipsis;
+        v.overflowMode = TextOverflowModes.Truncate;  // the font has no ellipsis; auto-size makes it fit anyway
         v.alignment = TextAlignmentOptions.MidlineRight;
         v.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         return v;

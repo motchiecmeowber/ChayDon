@@ -53,3 +53,6 @@ desktop.ini
 
 # Python cache of the Blender and map tools
 __pycache__/
+
+# Unity Android build temp
+.utmp/

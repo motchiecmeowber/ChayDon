@@ -31,6 +31,9 @@ public class SummaryPopup : MonoBehaviour
     // 'progress' is the share of the current level's EXP already earned (0..1); newCard null = no card.
     public void Fill(int coinsEarned, int playerLevel, int expGained, float progress, string newCard, bool leveledUp = false)
     {
+        var confetti = levelUp.GetComponent<UiConfetti>();
+        if (leveledUp && confetti != null)
+            confetti.Arm();  // its sound and burst play when the summary shows the banner
         levelUp.SetActive(leveledUp);
         coins.text = $"+{coinsEarned} xu";
         level.text = $"Cấp {playerLevel}";

@@ -2,8 +2,9 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Level up: on the "Lên cấp!" banner; each time it shows, a burst of paper confetti in the game's colours shoots up
-// from it and flutters down over the summary card.
+// Level up: on the "Lên cấp!" banner; when the summary reports a level up (Arm) and the banner shows, a burst of paper
+// confetti in the game's colours shoots up from it and flutters down over the summary card, with the level-up sound.
+// Unarmed (the popups switching on and off as the run scene loads) it stays silent.
 public class UiConfetti : MonoBehaviour
 {
     const int Pieces = 46;
@@ -16,9 +17,16 @@ public class UiConfetti : MonoBehaviour
     };
 
     RectTransform[] pieces;
+    bool armed;
+
+    // The next time the banner shows is a real level up.
+    public void Arm() => armed = true;
 
     void OnEnable()
     {
+        if (!armed)
+            return;
+        armed = false;
         AudioManager.Play(Sfx.LevelUp);
         StartCoroutine(Burst());
     }

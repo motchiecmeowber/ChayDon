@@ -81,6 +81,13 @@ public class AudioManager : MonoBehaviour
             instance.effectsSource.PlayOneShot(clip, volume * instance.effectsVolume);
     }
 
+    // Cuts the effects still playing (a long one like LevelUp must not run on under the loading cover).
+    public static void StopEffects()
+    {
+        if (instance != null)
+            instance.effectsSource.Stop();
+    }
+
     // Changes the music with a crossfade; a short track (Win, Fail) plays once.
     public static void PlayMusic(Music track)
     {
