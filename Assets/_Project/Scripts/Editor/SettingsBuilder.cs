@@ -3,7 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // Builds the Cài đặt panel: dim backdrop, cream card with a round close button, three icon switches (vibration,
-// music, sound) and, in a run, two round icon buttons with a small label (Về nhà, Chơi lại).
+// music, sound) and, in a run, two round icon buttons with a small label (Về nhà, Chơi lại); on the main screen a
+// pill for Đổi tên (the leaderboard name).
 public static class SettingsBuilder
 {
     static readonly Color Ink = new Color32(0x2B, 0x2A, 0x33, 0xFF);
@@ -25,7 +26,7 @@ public static class SettingsBuilder
 
         RectTransform card = HudBuilder.Rect("Card", root);
         HudBuilder.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                         new Vector2(300, inRun ? 330 : 220));
+                         new Vector2(300, inRun ? 330 : 290));
         HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), HudBuilder.Cream, true), 46f / 20f);
         card.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -5);
         RectTransform title = HudBuilder.Rect("Title", card);
@@ -48,6 +49,11 @@ public static class SettingsBuilder
             panel.home = Round(card, font, "Home", "house", "Về nhà", -66f, new Color32(0xFF, 0x65, 0x00, 0xFF), Color.white);
             panel.replay = Round(card, font, "Replay", "replay", "Chơi lại", 66f, HudBuilder.Blue, Color.white);
             BuildConfirm(root, font, panel);
+        }
+        else
+        {
+            panel.rename = Pill(card, font, "Rename", "Đổi tên xếp hạng", 0f, HudBuilder.Blue, out _);
+            ((RectTransform)panel.rename.transform).sizeDelta = new Vector2(220, 52);
         }
         root.gameObject.AddComponent<BackButton>().press = panel.close;
         root.gameObject.SetActive(false);

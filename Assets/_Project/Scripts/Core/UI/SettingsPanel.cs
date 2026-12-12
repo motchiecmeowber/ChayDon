@@ -5,7 +5,8 @@ using UnityEngine.UI;
 
 // Cài đặt: switches for vibration, music and sound; in a run also Về nhà and Chơi lại, each asked once more in a small
 // confirm card first (the order in progress is dropped). The close button, a tap outside or Back closes it (in a run
-// that resumes the order). Opened from the gear on the main screen and from the pause button in a run.
+// that resumes the order). Opened from the gear on the main screen and from the pause button in a run. On the main
+// screen it also has Đổi tên, the name shown on the leaderboard.
 public class SettingsPanel : MonoBehaviour
 {
     [Serializable]
@@ -24,6 +25,7 @@ public class SettingsPanel : MonoBehaviour
     public Switch vibrate, music, sound;
     public Button home;    // only in a run
     public Button replay;  // only in a run
+    public Button rename;  // only on the main screen
 
     [Header("Confirm card (only in a run)")]
     public GameObject confirm;
@@ -38,6 +40,7 @@ public class SettingsPanel : MonoBehaviour
     public event Action Closed;
     public event Action HomePressed;
     public event Action ReplayPressed;
+    public event Action RenamePressed;
 
     // Music and sound switches, read by AudioManager.
     public static bool MusicOn
@@ -65,6 +68,12 @@ public class SettingsPanel : MonoBehaviour
         if (replay != null)
             replay.onClick.AddListener(() => Ask("Chơi lại đơn này?", "Đơn sẽ bắt đầu lại từ đầu, thời gian và hàng " +
                                                  "như lúc mới nhận.", "Chơi lại", () => ReplayPressed?.Invoke()));
+        if (rename != null)
+            rename.onClick.AddListener(() =>
+            {
+                Hide();
+                RenamePressed?.Invoke();
+            });
         if (confirm != null)
         {
             confirmNo.onClick.AddListener(() => confirm.SetActive(false));
