@@ -104,7 +104,7 @@ public static class BootSceneSetup
     }
 
     // The cover between scenes (ScreenFade, kept for the whole session): the splash background with a hopping delivery
-    // pin over "Đang tải…" in the middle.
+    // pin over "Đang tải..." in the middle.
     static void BuildFade()
     {
         TMPro.TMP_FontAsset font = HudBuilder.CreateFontAsset();
@@ -133,7 +133,7 @@ public static class BootSceneSetup
             fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
             fit.aspectRatio = bgSprite.rect.width / bgSprite.rect.height;
         }
-        // Pin hopping just above "Đang tải…", the pair centred on the screen
+        // Pin hopping just above "Đang tải...", the pair centred on the screen
         RectTransform middle = HudBuilder.Rect("Middle", rt);
         HudBuilder.Place(middle, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(220, 100));
         RectTransform hop = HudBuilder.Rect("PinSpot", middle);
@@ -143,7 +143,7 @@ public static class BootSceneSetup
         HudBuilder.Img(fade.pin, HudBuilder.S("pin"), Color.white, false).preserveAspect = true;
         RectTransform loading = HudBuilder.Rect("Loading", middle);
         HudBuilder.Place(loading, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(220, 36));
-        HudBuilder.Text(loading, font, null, 24, Ink, TMPro.TextAlignmentOptions.Center, "Đang tải…");
+        HudBuilder.Text(loading, font, null, 24, Ink, TMPro.TextAlignmentOptions.Center, "Đang tải...");
     }
 
     // A picture 'width' px wide centred at 'anchor', its height from the picture's own shape.
