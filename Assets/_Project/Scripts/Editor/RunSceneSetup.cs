@@ -51,8 +51,13 @@ public static class RunSceneSetup
     static readonly string[] AlleyBends = { "Duong/Hem_CongTrai_45", "Duong/Hem_CongPhai_45" };
     // Alley houses: only ones with nothing in front reaching into the alley (no parked scooters, tables, barber
     // chairs, goods or hanging snacks), so both alley sub-lanes stay clear.
+    // Alley houses, with the small shops and eateries of an alley among them (coffee, cơm tấm, barber, repairs, grocery)
     static readonly string[] AlleyHouses = { "Hem/NhaHem_1", "Hem/NhaHem_2", "Hem/NhaHem_3", "Hem/NhaHem_4", "Hem/NhaHem_5",
-                                             "Hem/NhaHem_Co", "Hem/NhaHem_Tret_1", "Hem/NhaHem_Tret_2" };
+                                             "Hem/NhaHem_Co", "Hem/NhaHem_Tret_1", "Hem/NhaHem_Tret_2",
+                                             "Hem/HemQuan_CaPhe", "Hem/HemQuan_CaPhe_MaiBang", "Hem/HemQuan_ComTam",
+                                             "Hem/HemQuan_ComTam_Rong", "Hem/HemQuan_ComTam_Tret", "Hem/HemTiem_CatToc",
+                                             "Hem/HemTiem_CatToc_MaiBang", "Hem/HemTiem_SuaXe", "Hem/HemTiem_SuaXe_Tret",
+                                             "Hem/HemTiem_TapHoa", "Hem/HemTiem_TapHoa_Tret" };
     const string CommitLinePath = "Assets/_Project/Art/Materials/M_CommitLine.mat";
     const string PaletteMaterialPath = "Assets/_Project/Art/Materials/M_Palette_LowPoly.mat";
     const string BeaconPath = "Assets/_Project/Art/Materials/M_Beacon.mat";
@@ -180,7 +185,9 @@ public static class RunSceneSetup
         SetArray(obstacles, "puddles", Puddles);
         SetArray(obstacles, "alleyBlocks", AlleyBlocks);
         SetArray(obstacles, "alleyPeople", AlleyPeople);
-        SetArray(obstacles, "alleyRiders", new[] { "XeAI/XeSo_A1", "XeAI/XeSo_B2", "XeAI/XeMayAI_1", "XeAI/XeMayAI_2", "XeAI/XeTayGaLon_1" });
+        SetArray(obstacles, "alleyVendors", new[] { "Nguoi/NguoiDiBo_4", "Nguoi/NguoiDiBo_6", "Nguoi/NguoiGanhHang" });
+        SetArray(obstacles, "alleyRiders", new[] { "XeAI/XeSo_A1", "XeAI/XeSo_B2", "XeAI/XeMayAI_1", "XeAI/XeMayAI_2", "XeAI/XeTayGaLon_1",
+                                                   "XeAI/XeHaiNguoi_A2", "XeAI/XeHaiNguoi_B2", "XeAI/XeDap_1", "XeAI/XeDap_2" });
         Set(obstacles, "alleyPole", Load("Pho/CotDien"));
         Set(obstacles, "alleyWires", Load("Hem/DayDien_Hem"));
 
@@ -201,6 +208,7 @@ public static class RunSceneSetup
         SetArray(track, "alleyHouses", AlleyHouses);
         Set(track, "commitLine", CommitLineMaterial());
         Set(track, "beaconMaterial", CellMaterial(BeaconPath, OrangeCell, new Color(1f, 0.54f, 0.24f) * 1.5f));
+        Set(traffic, "signalMaterial", AssetDatabase.LoadAssetAtPath<Material>(BeaconPath));  // bus and truck blinkers
         Set(track, "groundMaterial", CellMaterial(GroundPath, SidewalkCell, null));
         SetArray(track, "houses", Houses);
         SetArray(track, "tallProps", TallProps);
@@ -213,12 +221,39 @@ public static class RunSceneSetup
         SetArray(track, "alleyFillers", new[] { "Hem/MieuNho", "Hem/XeMayDau_1", "Hem/XeMayDau_2", "Hem/XeNuocMia",
                                                 "Nguoi/NguoiNgoiGhe_1", "Nguoi/NguoiNgoiGhe_2" });
         SetArray(track, "pedestrians", Pedestrians);
+        SetArray(track, "landmarksLarge", new[] { "Pho/BaoTang", "Pho/BenhVien", "Pho/TruongHoc", "Pho/ToaNha_PhapThuoc", "Pho/TTTM_Plaza" });
+        SetArray(track, "landmarksSmall", new[] { "Pho/BietThu_Phap", "Pho/BietThu_Phap_2", "Pho/BietThu_Phap_3", "Pho/BietThu_Phap_4",
+                                                  "Pho/NhaSanVuon", "Pho/NhaSanVuon_2", "Pho/NhaSanVuon_3", "Pho/NhaSanVuon_4" });
+        SetArray(track, "landmarksTower", new[] { "Pho/CaoOc_Kinh" });
+        Set(track, "garden20", Load("Duong/KhuonVien_20m"));
+        Set(track, "garden32", Load("Duong/KhuonVien_32m"));
+        Set(track, "parkLawn", Load("CongVien/ThamCo_20m"));
+        Set(track, "parkFountain", Load("CongVien/DaiPhunNuoc"));
+        Set(track, "parkBench", Load("CongVien/GheDa"));
+        Set(track, "parkLamp", Load("CongVien/DenCongVien"));
+        Set(track, "parkFlowers", Load("CongVien/BonHoa"));
+        Set(track, "parkTree", Load("CongVien/CayBang"));
+        Set(track, "parkFence", Load("CongVien/HangRao_4m"));
+        // Sidewalk eateries from the Asian Street Food pack (Asset Store sampler, not in git: none if not imported)
+        SetObjects(track, "eateryStools", Pack("Furniture/SM_Furniture_StoolLow_Blue_01", "Furniture/SM_Furniture_StoolLow_Cyan_01",
+                                               "Furniture/SM_Furniture_StoolLow_Red_01", "Furniture/SM_Furniture_StoolLow_Yellow_01"));
+        SetObjects(track, "eateryTables", Pack("Furniture/SM_Furniture_TableLow_Blue_01", "Furniture/SM_Furniture_TableLow_Red_01",
+                                               "Furniture/SM_Furniture_TableLow_Rectangular_Blue_01"));
+        SetObjects(track, "eateryTableTops", Pack("Cook/SM_Cook_PhoBowl_Full_01", "Cook/SM_Cook_PhoBowl_Empty_01",
+                                                  "Cook/SM_Cook_SideBowl_Lime_01", "Cook/SM_Cook_Chopsticks_01",
+                                                  "Cook/SM_Cook_CondimentCaddy_01", "Cook/SM_Cook_NapkinBox_01",
+                                                  "Cook/SM_Cook_SauceBottle_Chili_01", "Cook/SM_Cook_HerbTray_Green_01",
+                                                  "Clutter/SM_Clutter_Bottle_Amber_01"));
         Set(player, "route", track);
         Set(traffic, "route", track);
         Set(junctionTraffic, "route", track);
         var stop = player.gameObject.AddComponent<DeliveryStop>();
         Set(stop, "route", track);
         Set(stop, "vehicle", player);
+        var deliveryCamera = cam.gameObject.AddComponent<DeliveryCamera>();  // frames shipper and customer at the door
+        Set(deliveryCamera, "chase", chase);
+        Set(deliveryCamera, "route", track);
+        Set(deliveryCamera, "vehicle", player);
 
         // HUD, popups and the run driver (order, countdown, clock, summary or cancel) until the Delivery module.
         var hudAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{Prefabs}/UI/Hud.prefab");
@@ -590,6 +625,21 @@ public static class RunSceneSetup
             list.GetArrayElementAtIndex(i).objectReferenceValue =
                 AssetDatabase.LoadAssetAtPath<GameObject>(AssetDatabase.GUIDToAssetPath(guids[i]));
         so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    // Prefabs of the Asian Street Food pack that are imported (missing ones are skipped).
+    static Object[] Pack(params string[] names)
+    {
+        var found = new System.Collections.Generic.List<Object>();
+        foreach (string n in names)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/AsianStreetFoodPack/Prefabs/{n}.prefab");
+            if (go != null)
+                found.Add(go);
+        }
+        if (found.Count == 0)
+            Debug.Log("[RunSceneSetup] Asian Street Food pack not imported: no sidewalk eateries.");
+        return found.ToArray();
     }
 
     static void SetObjects(Object target, string field, Object[] values)

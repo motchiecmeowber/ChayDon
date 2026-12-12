@@ -26,6 +26,14 @@ public class RouteBuilder : MonoBehaviour
     const float GateScale = 0.8f;        // the gate model is 5.6 m wide; scaled so its posts stand at the alley's edges
     const float GapChance = 0.35f;       // share of alley houses followed by a narrow gap (0.4–1.4 m)
     const float FillerSpacing = 3f;
+    const float EateryInset = 1.0f, EateryHalf = 1.2f;  // table this far out from the facade; stretch walkers avoid
+    const float ShopFrontDepth = 1.5f;  // how far an alley shop's wares reach out from its facade
+    const float ShopFrontClear = 6f;    // no other alley obstacle this close to a shop front (0.5 s at full speed)
+    const float ShopFrontEdge = 1f;     // walkers on the shop's side keep this far off its wares
+    const float ShopFrontGap = 6f;      // no shop front across the alley within this of another (0.5 s at full speed)
+    const float AlleyShopShare = 0.3f;  // share of alley house spots meant for a shop or eatery
+    const float GardenDepth = 8f;  // a front garden's depth; the building stands behind it
+    const float ParkLength = 40f, ParkTile = 20f;  // a park: two 20 m lawn tiles along the road
     const int MaxMisfits = 3;            // shortcut tries that may fail before the route goes on without more
     const float WalkerClearDepth = 0.4f; // a shop reaching further onto the sidewalk than this is in the walkers' way
     const float MinWalk = 4f;            // shortest free stretch a walker paces      // sidewalk props where a main-road house cannot fit beside an alley
@@ -108,6 +116,31 @@ public class RouteBuilder : MonoBehaviour
     [Tooltip("Bus shelter on the right sidewalk, about every busStopSpacing metres.")]
     [SerializeField] GameObject busStop;
     [SerializeField] float busStopSpacing = 350f;
+    [Header("Landmarks and parks (one side of some straights)")]
+    [SerializeField, Range(0f, 1f)] float landmarkShare = 0.22f;
+    [Tooltip("Big buildings set 8 m back behind a 32 m front garden (museum, hospital, school...).")]
+    [SerializeField] GameObject[] landmarksLarge;
+    [Tooltip("Villas and garden houses behind a 20 m front garden.")]
+    [SerializeField] GameObject[] landmarksSmall;
+    [Tooltip("Buildings standing right on the facade line, no garden (glass tower).")]
+    [SerializeField] GameObject[] landmarksTower;
+    [SerializeField] GameObject garden20;
+    [SerializeField] GameObject garden32;
+    [Tooltip("Park pieces: 20 x 20 m lawn tile, fountain, bench, lamp, flower bed, tree, 4 m fence.")]
+    [SerializeField] GameObject parkLawn;
+    [SerializeField] GameObject parkFountain;
+    [SerializeField] GameObject parkBench;
+    [SerializeField] GameObject parkLamp;
+    [SerializeField] GameObject parkFlowers;
+    [SerializeField] GameObject parkTree;
+    [SerializeField] GameObject parkFence;
+    [Header("Sidewalk eateries (Asian Street Food pack, optional)")]
+    [Tooltip("Low plastic stools; with tables, some houses get a little eatery on the sidewalk in front.")]
+    [SerializeField] GameObject[] eateryStools;
+    [SerializeField] GameObject[] eateryTables;
+    [Tooltip("Bowls, chopsticks, sauces, herbs... set out on the table.")]
+    [SerializeField] GameObject[] eateryTableTops;
+    [SerializeField, Range(0f, 1f)] float eateryShare = 0.18f;
     [Tooltip("People walking on the main road's sidewalks (decoration).")]
     [SerializeField] GameObject[] pedestrians;
     [SerializeField] int walkersPerSide = 6;
@@ -169,6 +202,8 @@ public class RouteBuilder : MonoBehaviour
     readonly List<Vector2>[] sidewalkBlocks = { new List<Vector2>(), new List<Vector2>() }; // mirrors and parked scooters at the current alley's mouths
     bool recordHouses;
     Transform alleyRoot;  // alley being built: its diagonal, where alley houses go
+    Transform alleyObstacles;  // that alley's obstacles (people, carts, potholes...), placed before its houses
+    readonly List<Vector2> shopFronts = new List<Vector2>();  // that alley's shop fronts, z from .. to (both sides)
     Vector3 alleyStart;
     Quaternion alleyHeading;
     float alleyLength;
@@ -183,6 +218,9 @@ public class RouteBuilder : MonoBehaviour
     // Route distance of the customer's door and the lane the player pulls over into (-1 left, 1 right: the house's side).
     public float DeliveryDistance { get; private set; }
     public int DeliveryLane { get; private set; } = 1;
+
+    // The waving customer at the door (null if none), for the delivery camera.
+    public Transform CustomerSpot { get; private set; }
 
     // World position of the stop, for the route map pin.
     public Vector3 DeliveryPoint { get; private set; }
@@ -420,8 +458,19 @@ public class RouteBuilder : MonoBehaviour
         List<Footprint> stop = PlaceBusStop(root.transform, start);
         if (start == 0f && shop != null)
             stop = PlaceShop(root.transform);
-        PlaceRow(root.transform, 1f, stop);
-        PlaceRow(root.transform, -1f);
+        // Now and then one side gets a landmark or a park instead of part of its row (never beside a stop or the shop)
+        Vector2 rightFree = Vector2.zero, leftFree = Vector2.zero;
+        if (start > 0f && random.NextDouble() < landmarkShare)
+        {
+            float side = stop != null || random.Next(2) == 0 ? -1f : 1f;
+            Vector2 taken = PlaceLandmark(root.transform, side);
+            if (side > 0f)
+                rightFree = taken;
+            else
+                leftFree = taken;
+        }
+        PlaceRow(root.transform, 1f, stop, rightFree);
+        PlaceRow(root.transform, -1f, null, leftFree);
         if (stop == null)  // walkers would pass through the bus shelter or the shop's front
             PlaceWalkers(root.transform, 1f);
         PlaceWalkers(root.transform, -1f);
@@ -596,6 +645,8 @@ public class RouteBuilder : MonoBehaviour
             alleyRoad.Add(Rectangle(m1 - f * 1.5f, hIn, 2.4f, 0.6f));
         }
         alleyRoot = root;
+        alleyObstacles = null;
+        shopFronts.Clear();
         alleyStart = p1;
         alleyHeading = h1;
         alleyLength = diagonal;
@@ -605,6 +656,7 @@ public class RouteBuilder : MonoBehaviour
             container.SetParent(root, false);
             container.SetPositionAndRotation(p1, h1);
             obstacles.PopulateAlley(container, diagonal);
+            alleyObstacles = container;
             alleyPoles.Clear();
             foreach (Vector3 pole in obstacles.AlleyPoles)
                 alleyPoles.Add(Rectangle(pole, h1, 0.3f, 0.3f));
@@ -662,14 +714,20 @@ public class RouteBuilder : MonoBehaviour
         for (int tries = 0; tries < 200 && z < alleyLength - AlleyHouseMargin - 3f; tries++)
         {
             int first = random.Next(alleyHouses.Length);
+            bool wantShop = random.NextDouble() < AlleyShopShare;  // mostly homes, a shop now and then
             GameObject chosen = null;
             Vector3 at = Vector3.zero;
             float width = 0f;
-            for (int k = 0; k < alleyHouses.Length && chosen == null; k++)
+            for (int k = 0; k < 2 * alleyHouses.Length && chosen == null; k++)
             {
                 GameObject prefab = alleyHouses[(first + k) % alleyHouses.Length];
                 if (prefab == null)
                     continue;
+                bool shop = IsAlleyShop(prefab);
+                if (k < alleyHouses.Length && shop != wantShop)
+                    continue;  // first pass: the kind wanted; second pass: any that fits
+                if (shop && FrontClash(side, z, AlleyWidthOf(prefab)))
+                    continue;  // a shop front or pole across the alley here: both sub-lanes would be shut
                 width = AlleyWidthOf(prefab);
                 at = alleyStart + alleyHeading * new Vector3(side * AlleyHalf, 0f, z + width / 2f);
                 if (z + width <= alleyLength - AlleyHouseMargin && !Blocked(FootprintOf(prefab, at, face, true)) &&
@@ -682,9 +740,68 @@ public class RouteBuilder : MonoBehaviour
                 continue;
             }
             Instantiate(chosen, at, face, alleyRoot);
+            if (IsAlleyShop(chosen))
+                AddShopFront(side, z, width);
             z += width;
             if (random.NextDouble() < GapChance)
                 z += 0.4f + (float)random.NextDouble();
+        }
+    }
+
+    // An alley shop's wares out front (tables and stools, a counter, plants, tyres, a parked scooter: part of its model)
+    // reach about 1.5 m into the alley, into the player's sub-lane on that side. An invisible box over them makes them a
+    // heavy obstacle (it stays put, like the wares) to swerve around; no shop stands opposite another (FrontClash); so that the other sub-lane is always free there, the alley's other obstacles near
+    // that stretch go (its electric poles stay: they stand against the wall).
+    static bool IsAlleyShop(GameObject prefab) => prefab.name.StartsWith("HemQuan") || prefab.name.StartsWith("HemTiem");
+
+    // True if a shop front already placed in this alley (either side) comes within ShopFrontGap of z .. z + width, or
+    // any obstacle across the alley (pole, cart, pothole, or the whole stretch a walker or rider moves over) within
+    // ShopFrontClear: the other sub-lane must stay open there. The shop is then left out, not the obstacle.
+    bool FrontClash(float side, float z, float width)
+    {
+        foreach (Vector2 f in shopFronts)
+            if (z < f.y + ShopFrontGap && z + width > f.x - ShopFrontGap)
+                return true;
+        if (alleyObstacles == null)
+            return false;
+        foreach (Obstacle o in alleyObstacles.GetComponentsInChildren<Obstacle>())
+        {
+            Vector3 local = alleyObstacles.InverseTransformPoint(o.transform.position);
+            if (local.x * side >= 0f)
+                continue;  // on the shop's own side: see AddShopFront
+            var walker = o.GetComponent<Walker>();
+            float lo = walker != null ? walker.From : local.z, hi = walker != null ? walker.To : local.z;
+            if (hi > z - ShopFrontClear && lo < z + width + ShopFrontClear)
+                return true;
+        }
+        return false;
+    }
+
+    void AddShopFront(float side, float z, float width)
+    {
+        shopFronts.Add(new Vector2(z, z + width));
+        var front = new GameObject("ShopFront");
+        front.transform.SetParent(alleyRoot, false);
+        front.transform.SetPositionAndRotation(
+            alleyStart + alleyHeading * new Vector3(side * (AlleyHalf - ShopFrontDepth * 0.5f), 0f, z + width * 0.5f), alleyHeading);
+        var box = front.AddComponent<BoxCollider>();
+        box.isTrigger = true;
+        box.center = new Vector3(0f, 0.6f, 0f);
+        box.size = new Vector3(ShopFrontDepth, 1.2f, Mathf.Max(1f, width - 0.4f));
+        front.AddComponent<Obstacle>().kind = ObstacleKind.HeavyBarrier;  // the wares do not fly off: no driving through
+        if (alleyObstacles == null)
+            return;
+        // On the shop's own side (the same sub-lane, so the other one stays open): walkers and riders keep off the
+        // wares, and what stands on them goes
+        float from = z - ShopFrontEdge, to = z + width + ShopFrontEdge;
+        foreach (Obstacle o in alleyObstacles.GetComponentsInChildren<Obstacle>())
+        {
+            Vector3 local = alleyObstacles.InverseTransformPoint(o.transform.position);
+            if (local.x * side <= 0f || Hits(Rectangle(o.transform.position, alleyHeading, 0.3f, 0.3f), alleyPoles))
+                continue;
+            var walker = o.GetComponent<Walker>();
+            if (walker != null ? !walker.Avoid(from, to) : local.z > from && local.z < to)
+                Destroy(o.gameObject);
         }
     }
 
@@ -881,6 +998,7 @@ public class RouteBuilder : MonoBehaviour
             GameObject customer = SpawnLocal(waitingCustomer, piece, new Vector3(side * (FacadeX - 1.6f), SidewalkY, DeliveryZ),
                                              Quaternion.Euler(0f, side > 0f ? -120f : 120f, 0f));
             customer.AddComponent<FrameWaver>();
+            CustomerSpot = customer.transform;
         }
         PlaceRow(piece, side, keepClear);
         PlaceRow(piece, -side);
@@ -980,7 +1098,7 @@ public class RouteBuilder : MonoBehaviour
     // Houses along one side of a straight (1 right, -1 left); tall props only where nothing overhangs the sidewalk.
     // Beside an alley ('avoid' = its road), every house type is tried at a spot and the first that stays off the alley
     // is used; where none fits, a sidewalk prop stands instead and the next spot is tried 1 m further.
-    void PlaceRow(Transform parent, float side, List<Footprint> avoid = null)
+    void PlaceRow(Transform parent, float side, List<Footprint> avoid = null, Vector2 reserved = default)
     {
         Quaternion houseRotation = Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f);
         Quaternion propRotation = Quaternion.Euler(0f, side > 0f ? 0f : 180f, 0f);  // canopies lean over the road
@@ -989,10 +1107,20 @@ public class RouteBuilder : MonoBehaviour
         blocks.Clear();
         for (int tries = 0; tries < 200 && StraightLength - z >= 4f; tries++)
         {
+            if (reserved.y > reserved.x && z >= reserved.x - 0.5f && z < reserved.y)
+            {
+                z = reserved.y;  // a landmark or a park stands here
+                continue;
+            }
             GameObject house = houses[random.Next(houses.Length)];
             float width = WidthOf(house, out StreetFrontage frontage);
             if (z + width > StraightLength)
                 continue;
+            if (reserved.y > reserved.x && z < reserved.x && z + width > reserved.x)
+            {
+                z += 1f;  // would run into the landmark: the gap before it stays a little garden strip
+                continue;
+            }
             if (avoid != null && avoid.Count > 0 && !FitsBeside(parent, side, houseRotation, avoid, z, ref house, ref width))
             {
                 if (z - lastFiller >= FillerSpacing && PlaceFiller(parent, side, z + 0.5f, propRotation, avoid))
@@ -1013,6 +1141,14 @@ public class RouteBuilder : MonoBehaviour
                 z += width;  // a bus stop or an alley stands where the prop would go
                 continue;
             }
+            if (HasEateries && width >= 3f && (frontage == null || frontage.groundDepth <= WalkerClearDepth) &&
+                random.NextDouble() < eateryShare)
+            {
+                PlaceEatery(parent, side, middle);
+                blocks.Add(new Vector2(middle - EateryHalf, middle + EateryHalf));  // walkers turn back before it
+                z += width;
+                continue;
+            }
             GameObject prop = null;
             if (frontage == null || frontage.AllowsTallProps)
                 prop = SpawnLocal(tallProps[random.Next(tallProps.Length)], parent, propPosition, propRotation);
@@ -1026,6 +1162,117 @@ public class RouteBuilder : MonoBehaviour
             }
             z += width;
         }
+    }
+
+    // One side of a straight: a big building behind its front garden, a tower on the facade line, or a 40 m park.
+    // Returns the stretch (local z from, to) it takes; zero if nothing could be placed.
+    Vector2 PlaceLandmark(Transform parent, float side)
+    {
+        Quaternion face = Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f);  // like the houses: front to the road
+        bool large = landmarksLarge != null && landmarksLarge.Length > 0 && garden32 != null;
+        bool small = landmarksSmall != null && landmarksSmall.Length > 0 && garden20 != null;
+        bool tower = landmarksTower != null && landmarksTower.Length > 0;
+        bool park = parkLawn != null;
+        var kinds = new List<int>();
+        if (large) { kinds.Add(0); kinds.Add(0); }
+        if (small) kinds.Add(1);
+        if (tower) kinds.Add(2);
+        if (park) { kinds.Add(3); kinds.Add(3); }
+        if (kinds.Count == 0)
+            return Vector2.zero;
+        int kind = kinds[random.Next(kinds.Count)];
+        if (kind == 3)
+            return PlacePark(parent, side, face);
+        GameObject building = kind == 0 ? landmarksLarge[random.Next(landmarksLarge.Length)]
+                            : kind == 1 ? landmarksSmall[random.Next(landmarksSmall.Length)]
+                            : landmarksTower[random.Next(landmarksTower.Length)];
+        float length = kind == 0 ? 32f : kind == 1 ? 20f : Mathf.Max(8f, WidthOf(building, out _));
+        float z0 = 8f + (float)random.NextDouble() * (StraightLength - length - 16f);
+        float middle = z0 + length * 0.5f;
+        if (kind < 2)
+        {
+            SpawnLocal(kind == 0 ? garden32 : garden20, parent, new Vector3(side * FacadeX, SidewalkY, middle), face);
+            SpawnLocal(building, parent, new Vector3(side * (FacadeX + GardenDepth), SidewalkY, middle), face);
+        }
+        else
+        {
+            SpawnLocal(building, parent, new Vector3(side * FacadeX, SidewalkY, middle), face);
+        }
+        return new Vector2(z0, z0 + length);
+    }
+
+    // A 40 m park beside the sidewalk: two lawn tiles, a fence along the sidewalk with an opening at each path, a
+    // fountain, benches, lamps, flower beds and a few shade trees.
+    Vector2 PlacePark(Transform parent, float side, Quaternion face)
+    {
+        float z0 = 8f + (float)random.NextDouble() * (StraightLength - ParkLength - 16f);
+        float x = side * (FacadeX + ParkTile * 0.5f);  // centre line of the lawn tiles
+        for (int k = 0; k < 2; k++)
+            SpawnLocal(parkLawn, parent, new Vector3(x, SidewalkY - 0.1f, z0 + ParkTile * (k + 0.5f)), Quaternion.identity);
+        Quaternion along = Quaternion.Euler(0f, 90f, 0f);  // the fence model runs along its own X
+        for (float f = z0 + 2f; f < z0 + ParkLength - 2f; f += 4f)
+        {
+            float tileMiddle = Mathf.Floor((f - z0) / ParkTile) * ParkTile + z0 + ParkTile * 0.5f;
+            if (Mathf.Abs(f + 2f - tileMiddle) < 2.5f)
+                continue;  // opening onto the tile's cross path
+            SpawnLocal(parkFence, parent, new Vector3(side * (FacadeX + 0.2f), SidewalkY, f + 2f), along);
+        }
+        float centre = z0 + ParkTile * 0.5f + (random.Next(2) == 0 ? 0f : ParkTile);
+        SpawnLocal(parkFountain, parent, new Vector3(x, SidewalkY, centre), Quaternion.identity);
+        foreach (float dz in new[] { -4.5f, 4.5f })
+        {
+            SpawnLocal(parkBench, parent, new Vector3(x - side * 2.2f, SidewalkY, centre + dz), face);
+            SpawnLocal(parkBench, parent, new Vector3(x + side * 2.2f, SidewalkY, centre + dz), Quaternion.Inverse(face));
+            SpawnLocal(parkFlowers, parent, new Vector3(x + side * 5f, SidewalkY, centre + dz),
+                       Quaternion.Euler(0f, 45f, 0f));
+        }
+        for (int k = 0; k < 4; k++)
+            SpawnLocal(parkLamp, parent, new Vector3(x - side * 1.6f, SidewalkY, z0 + 5f + k * 10f), Quaternion.identity);
+        for (int k = 0; k < 4; k++)
+            SpawnLocal(parkTree, parent,
+                       new Vector3(x + side * (3f + (float)random.NextDouble() * 5f), SidewalkY,
+                                   z0 + 4f + k * 10f + (float)random.NextDouble() * 3f),
+                       Quaternion.Euler(0f, random.Next(360), 0f));
+        return new Vector2(z0, z0 + ParkLength);
+    }
+
+    bool HasEateries => eateryStools != null && eateryStools.Length > 0 && eateryTables != null && eateryTables.Length > 0;
+
+    // A little sidewalk eatery in front of a house: a low table in the middle of the sidewalk, two to four plastic
+    // stools around it, a few bowls and bottles on top. Decoration only (no colliders), clear of the kerb.
+    void PlaceEatery(Transform parent, float side, float middle)
+    {
+        var spot = new GameObject("QuanViaHe").transform;
+        spot.SetParent(parent, false);
+        spot.localPosition = new Vector3(side * (FacadeX - EateryInset), SidewalkY, middle);
+        spot.localRotation = Quaternion.Euler(0f, random.Next(4) * 90f, 0f);  // tables stand any way round
+        GameObject table = eateryTables[random.Next(eateryTables.Length)];
+        Decor(SpawnLocal(table, spot, Vector3.zero, Quaternion.identity));
+        var seats = new[] { new Vector3(0f, 0f, 0.62f), new Vector3(0f, 0f, -0.62f), new Vector3(0.55f, 0f, 0f), new Vector3(-0.55f, 0f, 0f) };
+        int stools = 2 + random.Next(3);
+        int first = random.Next(seats.Length);
+        for (int i = 0; i < stools; i++)
+            Decor(SpawnLocal(eateryStools[random.Next(eateryStools.Length)], spot, seats[(first + i) % seats.Length],
+                             Quaternion.Euler(0f, random.Next(360), 0f)));
+        if (eateryTableTops == null || eateryTableTops.Length == 0)
+            return;
+        float top = LocalBoxOf(table).max.y;
+        int items = 2 + random.Next(3);
+        for (int i = 0; i < items; i++)
+        {
+            var at = new Vector3((float)random.NextDouble() * 0.4f - 0.2f, top, (float)random.NextDouble() * 0.4f - 0.2f);
+            Decor(SpawnLocal(eateryTableTops[random.Next(eateryTableTops.Length)], spot, at,
+                             Quaternion.Euler(0f, random.Next(360), 0f)));
+        }
+    }
+
+    // Decoration never stops the scooter: its colliders go.
+    static void Decor(GameObject go)
+    {
+        if (go == null)
+            return;
+        foreach (Collider c in go.GetComponentsInChildren<Collider>())
+            Destroy(c);
     }
 
     // Houses along one side of a bend, following the curve; widths are measured on the facade line.

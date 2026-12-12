@@ -4,16 +4,21 @@ using UnityEngine;
 // Alleys: rows about 20 m apart, one obstacle per row in one of the two sub-lanes (±0.85 m). Every other row is an
 // electric pole against a wall (sides alternating), joined to the next by wires along the alley and with wires across
 // to the houses; the rows between hold a pothole or small puddle (only ones narrow enough to pass beside), a parked
-// scooter or street cart against a wall, or nothing. Poles, scooters and carts count as heavy barriers.
+// scooter or street cart (with its seller) against a wall, a local scooter or someone walking, a scooter coming the
+// other way, or nothing; now and then someone walks just past a pole in its sub-lane. Poles, scooters and carts count
+// as heavy barriers. A scooter coming the other way keeps OncomingClear or more from the rows either side.
 public class ObstacleSpawner : MonoBehaviour
 {
-    const float RiderMargin = 12f;  // alley riders stay this far from the alley's ends
+    const float RiderRoam = 4f;     // an alley rider rolls this far either side of its row (rows are about 18 m apart)
     const float WideGap = 32f;  // rows next to a two-lane barrier: bus (about 12 m) plus room to change lane
-    const float MinGap = 17f, LaneWidth = 3f, AlleyRowStep = 18f, AlleyRowJitter = 4f, AlleyEmptyShare = 0.3f;
+    const float MinGap = 17f, LaneWidth = 3f, AlleyRowStep = 18f, AlleyRowJitter = 4f, AlleyEmptyShare = 0.15f;
     const float WireSpan = 5.2f;  // length of the wire bundle model
     const float AlleyLaneX = 0.85f, AlleyMaxWidth = 1.7f;  // same sub-lanes as VehicleController; widest that leaves room
     const float AlleyWallX = 1.1f;                          // centre of a parked scooter or cart, against the wall
     const float BlockWidth = 1.2f, BlockHeight = 1.4f, BlockLength = 1.4f;  // trigger box of alley blocks
+    const float PoleWalkerReach = 4f;  // someone by a pole walks from 1.5 m past it to this far past it
+    const float OncomingClear = 6f, OncomingMin = 8f, OncomingSpeed = 3.5f;  // gap to the rows either side; shortest stretch
+    const float VendorBehind = 1.1f;  // a cart's seller stands this far past it
     const float PoleSize = 0.7f;  // pole trigger: covers the sub-lane edge at ±0.75 m when the pole stands at ±1.1 m
 
     [SerializeField] GameObject[] potholes;
@@ -34,6 +39,14 @@ public class ObstacleSpawner : MonoBehaviour
     [SerializeField, Range(0f, 1f)] float alleyPersonShare = 0.75f;
     [Tooltip("Scooters ridden up and down the middle of an alley (decoration, 1–2 per alley).")]
     [SerializeField] GameObject[] alleyRiders;
+    [Tooltip("Share of alley rows (not blocked by a stall or cart) holding a local scooter instead of a person.")]
+    [SerializeField, Range(0f, 1f)] float alleyRiderShare = 0.3f;
+    [Tooltip("Share of alley rows (not blocked) holding a scooter coming the other way over the stretch between rows.")]
+    [SerializeField, Range(0f, 1f)] float alleyOncomingShare = 0.25f;
+    [Tooltip("Share of poles with someone walking just past them, in the sub-lane the pole shuts.")]
+    [SerializeField, Range(0f, 1f)] float alleyPoleWalkerShare = 0.4f;
+    [Tooltip("Sellers standing by street carts in alleys.")]
+    [SerializeField] GameObject[] alleyVendors;
     [Tooltip("Sagging wire bundle; stretched between poles and hung across the alley at each pole.")]
     [SerializeField] GameObject alleyWires;
     [Tooltip("Average obstacle rows per 100 m.")]
@@ -89,19 +102,26 @@ public class ObstacleSpawner : MonoBehaviour
     {
         random ??= new System.Random(seed);
         AlleyPoles.Clear();
+        // Row positions first: an oncoming rider's stretch is bounded by the rows either side of its own
+        var rows = new System.Collections.Generic.List<float>();
+        for (float z = MinGap; z <= length - MinGap; z += AlleyRowStep + AlleyRowJitter * (float)random.NextDouble())
+            rows.Add(z);
         float poleSide = random.Next(2) == 0 ? -1f : 1f;
         bool hasPole = false;
         Vector3 lastPole = Vector3.zero;
-        int row = 0;
-        for (float z = MinGap; z <= length - MinGap; z += AlleyRowStep + AlleyRowJitter * (float)random.NextDouble(), row++)
+        for (int row = 0; row < rows.Count; row++)
         {
-            if (row % 2 == 0 && alleyPole != null)
+            float z = rows[row];
+            if (PoleRow(row))
             {
                 Vector3 at = new Vector3(poleSide * AlleyWallX, 0f, z);
                 PlacePole(container, at, hasPole ? lastPole : (Vector3?)null);
                 AlleyPoles.Add(container.TransformPoint(at));
                 lastPole = at;
                 hasPole = true;
+                // Now and then someone just past the pole in its sub-lane, which the pole shuts anyway
+                if (alleyPeople != null && alleyPeople.Length > 0 && random.NextDouble() < alleyPoleWalkerShare)
+                    Walk(container, Pick(alleyPeople), poleSide, z + 1.5f, z + PoleWalkerReach, 0.8f, true);
                 poleSide = -poleSide;
                 continue;
             }
@@ -110,60 +130,92 @@ public class ObstacleSpawner : MonoBehaviour
             float side = random.Next(2) == 0 ? -1f : 1f;
             if (alleyBlocks != null && alleyBlocks.Length > 0 && random.NextDouble() < alleyBlockShare)
             {
-                GameObject block = Spawn(Pick(alleyBlocks), container, z, 0, 0, ObstacleKind.HeavyBarrier);
+                GameObject prefab = Pick(alleyBlocks);
+                GameObject block = Spawn(prefab, container, z, 0, 0, ObstacleKind.HeavyBarrier);
                 if (block != null)
                 {
                     // Mirrored on the left side, so the bánh mì cart's side handle points into the alley, not the wall.
                     block.transform.SetLocalPositionAndRotation(new Vector3(side * AlleyWallX, 0f, z),
                                                                 Quaternion.Euler(0f, side < 0f ? 180f : 0f, 0f));
                     AddTrigger(block, new Vector3(BlockWidth, BlockHeight, BlockLength));
+                    if (!prefab.name.StartsWith("XeMayDau"))
+                        PlaceVendor(container, side, z);
                 }
+                continue;
+            }
+            if (alleyRiders != null && alleyRiders.Length > 0 && random.NextDouble() < alleyOncomingShare &&
+                OncomingStretch(rows, row, length, out float from, out float to))
+            {
+                // A local scooter coming the other way down its sub-lane, over the stretch clear of the rows either side
+                Walk(container, Pick(alleyRiders), side, from, to, OncomingSpeed, false, true);
+                continue;
+            }
+            if (alleyRiders != null && alleyRiders.Length > 0 && random.NextDouble() < alleyRiderShare)
+            {
+                // A local scooter rolling to and fro in this row's sub-lane: a real obstacle, and as with every row only
+                // one sub-lane is taken, so the other one is always clear
+                Walk(container, Pick(alleyRiders), side, z - RiderRoam, z + RiderRoam, 2f, false);
                 continue;
             }
             if (alleyPeople != null && alleyPeople.Length > 0 && random.NextDouble() < alleyPersonShare)
             {
-                GameObject person = Spawn(Pick(alleyPeople), container, z, 0, 0, ObstacleKind.Vehicle);
-                if (person != null)
-                {
-                    person.transform.localPosition = new Vector3(side * AlleyLaneX, 0f, z);
-                    person.AddComponent<Walker>().Begin(z - 3f, z + 3f, 0.8f, random.Next(2) == 0);
-                }
+                Walk(container, Pick(alleyPeople), side, z - 3f, z + 3f, 0.8f, true);
                 continue;
             }
             bool puddle = random.NextDouble() < 0.35;
-            GameObject prefab = PickNarrow(puddle ? puddles : potholes);
-            if (prefab == null)
+            GameObject hole = PickNarrow(puddle ? puddles : potholes);
+            if (hole == null)
             {
                 puddle = !puddle;
-                prefab = PickNarrow(puddle ? puddles : potholes);
+                hole = PickNarrow(puddle ? puddles : potholes);
             }
-            GameObject go = Spawn(prefab, container, z, 0, 0, puddle ? ObstacleKind.Puddle : ObstacleKind.Pothole);
+            GameObject go = Spawn(hole, container, z, 0, 0, puddle ? ObstacleKind.Puddle : ObstacleKind.Pothole);
             if (go != null)
                 go.transform.localPosition = new Vector3(side * AlleyLaneX, 0f, z);
         }
-        PlaceAlleyRiders(container, length);
     }
 
-    // Locals riding up or down the middle of the alley (decoration: the player's sub-lanes at ±0.85 m stay clear, and
-    // they keep away from the mouths, where the player crosses the middle).
-    void PlaceAlleyRiders(Transform container, float length)
+    bool PoleRow(int row) => row % 2 == 0 && alleyPole != null;
+
+    // The stretch an oncoming rider may use in the row 'row': from OncomingClear past the reach of the row before to
+    // OncomingClear short of the reach of the row after, so whatever stands in the other sub-lane is that far away.
+    bool OncomingStretch(System.Collections.Generic.List<float> rows, int row, float length, out float from, out float to)
     {
-        if (alleyRiders == null || alleyRiders.Length == 0 || length < 2f * RiderMargin + 10f)
-            return;
-        int count = 1 + random.Next(2);
-        for (int i = 0; i < count; i++)
+        float before = row > 0 ? rows[row - 1] + (PoleRow(row - 1) ? PoleWalkerReach : RiderRoam) : 0f;
+        float after = row + 1 < rows.Count ? rows[row + 1] - (PoleRow(row + 1) ? 0f : RiderRoam) : length;
+        from = before + OncomingClear;
+        to = after - OncomingClear;
+        return to - from >= OncomingMin;
+    }
+
+    // Someone or a scooter moving along the sub-lane on 'side' between local z 'from' and 'to' (an obstacle: hit, it
+    // steps aside); 'oncoming' starts it at the far end heading toward the player.
+    void Walk(Transform container, GameObject prefab, float side, float from, float to, float speed, bool bobbing,
+              bool oncoming = false)
+    {
+        bool forward = random.Next(2) == 0;
+        float start = (from + to) * 0.5f;
+        if (oncoming)
         {
-            GameObject prefab = Pick(alleyRiders);
-            if (prefab == null)
-                continue;
-            float z = RiderMargin + (float)random.NextDouble() * (length - 2f * RiderMargin);
-            GameObject rider = Instantiate(prefab, container);
-            rider.transform.localPosition = new Vector3(0f, 0f, z);
-            foreach (Obstacle o in rider.GetComponentsInChildren<Obstacle>())
-                Destroy(o);
-            rider.AddComponent<Walker>().Begin(RiderMargin, length - RiderMargin, 3f + (float)random.NextDouble(),
-                                               random.Next(2) == 0, false);
+            forward = false;
+            start = to;
         }
+        GameObject go = Spawn(prefab, container, start, 0, 0, ObstacleKind.Vehicle);
+        if (go == null)
+            return;
+        go.transform.localPosition = new Vector3(side * AlleyLaneX, 0f, start);
+        go.AddComponent<Walker>().Begin(from, to, speed, forward, bobbing);
+    }
+
+    // The seller of a street cart, standing at the wall just past it and facing the alley (in the cart's sub-lane).
+    void PlaceVendor(Transform container, float side, float z)
+    {
+        if (alleyVendors == null || alleyVendors.Length == 0)
+            return;
+        GameObject vendor = Spawn(Pick(alleyVendors), container, z, 0, 0, ObstacleKind.Vehicle);
+        if (vendor != null)
+            vendor.transform.SetLocalPositionAndRotation(new Vector3(side * AlleyWallX, 0f, z + VendorBehind),
+                                                         Quaternion.Euler(0f, side > 0f ? -90f : 90f, 0f));
     }
 
     // An electric pole as a heavy barrier, wires across the alley at it and wires along the alley from the last pole.
