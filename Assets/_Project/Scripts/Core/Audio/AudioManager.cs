@@ -5,6 +5,7 @@ public enum Sfx
 {
     Button, Horn, HitVehicle, HitBarrier, Pothole, Puddle, Commit, Delivered, Coin, Correct, Wrong, CardNew, LevelUp,
     Countdown, CountdownGo, Cancelled, Unlock,
+    Engine, Ice, Paper, Ceramic, OrderNew, TimeLow, Tick,  // GDD SFX-01, 11, 12, 13, 15, 16, 19
 }
 
 public enum Music { None, Home, RunQuiet, RunRush, Win, Fail }
@@ -31,6 +32,8 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 1f)] public float musicVolume = 0.55f, ambienceVolume = 0.5f, effectsVolume = 0.9f;
 
     AudioSource musicA, musicB, amb, crowdSource, effectsSource;
+    readonly System.Collections.Generic.Dictionary<Sfx, AudioSource> loops =
+        new System.Collections.Generic.Dictionary<Sfx, AudioSource>();  // engine, time warning, quiz tick
     Music playing = Music.None;
     Ambience ambient = Ambience.None;
     float duck = 1f, duckTarget = 1f, crowdLevel, crowdTarget;
@@ -81,11 +84,39 @@ public class AudioManager : MonoBehaviour
             instance.effectsSource.PlayOneShot(clip, volume * instance.effectsVolume);
     }
 
-    // Cuts the effects still playing (a long one like LevelUp must not run on under the loading cover).
+    // Starts or stops an effect that repeats (engine, time warning, quiz tick); volume and pitch can follow the game.
+    public static void Loop(Sfx id, bool on, float volume = 1f, float pitch = 1f)
+    {
+        if (instance == null)
+            return;
+        if (!instance.loops.TryGetValue(id, out AudioSource s))
+        {
+            if (!on)
+                return;
+            AudioClip clip = Pick(instance.effects, (int)id);
+            if (clip == null)
+                return;
+            s = instance.Source(true);
+            s.clip = clip;
+            s.mute = !SettingsPanel.SoundOn;
+            instance.loops[id] = s;
+        }
+        s.volume = volume * instance.effectsVolume;
+        s.pitch = pitch;
+        if (on && !s.isPlaying)
+            s.Play();
+        else if (!on && s.isPlaying)
+            s.Stop();
+    }
+
+    // Cuts the effects still playing (a long one like LevelUp must not run on under the loading cover), loops too.
     public static void StopEffects()
     {
-        if (instance != null)
-            instance.effectsSource.Stop();
+        if (instance == null)
+            return;
+        instance.effectsSource.Stop();
+        foreach (AudioSource s in instance.loops.Values)
+            s.Stop();
     }
 
     // Changes the music with a crossfade; a short track (Win, Fail) plays once.
@@ -136,6 +167,8 @@ public class AudioManager : MonoBehaviour
         bool m = SettingsPanel.MusicOn, s = SettingsPanel.SoundOn;
         instance.musicA.mute = instance.musicB.mute = !m;
         instance.amb.mute = instance.crowdSource.mute = instance.effectsSource.mute = !s;
+        foreach (AudioSource loop in instance.loops.Values)
+            loop.mute = !s;
         instance.amb.volume = instance.ambienceVolume;
     }
 
@@ -145,6 +178,9 @@ public class AudioManager : MonoBehaviour
         SetAmbience(Ambience.None);
         SetCrowd(0f);
         Duck(false);
+        if (instance != null)
+            foreach (AudioSource s in instance.loops.Values)
+                s.Stop();
     }
 
     // ---------- inside ----------

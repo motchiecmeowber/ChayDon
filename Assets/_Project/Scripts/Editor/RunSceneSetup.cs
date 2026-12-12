@@ -341,6 +341,10 @@ public static class RunSceneSetup
         SetRun("CaPheSuaDa", 1400f, 155f);
         SetRun("BoHoa", 2100f, 230f);
         SetRun("DoGom", 2800f, 305f);
+        // How each cargo sounds when damaged (GDD SFX-11 to 13); always applied
+        SetDamageSound("CaPheSuaDa", Sfx.Ice);
+        SetDamageSound("BoHoa", Sfx.Paper);
+        SetDamageSound("DoGom", Sfx.Ceramic);
         // Pickup scene (GDD 5.x: the owner hands the cargo over and says how to keep it); lines are samples ("mẫu")
         FillPickup("CaPheSuaDa", "DiaDiem/QuanNuocNgon", "Chị Ngọc", "Ly của Út nè! Đá đầy ly rồi, chạy lẹ lẹ kẻo tan nha!");
         FillPickup("BoHoa", "DiaDiem/TiemHoaBonMua", "Cô Hồng", "Hoa cô gói kỹ rồi, con chạy êm êm, đừng để va quẹt nghen.");
@@ -369,6 +373,15 @@ public static class RunSceneSetup
             return;
         c.routeLength = length;
         c.timeLimit = seconds;
+        EditorUtility.SetDirty(c);
+    }
+
+    static void SetDamageSound(string file, Sfx sound)
+    {
+        var c = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/{file}.asset");
+        if (c == null)
+            return;
+        c.damageSound = sound;
         EditorUtility.SetDirty(c);
     }
 

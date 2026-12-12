@@ -28,6 +28,7 @@ MonoBehaviour:
   joltSensitivity: 0.25
   hitDamage: 20
   potholeDamage: 6
+  damageSound: 20
   timeLimit: 305
   basePay: 60
   baseExp: 24

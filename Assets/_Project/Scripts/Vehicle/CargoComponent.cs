@@ -52,10 +52,18 @@ public class CargoComponent : MonoBehaviour
     }
 
     // Q% lost to a hit; returns the amount.
-    public float ApplyHit() => cargo != null ? Damage(cargo.hitDamage) : 0f;
+    public float ApplyHit() => cargo != null ? Sounded(Damage(cargo.hitDamage)) : 0f;
 
     // Q% lost to a pothole or puddle; returns the amount.
-    public float ApplyPothole() => cargo != null ? Damage(cargo.potholeDamage) : 0f;
+    public float ApplyPothole() => cargo != null ? Sounded(Damage(cargo.potholeDamage)) : 0f;
+
+    // The cargo's own sound on a knock (ice clinks, paper rustles, pottery cracks); not for the slow wear each frame.
+    float Sounded(float lost)
+    {
+        if (lost > 0f)
+            AudioManager.Play(cargo.damageSound, 0.8f);
+        return lost;
+    }
 
     float Damage(float amount)
     {

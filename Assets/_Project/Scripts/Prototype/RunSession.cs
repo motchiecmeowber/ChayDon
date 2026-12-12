@@ -131,6 +131,7 @@ public class RunSession : MonoBehaviour
         popups.order.Fill(c.displayName, c.damageHint, c.icon, c.shopName, order.Address, c.timeLimit,
                           order.Pay(100f, 0f), order.SlotName, c.orderLine);
         popups.Show(popups.order.gameObject);
+        AudioManager.Play(Sfx.OrderNew);  // GDD SFX-15
         AudioManager.PlayMusic(order.Slot == TimeSlot.RushHour ? Music.RunRush : Music.RunQuiet);
         vehicle.SnapToRoad();  // on the road behind the popup, though not driving yet
         if (hud == null)
