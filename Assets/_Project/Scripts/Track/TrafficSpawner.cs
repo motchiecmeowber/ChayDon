@@ -27,6 +27,8 @@ public class TrafficSpawner : MonoBehaviour
     [SerializeField] VehicleType[] types;
     [Tooltip("Vehicles per 100 m (4.5 quiet morning, 6 rush hour).")]
     [SerializeField] float density = 5.7f;
+    [Tooltip("Glowing orange material for the blinkers of buses and trucks (none: no blinkers).")]
+    [SerializeField] Material signalMaterial;
     [Tooltip("Scales every type's speed (1 quiet morning, about 0.75 rush hour).")]
     [SerializeField] float speedScale = 1f;
     [SerializeField] float spawnAhead = 220f;
@@ -38,6 +40,11 @@ public class TrafficSpawner : MonoBehaviour
     [SerializeField] int seed = 5;
 
     const float MinSpacing = 8f;
+    const float WallReach = 9f;              // no vehicle placed level with one in each of the other two lanes
+    const float WayFrom = 6f, WayTo = 45f;   // ahead of the player: some lane must be passable in this stretch
+    const float SlowFor = 6f;                // m/s; slower than this (the player runs at 11) blocks a lane
+    const float WayEvery = 0.25f;
+    float wayIn;
     static readonly int[] AnyLane = { -1, 0, 1 }, CarLanes = { 0, 1 }, OuterLanes = { -1, 1 };
     const float BarrierFreeAhead = 45f;
     const float VanishBeforeEnd = 40f;  // vehicles leave this far before the road's end (beyond the customer)
@@ -86,12 +93,18 @@ public class TrafficSpawner : MonoBehaviour
             s += Gap();
         }
         front = s;
+        Debug.Log($"[TrafficSpawner] {cars.Count} vehicles at the start (density {density}/100 m).");
     }
 
     // Moves vehicles that fell behind the player to the front of the traffic; removes those that reach the far end.
     void Update()
     {
         float s = follower.RouteDistance;
+        if ((wayIn -= Time.deltaTime) <= 0f)
+        {
+            wayIn = WayEvery;
+            KeepAWayOpen(s);
+        }
         front = Mathf.Max(front, s + spawnAhead * 0.6f);
         for (int i = 0; i < cars.Count; i++)
         {
@@ -149,7 +162,6 @@ public class TrafficSpawner : MonoBehaviour
         if (type.prefab == null || type.kind == TrafficKind.Bus)
             return null;
         CarFollower car = Make(type, out halfLength);
-        car.enabled = false;
         cars.Add(car);
         carTypes.Add(type);
         halfLengths.Add(halfLength);
@@ -191,10 +203,68 @@ public class TrafficSpawner : MonoBehaviour
         obstacle.kind = ObstacleKind.Vehicle;
         obstacle.heavy = type.kind != TrafficKind.Scooter;  // crashing into a car or bus is like a concrete block
         var car = root.AddComponent<CarFollower>();
+        car.enabled = false;  // not in the traffic (CarFollower.All) until placed: an unplaced one sits at 0 m, lane 0
         car.Configure(type.kind, body.size.z);
         if (PedalAnimator.HasFrames(model))
             root.AddComponent<PedalAnimator>();
+        if (car.IsLong && signalMaterial != null)
+            AddBlinkers(root, car, body);
         return car;
+    }
+
+    // Four small orange lamps at the corners of a long vehicle's body, flashed by TurnSignal.
+    void AddBlinkers(GameObject root, CarFollower car, Bounds body)
+    {
+        var signal = root.AddComponent<TurnSignal>();
+        signal.car = car;
+        signal.left = new Renderer[2];
+        signal.right = new Renderer[2];
+        float x = body.extents.x - 0.05f, y = body.min.y + 0.9f;
+        for (int end = 0; end < 2; end++)
+        {
+            float z = body.center.z + (end == 0 ? 1f : -1f) * (body.extents.z - 0.1f);
+            signal.left[end] = Lamp(root.transform, new Vector3(body.center.x - x, y, z));
+            signal.right[end] = Lamp(root.transform, new Vector3(body.center.x + x, y, z));
+        }
+    }
+
+    Renderer Lamp(Transform parent, Vector3 at)
+    {
+        GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        Destroy(lamp.GetComponent<Collider>());
+        lamp.name = "Blinker";
+        lamp.transform.SetParent(parent, false);
+        lamp.transform.localPosition = at;
+        lamp.transform.localScale = Vector3.one * 0.28f;
+        var r = lamp.GetComponent<Renderer>();
+        r.sharedMaterial = signalMaterial;
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.enabled = false;
+        return r;
+    }
+
+    // The player never meets a road shut side to side: if every lane just ahead has a barrier or a slow or stopped
+    // vehicle, the vehicles in the best lane without a barrier (the player's own, else the nearest to it) speed off,
+    // the whole queue with them. Horn or not, cooldown or not, there is always a way.
+    void KeepAWayOpen(float s)
+    {
+        if (!follower.OnMainRoad || s >= end)
+            return;
+        int best = int.MinValue;
+        for (int lane = -1; lane <= 1; lane++)
+        {
+            bool barrier = CarFollower.BarrierWithin(lane, s + WayFrom, WayTo - WayFrom);
+            CarFollower slow = CarFollower.SlowestIn(lane, s + WayFrom, s + WayTo);
+            if (!barrier && (slow == null || slow.Speed >= SlowFor))
+                return;  // this lane is open
+            if (!barrier && (best == int.MinValue || Mathf.Abs(lane - follower.Lane) < Mathf.Abs(best - follower.Lane)))
+                best = lane;
+        }
+        if (best == int.MinValue)
+            return;  // barriers in every lane: never built that way (ObstacleSpawner keeps a lane free)
+        foreach (CarFollower car in CarFollower.All)
+            if (car.Lane == best && car.RouteDistance > s + 2f && car.RouteDistance < s + WayTo + 20f && car.Speed < SlowFor)
+                car.ClearWay();
     }
 
     // A random lane allowed for 'kind' and free at route distance s for a vehicle at 'speed', if any.
@@ -206,7 +276,8 @@ public class TrafficSpawner : MonoBehaviour
             for (int k = 0; k < lanes.Length; k++)
             {
                 lane = lanes[(first + k) % lanes.Length];
-                if ((pass > 0 || !CarFollower.BarrierWithin(lane, s, BarrierFreeAhead)) && CarFollower.SpotClear(lane, s, speed, half))
+                if ((pass > 0 || !CarFollower.BarrierWithin(lane, s, BarrierFreeAhead)) && CarFollower.SpotClear(lane, s, speed, half) &&
+                    !CarFollower.WallAt(lane, s, WallReach))
                     return true;
             }
         lane = 0;
@@ -232,6 +303,7 @@ public class TrafficSpawner : MonoBehaviour
             Destroy(car.gameObject);
             return;
         }
+        car.enabled = true;  // joins the traffic only now, in its lane
         car.Place(lane, routeDistance, cruise);
         cars.Add(car);
         carTypes.Add(type);

@@ -83,6 +83,9 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     float wobbleLeft;
     float lean;
     float halfLength = 1f;                  // half the vehicle's length along the road
+    const float LongHalf = 3.2f;            // longer than 6.4 m: a long vehicle
+    const float SignalAhead = 25f, SignalCurve = 1f / 40f;  // blinks this far before a bend tighter than R 40 m
+    const float CurveSlowAhead = 8f, CurveSlowCurve = 1f / 25f, CurveSlow = 0.6f;  // slows in bends tighter than R 25 m
     float dwellLeft;                        // bus: seconds still to wait at a stop
     int nextStop;                           // bus: index of the next bus stop
     float onlyWayIn;                        // car or bus: seconds until the next only-way check
@@ -91,6 +94,12 @@ public class CarFollower : MonoBehaviour, IRouteFollower
     bool stopsNext;                         // bus: it stops at the next stop (people wait and it is on its line)
 
     public TrafficKind Kind { get; private set; }
+
+    // A bus or truck: its straight body swings out over the next lane in a bend (about 0.9 m in a 90° bend).
+    public bool IsLong => halfLength > LongHalf;
+
+    // Blinker of a long vehicle: -1 left, 1 right before and in a bend, 0 otherwise (see TurnSignal).
+    public int Signal { get; private set; }
 
     // Removed from a long queue; TrafficSpawner places it again ahead.
     public bool Dropped { get; set; }
@@ -286,6 +295,44 @@ public class CarFollower : MonoBehaviour, IRouteFollower
             Rush();
     }
 
+    // True if the player rides level with this long vehicle in the next lane on the outside of the bend it signals:
+    // where its body swings out.
+    public bool PlayerOnOutside()
+    {
+        if (Signal == 0 || Player == null || !Player.OnMainRoad)
+            return false;
+        float d = Player.RouteDistance - distance;
+        return Player.Lane == Lane - Signal && Mathf.Abs(d) < halfLength + 3f;
+    }
+
+    // Speeds off with the queue ahead of it, any kind of vehicle (horn on a car, or the player's only way through).
+    public bool ClearWay() => Rush();
+
+    // True if both lanes other than 'lane' have a vehicle within 'reach' metres of route distance s: a vehicle put in
+    // 'lane' there would close the road side to side.
+    public static bool WallAt(int lane, float s, float reach)
+    {
+        var taken = new bool[3];
+        foreach (CarFollower car in All)
+            if (!car.Parked && car.Lane != lane && Mathf.Abs(car.distance - s) <= reach + car.halfLength)
+                taken[car.Lane + 1] = true;
+        int others = 0;
+        for (int other = -1; other <= 1; other++)
+            if (other != lane && taken[other + 1])
+                others++;
+        return others == 2;
+    }
+
+    // The slowest vehicle in 'lane' between route distances 'from' and 'to' (null if none).
+    public static CarFollower SlowestIn(int lane, float from, float to)
+    {
+        CarFollower slowest = null;
+        foreach (CarFollower car in All)
+            if (car.Lane == lane && car.distance > from && car.distance < to && (slowest == null || car.speed < slowest.speed))
+                slowest = car;
+        return slowest;
+    }
+
     // Ran into the player from behind: drops back and stops hurrying.
     public void GiveWay()
     {
@@ -357,7 +404,18 @@ public class CarFollower : MonoBehaviour, IRouteFollower
             }
         }
         bool hurrying = hurryLeft > 0f;
-        float target = Mathf.Clamp(Allowed(hurrying, barrier), 0f, hurrying ? HurrySpeed : laneSpeed);
+        float cruise = hurrying ? HurrySpeed : laneSpeed;
+        if (IsLong && Route != null)
+        {
+            Route.Sample(distance + SignalAhead, out Quaternion _, out float soon);
+            Route.Sample(distance, out Quaternion _, out float now);
+            float bend = Mathf.Abs(now) > Mathf.Abs(soon) ? now : soon;
+            Signal = Mathf.Abs(bend) > SignalCurve ? (bend > 0f ? 1 : -1) : 0;
+            Route.Sample(distance + CurveSlowAhead, out Quaternion _, out float near);
+            if (Mathf.Abs(near) > CurveSlowCurve || Mathf.Abs(now) > CurveSlowCurve)
+                cruise *= CurveSlow;  // a bus takes a sharp corner slowly
+        }
+        float target = Mathf.Clamp(Allowed(hurrying, barrier), 0f, cruise);
         speed += Mathf.Clamp(target - speed, -Brake * dt, (hurrying ? HurryAccel : Accel) * dt);
         waited = speed < StoppedSpeed && !Parked && dwellLeft <= 0f ? waited + dt : 0f;
         if (waited > QueueWait && FarFromPlayer() && QueueAhead() >= QueueCap)

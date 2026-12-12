@@ -48,8 +48,14 @@ public class HornEmitter : MonoBehaviour
         {
             Vector3 v = car.transform.position - transform.position;
             float d = v.magnitude;
-            if (car.Parked || !car.Yields || d <= 0.1f || d > range || Vector3.Dot(transform.forward, v / d) < minDot)
+            if (car.Parked || d <= 0.1f || d > range || Vector3.Dot(transform.forward, v / d) < minDot)
                 continue;
+            if (!car.Yields)  // cars and buses do not swerve for a horn, but they and the queue ahead of them move off
+            {
+                if (car.ClearWay())
+                    moved++;
+                continue;
+            }
             bool swerved = car.Swerve();
             if (car.Hurry() || swerved)  // honked drivers also speed off, so they never linger in the lane the player takes
                 moved++;
