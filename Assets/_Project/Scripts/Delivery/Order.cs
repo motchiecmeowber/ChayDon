@@ -39,6 +39,22 @@ public class Order
     // A random order for a player of 'level': cargo unlocked at that level, rush hour from level 2 with
     // probability min(0.5, 0.1·(level − 1)), a random street and house number. Null if the catalog has no usable cargo
     // or street.
+    // GDD formula street: a street without its card yet is three times as likely as one already collected.
+    static StreetData Pick(List<StreetData> streets)
+    {
+        float total = 0f;
+        foreach (StreetData s in streets)
+            total += CardCollection.Has(s) ? 1f : 3f;
+        float pick = UnityEngine.Random.value * total;
+        foreach (StreetData s in streets)
+        {
+            pick -= CardCollection.Has(s) ? 1f : 3f;
+            if (pick < 0f)
+                return s;
+        }
+        return streets[streets.Count - 1];
+    }
+
     public static Order Random(OrderCatalog catalog, int level)
     {
         var cargos = new List<CargoData>();
@@ -51,7 +67,7 @@ public class Order
                 streets.Add(s);
         if (cargos.Count == 0 || streets.Count == 0)
             return null;
-        StreetData street = streets[UnityEngine.Random.Range(0, streets.Count)];
+        StreetData street = Pick(streets);
         float rush = Mathf.Min(0.5f, 0.1f * (level - 1));
         return new Order
         {
