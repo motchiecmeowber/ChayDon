@@ -63,8 +63,10 @@ public static class AudioSetup
             AudioImporterSampleSettings s = importer.defaultSampleSettings;
             s.loadType = name.StartsWith("sfx_") ? AudioClipLoadType.DecompressOnLoad : AudioClipLoadType.Streaming;
             s.compressionFormat = AudioCompressionFormat.Vorbis;
+            // Small download: background sounds lose nothing at lower quality, effects stay a little crisper
+            s.quality = name.StartsWith("sfx_") ? 0.7f : name.StartsWith("amb_") ? 0.45f : 0.6f;
             importer.defaultSampleSettings = s;
-            importer.forceToMono = name.StartsWith("sfx_");
+            importer.forceToMono = name.StartsWith("sfx_") || name.StartsWith("amb_");  // street noise needs no stereo
             importer.SaveAndReimport();
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);
         }
