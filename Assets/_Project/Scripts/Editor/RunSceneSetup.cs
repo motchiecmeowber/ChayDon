@@ -593,67 +593,40 @@ public static class RunSceneSetup
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // A palette material reading one cell (palette colour standard), optionally glowing; created once, refreshed from
-    // the palette material on every build.
+    // A material showing one palette cell (every UV maps to one texel) with an optional glow, made from the palette
+    // material. Made once and then left alone: rewriting it on every build made Unity save it differently each time (a
+    // changed file to restore before each commit, and once the glow keyword lost). Delete the file to make it again.
     static Material CellMaterial(string path, Vector2 cell, Color? glow)
     {
-        var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
-        if (palette == null)
-            return null;
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        bool created = m == null;
-        if (created)
-            m = new Material(palette);
-        else
-        {
-            m.shader = palette.shader;
-            m.CopyPropertiesFromMaterial(palette);
-        }
-        m.SetTextureScale("_BaseMap", Vector2.zero);
-        m.SetTextureOffset("_BaseMap", cell);
-        if (glow.HasValue)
-        {
-            m.EnableKeyword("_EMISSION");
-            m.SetColor("_EmissionColor", glow.Value);
-            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
-        }
-        if (created)
-            AssetDatabase.CreateAsset(m, path);
-        EditorUtility.SetDirty(m);
-        AssetDatabase.SaveAssets();
-        return m;
-    }
-
-    // Commit-line material: the palette material reading only the "vang" cell (palette colour standard); created once,
-    // refreshed from the palette material and saved on every build.
-    static Material CommitLineMaterial()
-    {
+        if (m != null)
+            return m;
         var palette = AssetDatabase.LoadAssetAtPath<Material>(PaletteMaterialPath);
         if (palette == null)
         {
             Debug.LogWarning("[RunSceneSetup] Palette material missing; run Chạy Đơn/Build Prefabs From Models first.");
             return null;
         }
-        var m = AssetDatabase.LoadAssetAtPath<Material>(CommitLinePath);
-        bool created = m == null;
-        if (created)
-            m = new Material(palette);
-        else
+        m = new Material(palette);
+        foreach (string map in new[] { "_BaseMap", "_MainTex" })  // URP keeps _MainTex in step with _BaseMap
         {
-            m.shader = palette.shader;  // CopyPropertiesFromMaterial keeps the old shader
-            m.CopyPropertiesFromMaterial(palette);  // follow palette changes
+            m.SetTextureScale(map, Vector2.zero);
+            m.SetTextureOffset(map, cell);
         }
-        m.SetTextureScale("_BaseMap", Vector2.zero);  // every UV maps to one texel
-        m.SetTextureOffset("_BaseMap", YellowCell);
-        if (created)
+        if (glow.HasValue)
         {
-            PrefabBuilder.EnsureFolder(System.IO.Path.GetDirectoryName(CommitLinePath).Replace('\\', '/'));
-            AssetDatabase.CreateAsset(m, CommitLinePath);
+            m.EnableKeyword("_EMISSION");
+            m.SetColor("_EmissionColor", glow.Value);
+            m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
         }
-        EditorUtility.SetDirty(m);
+        PrefabBuilder.EnsureFolder(System.IO.Path.GetDirectoryName(path).Replace('\\', '/'));
+        AssetDatabase.CreateAsset(m, path);
         AssetDatabase.SaveAssets();
         return m;
     }
+
+    // Commit-line material: the "vang" cell (palette colour standard).
+    static Material CommitLineMaterial() => CellMaterial(CommitLinePath, YellowCell, null);
 
     // Fills an array with every prefab in a Prefabs subfolder.
     static void SetFolder(Object target, string field, string folder)
