@@ -24,6 +24,8 @@ public class QuizPopup : MonoBehaviour
 
     public event Action<int> Answered;
 
+    const float TickFrom = 5f;  // seconds left when the clock starts ticking (GDD SFX-19)
+
     float left, limit;
     bool open;
     Color normal, textColor;
@@ -90,6 +92,7 @@ public class QuizPopup : MonoBehaviour
             return;
         left -= Time.unscaledDeltaTime;
         ShowClock();
+        AudioManager.Loop(Sfx.Tick, left <= TickFrom, 0.7f);  // GDD SFX-19: the last 5 s
         if (left <= 0f)
             Pick(TimedOut);
     }
@@ -100,11 +103,14 @@ public class QuizPopup : MonoBehaviour
         clockFill.anchorMax = new Vector2(Mathf.Clamp01(left / limit), 1f);
     }
 
+    void OnDisable() => AudioManager.Loop(Sfx.Tick, false);
+
     void Pick(int answer)
     {
         if (!open)
             return;
         open = false;
+        AudioManager.Loop(Sfx.Tick, false);
         foreach (Button b in answers)
             b.interactable = false;
         skip.interactable = false;
