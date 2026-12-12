@@ -297,7 +297,7 @@ public class RouteBuilder : MonoBehaviour
     public Transform ShopPoint { get; private set; }
 
     // Material of the glowing markers (parking spot), reused by the route overview.
-    public Material MarkerMaterial => beaconMaterial;
+    public Material MarkerMaterial => Glow.Of(beaconMaterial);
 
     // Shows every piece of the route (overview from above) or only those near the player.
     public void ShowAll(bool on)
@@ -1058,7 +1058,7 @@ public class RouteBuilder : MonoBehaviour
             b.transform.localPosition = side ? new Vector3(sign * halfWidth, 0f, 0f) : new Vector3(0f, 0f, sign * halfLength);
             b.transform.localScale = side ? new Vector3(bar, 0.02f, 2f * halfLength + bar) : new Vector3(2f * halfWidth, 0.02f, bar);
             if (beaconMaterial != null)
-                b.GetComponent<Renderer>().sharedMaterial = beaconMaterial;
+                b.GetComponent<Renderer>().sharedMaterial = Glow.Of(beaconMaterial);
             b.AddComponent<GlowPulse>();
         }
     }

@@ -238,7 +238,7 @@ public class TrafficSpawner : MonoBehaviour
         lamp.transform.localPosition = at;
         lamp.transform.localScale = Vector3.one * 0.28f;
         var r = lamp.GetComponent<Renderer>();
-        r.sharedMaterial = signalMaterial;
+        r.sharedMaterial = Glow.Of(signalMaterial);
         r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         r.enabled = false;
         return r;
