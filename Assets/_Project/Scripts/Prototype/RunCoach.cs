@@ -57,15 +57,38 @@ public class RunCoach : MonoBehaviour
 
     void Start()
     {
-        if (!Tutorial.InFirstOrder || coach == null)
+        bool longTurn = !Tutorial.Seen(Tutorial.LongTurn);  // shown the first time it happens, in any order
+        if (coach == null || (!Tutorial.InFirstOrder && !longTurn))
         {
             enabled = false;
             return;
         }
+        if (longTurn)
+            StartCoroutine(LongTurnHint());
+        if (!Tutorial.InFirstOrder)
+            return;
         StartCoroutine(Lanes());
         StartCoroutine(HornHint());
         StartCoroutine(Customer());
         StartCoroutine(Quiz());
+    }
+
+    // The first time the player rides level with a bus or truck on the outside of a bend it signals: its body will
+    // swing out over this lane, so get ahead or drop back.
+    IEnumerator LongTurnHint()
+    {
+        CarFollower beside = null;
+        while (beside == null || busy)
+        {
+            beside = null;
+            foreach (CarFollower car in CarFollower.All)
+                if (car.IsLong && car.PlayerOnOutside())
+                    beside = car;
+            yield return null;
+        }
+        yield return Step(Tutorial.LongTurn, "Xe buýt, xe tải vô cua là thân xe lấn sang làn bên cạnh đó! Đừng chạy " +
+                                             "song song, vượt lên hoặc chờ nó qua.", null, 0,
+                          () => beside == null || !beside.PlayerOnOutside());
     }
 
     // After the countdown: swipe to change lanes; then the first alley shortcut, before its yellow line.

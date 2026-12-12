@@ -5,8 +5,12 @@ using UnityEngine;
 public class Walker : MonoBehaviour
 {
     const float BobHeight = 0.04f, StepRate = 2f, DodgeTime = 0.4f;
+    const float MinRange = 1.5f;  // shortest stretch worth walking
 
     float from, to, speed, dir;
+
+    public float From => from;  // local z range it moves over
+    public float To => to;
     float dodgeFrom, dodgeTo, dodgeT = 1f;
     float baseY;
     float bob = BobHeight;
@@ -26,6 +30,25 @@ public class Walker : MonoBehaviour
         if (obstacle != null)
             obstacle.Struck += OnStruck;
         Face();
+    }
+
+    // Keeps it off local z a .. b (a shop's wares): its range shrinks to the longer part left on either side. False if
+    // too little is left to walk.
+    public bool Avoid(float a, float b)
+    {
+        if (to <= a || from >= b)
+            return true;
+        float below = a - from, above = to - b;
+        if (Mathf.Max(below, above) < MinRange)
+            return false;
+        if (below >= above)
+            to = a;
+        else
+            from = b;
+        Vector3 p = transform.localPosition;
+        p.z = Mathf.Clamp(p.z, from, to);
+        transform.localPosition = p;
+        return true;
     }
 
     void OnDestroy()

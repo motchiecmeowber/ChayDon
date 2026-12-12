@@ -22,6 +22,8 @@ public class RunSession : MonoBehaviour
     [SerializeField] OrderCatalog catalog;
     [Tooltip("Areas: orders come from the area chosen on the main screen (else from 'catalog').")]
     [SerializeField] AreaList areas;
+    [Tooltip("The palette material every model shares (M_Palette_LowPoly); an area's own palette replaces it.")]
+    [SerializeField] Material basePalette;
     [SerializeField] TrafficSpawner traffic;
     [SerializeField] JunctionTraffic junctions;
 
@@ -37,6 +39,7 @@ public class RunSession : MonoBehaviour
     void Awake()
     {
         AreaData area = AreaProgress.Current(areas);
+        AreaPalette.Set(basePalette, area != null ? area.palette : null);  // before the route and traffic are built
         OrderCatalog source = area != null && area.catalog != null ? area.catalog : catalog;
         order = again ?? (source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null);
         again = null;
@@ -49,6 +52,7 @@ public class RunSession : MonoBehaviour
         cargo.SetCargo(order.Cargo);
         route.SetLength(order.Cargo.routeLength);
         route.SetShop(order.Cargo.shop);
+        route.SetLayout(area != null ? area.layout : null);
         if (traffic != null && Tutorial.InFirstOrder)  // the first order (with hints) has light traffic
             traffic.SetLevel(3.5f, 1f);
         else if (traffic != null)  // rush hour: denser and slower traffic (scooters about 80%, cars and buses as before)

@@ -31,6 +31,8 @@ MonoBehaviour:
   displayName: "Qu\u1EADn 3"
   order: 1
   catalog: {fileID: 11400000, guid: 1089cb2ae821e7e4e882b53114963fb7, type: 2}
+  palette: {fileID: 2100000, guid: a9d3e0e3f7543cd49b6cb2b6e17d67a8, type: 2}
+  layout: {fileID: 11400000, guid: 5852bf3acb2fe3843b46bcacbf00b7e9, type: 2}
 --- !u!114 &2768205143727953399
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -47,3 +49,5 @@ MonoBehaviour:
   displayName: "Qu\u1EADn 1"
   order: 0
   catalog: {fileID: 11400000, guid: 4b9ba439a70693e4a8c53c7a3dd6498f, type: 2}
+  palette: {fileID: 0}
+  layout: {fileID: 0}

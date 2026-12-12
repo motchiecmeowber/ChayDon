@@ -12,6 +12,7 @@ public static class Tutorial
     public const string Customer = "customer";
     public const string Quiz = "quiz";
     public const string Book = "book";
+    public const string LongTurn = "long_turn";  // riding level with a bus or truck on the outside of a bend
 
     public static bool Seen(string step) => PlayerPrefs.GetInt("tutorial_" + step, 0) == 1;
 

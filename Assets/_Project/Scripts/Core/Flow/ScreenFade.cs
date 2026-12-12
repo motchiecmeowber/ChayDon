@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 // Cover between scenes (built in Boot, lives for the whole session): it fades in over the old scene, shows a hopping
-// delivery pin over "Đang tải…" in the middle while the next scene loads, then fades out over the new one.
+// delivery pin over "Đang tải..." in the middle while the next scene loads, then fades out over the new one.
 public class ScreenFade : MonoBehaviour
 {
     const float FadeIn = 0.2f, FadeOut = 0.3f, MinShow = 0.3f, Hop = 16f;
@@ -37,7 +37,7 @@ public class ScreenFade : MonoBehaviour
     }
 
     // Covers the screen (taps blocked). Going to the main screen its music plays on; going anywhere else the cover is
-    // silent and the next scene starts its own music.
+    // silent and the next scene starts its own music. Effects still playing stop once it is up (the tap's click is over).
     public static IEnumerator Cover(string next)
     {
         if (instance == null)
@@ -45,6 +45,7 @@ public class ScreenFade : MonoBehaviour
         instance.group.blocksRaycasts = true;
         AudioManager.PlayMusic(next == "Home" ? Music.Home : Music.None);
         yield return instance.FadeTo(1f, FadeIn);
+        AudioManager.StopEffects();
         instance.shownAt = Time.unscaledTime;
     }
 
