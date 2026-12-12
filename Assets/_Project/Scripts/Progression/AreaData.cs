@@ -9,4 +9,8 @@ public class AreaData : ScriptableObject
     [Tooltip("Unlock order k (GDD formula unlock): 0 = open from the start.")]
     public int order;
     public OrderCatalog catalog;
+    [Tooltip("This area's palette material (same cells as M_Palette_LowPoly, other colours); empty: the default one.")]
+    public Material palette;
+    [Tooltip("This area's main-road look (houses, trees, villas, parks); empty: Quận 1's.")]
+    public AreaLayout layout;
 }

@@ -61,6 +61,17 @@ public static class RunSceneSetup
     const string CommitLinePath = "Assets/_Project/Art/Materials/M_CommitLine.mat";
     const string PaletteMaterialPath = "Assets/_Project/Art/Materials/M_Palette_LowPoly.mat";
     const string BeaconPath = "Assets/_Project/Art/Materials/M_Beacon.mat";
+    const string PalettePath = "Assets/_Project/Art/Materials/M_Palette_LowPoly.mat";
+    const string Q3PalettePath = "Assets/_Project/Art/Materials/M_Palette_District3.mat";  // GDD 7.4: Quận 3's colours
+    const string Q3LayoutPath = "Assets/_Project/Data/Layout_Q3.asset";
+    // Quận 3 (GDD 6.1.2): French villas and low houses behind fences, streets shaded by rows of tall trees, few shophouses.
+    static readonly string[] Q3Houses = { "Pho/NhaTret_1", "Pho/NhaTret_2", "Pho/NhaO_1", "Pho/NhaO_2", "Pho/NhaGara_1",
+                                          "Pho/NhaGara_2", "Pho/BietThu_HienDai", "Pho/KhachSan_Mini", "Pho/NhaOng_6", "Pho/NhaOng_7" };
+    static readonly string[] Q3TallProps = { "Pho/CayDau_Cao", "Pho/CaySao_Cao", "Pho/CayDau_Cao", "Pho/CaySao_Cao", "Pho/CayXanh_1",
+                                             "Pho/CayXanh_2", "Pho/CayMe", "Pho/CotDien" };
+    static readonly string[] Q3Large = { "Pho/ToaNha_PhapThuoc", "Pho/BaoTang", "Pho/TruongHoc", "Pho/BenhVien" };
+    static readonly string[] Q3Small = { "Pho/BietThu_Phap", "Pho/BietThu_Phap_2", "Pho/BietThu_Phap_3", "Pho/BietThu_Phap_4",
+                                         "Pho/NhaSanVuon", "Pho/NhaSanVuon_2" };
     const string GroundPath = "Assets/_Project/Art/Materials/M_Ground.mat";
     static readonly Vector2 OrangeCell = new Vector2(0.8125f, 0.6875f);    // palette cell 22 "cam"
     static readonly Vector2 SidewalkCell = new Vector2(0.0625f, 0.3125f);  // palette cell 40 "via_he"
@@ -277,6 +288,7 @@ public static class RunSceneSetup
         Set(session, "route", track);
         Set(session, "catalog", catalog);
         Set(session, "areas", areas);
+        Set(session, "basePalette", AssetDatabase.LoadAssetAtPath<Material>(PalettePath));
         Set(session, "traffic", traffic);
         Set(session, "junctions", junctionTraffic);
         var intro = timer.gameObject.AddComponent<RunIntro>();
@@ -432,8 +444,39 @@ public static class RunSceneSetup
             foreach (AreaData a in list.areas)
                 AssetDatabase.AddObjectToAsset(a, list);
         }
+        foreach (AreaData a in list.areas)
+            if (a != null && a.id == "Q3")
+            {
+                if (a.palette == null)
+                    a.palette = AssetDatabase.LoadAssetAtPath<Material>(Q3PalettePath);
+                if (a.layout == null)
+                    a.layout = Q3Layout();
+                EditorUtility.SetDirty(a);
+            }
         AssetDatabase.SaveAssets();
         return list;
+    }
+
+    // Quận 3's main-road look; an existing asset is kept (tune it in the Inspector).
+    static AreaLayout Q3Layout()
+    {
+        var layout = AssetDatabase.LoadAssetAtPath<AreaLayout>(Q3LayoutPath);
+        if (layout != null)
+            return layout;
+        layout = ScriptableObject.CreateInstance<AreaLayout>();
+        layout.houses = System.Array.ConvertAll(Q3Houses, Load);
+        layout.tallProps = System.Array.ConvertAll(Q3TallProps, Load);
+        layout.landmarksLarge = System.Array.ConvertAll(Q3Large, Load);
+        layout.landmarksSmall = System.Array.ConvertAll(Q3Small, Load);
+        layout.landmarkShare = 0.5f;  // every other straight has a villa, a park or a big building on one side
+        layout.large = 1;
+        layout.small = 4;
+        layout.tower = 0;
+        layout.park = 2;
+        layout.fencedVillas = true;
+        layout.eateryShare = 0.12f;
+        AssetDatabase.CreateAsset(layout, Q3LayoutPath);
+        return layout;
     }
 
     static AreaData MakeArea(string id, string name, int order, OrderCatalog catalog)

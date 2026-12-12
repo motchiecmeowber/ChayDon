@@ -118,6 +118,10 @@ public class RouteBuilder : MonoBehaviour
     [SerializeField] float busStopSpacing = 350f;
     [Header("Landmarks and parks (one side of some straights)")]
     [SerializeField, Range(0f, 1f)] float landmarkShare = 0.22f;
+    [Tooltip("Odds of each kind when a straight gets one: big building, villa, tower, park.")]
+    [SerializeField] int largeOdds = 2, smallOdds = 1, towerOdds = 1, parkOdds = 2;
+    [Tooltip("A fence along the sidewalk in front of each villa's garden (an area's layout may turn it on).")]
+    [SerializeField] bool fencedVillas;
     [Tooltip("Big buildings set 8 m back behind a 32 m front garden (museum, hospital, school...).")]
     [SerializeField] GameObject[] landmarksLarge;
     [Tooltip("Villas and garden houses behind a 20 m front garden.")]
@@ -256,13 +260,38 @@ public class RouteBuilder : MonoBehaviour
         junctionMergeShare = mergeShare;
     }
 
-    void Awake() => Build();
+    void Awake()
+    {
+        Build();
+        AreaPalette.Apply(gameObject);  // the area's colours (the run driver set them earlier)
+    }
 
     // Main-road length of this run's order (GDD L by cargo); call before Awake (the run driver runs earlier).
     public void SetLength(float metres) => length = metres;
 
     // Shop of this run's cargo, on the right just ahead of the start; call before Awake.
     public void SetShop(GameObject prefab) => shop = prefab;
+
+    // The run area's main-road look; what it leaves empty stays as set in the scene. Call before Awake.
+    public void SetLayout(AreaLayout layout)
+    {
+        if (layout == null)
+            return;
+        houses = Pick(layout.houses, houses);
+        tallProps = Pick(layout.tallProps, tallProps);
+        landmarksLarge = Pick(layout.landmarksLarge, landmarksLarge);
+        landmarksSmall = Pick(layout.landmarksSmall, landmarksSmall);
+        landmarkShare = layout.landmarkShare;
+        largeOdds = layout.large;
+        smallOdds = layout.small;
+        towerOdds = layout.tower;
+        parkOdds = layout.park;
+        fencedVillas = layout.fencedVillas;
+        eateryShare = layout.eateryShare;
+    }
+
+    static GameObject[] Pick(GameObject[] wanted, GameObject[] fallback) =>
+        wanted != null && wanted.Length > 0 ? wanted : fallback;
 
     // The shop placed at the start (null if none), for the pickup scene.
     public Transform ShopPoint { get; private set; }
@@ -1174,10 +1203,10 @@ public class RouteBuilder : MonoBehaviour
         bool tower = landmarksTower != null && landmarksTower.Length > 0;
         bool park = parkLawn != null;
         var kinds = new List<int>();
-        if (large) { kinds.Add(0); kinds.Add(0); }
-        if (small) kinds.Add(1);
-        if (tower) kinds.Add(2);
-        if (park) { kinds.Add(3); kinds.Add(3); }
+        for (int k = 0; k < (large ? largeOdds : 0); k++) kinds.Add(0);
+        for (int k = 0; k < (small ? smallOdds : 0); k++) kinds.Add(1);
+        for (int k = 0; k < (tower ? towerOdds : 0); k++) kinds.Add(2);
+        for (int k = 0; k < (park ? parkOdds : 0); k++) kinds.Add(3);
         if (kinds.Count == 0)
             return Vector2.zero;
         int kind = kinds[random.Next(kinds.Count)];
@@ -1193,12 +1222,24 @@ public class RouteBuilder : MonoBehaviour
         {
             SpawnLocal(kind == 0 ? garden32 : garden20, parent, new Vector3(side * FacadeX, SidewalkY, middle), face);
             SpawnLocal(building, parent, new Vector3(side * (FacadeX + GardenDepth), SidewalkY, middle), face);
+            if (kind == 1 && fencedVillas && parkFence != null)
+                PlaceVillaFence(parent, side, z0, length);
         }
         else
         {
             SpawnLocal(building, parent, new Vector3(side * FacadeX, SidewalkY, middle), face);
         }
         return new Vector2(z0, z0 + length);
+    }
+
+    // A villa's fence along the sidewalk, 4 m panels with the middle one left open as its gate.
+    void PlaceVillaFence(Transform parent, float side, float z0, float length)
+    {
+        Quaternion along = Quaternion.Euler(0f, 90f, 0f);  // the fence model runs along its own X
+        float gate = z0 + length * 0.5f;
+        for (float f = z0; f + 4f <= z0 + length + 0.01f; f += 4f)
+            if (Mathf.Abs(f + 2f - gate) >= 2f)
+                SpawnLocal(parkFence, parent, new Vector3(side * (FacadeX + 0.2f), SidewalkY, f + 2f), along);
     }
 
     // A 40 m park beside the sidewalk: two lawn tiles, a fence along the sidewalk with an opening at each path, a

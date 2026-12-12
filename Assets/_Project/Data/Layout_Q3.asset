@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 69492a8e58a84424cb574630f8b85333, type: 3}
+  m_Name: Layout_Q3
+  m_EditorClassIdentifier: Assembly-CSharp::AreaLayout
+  houses:
+  - {fileID: 1295261651764515345, guid: abad0192e3fe6e74c8514c9ca9c8ff97, type: 3}
+  - {fileID: 3121361017153356717, guid: fe5daec3899096848a57b3d9acddf163, type: 3}
+  - {fileID: 5062151428587055974, guid: b96ab21a8d5615a4abc9a5c66d558eb9, type: 3}
+  - {fileID: 3145164463517416839, guid: 19657b16cd9b69148872e5d0f395e92f, type: 3}
+  - {fileID: 3833221773239388703, guid: 2bbb83979231c1047ac0f7253fbe2923, type: 3}
+  - {fileID: 3227801286554759242, guid: 6ad440eaedb180348961f1fa417cee4f, type: 3}
+  - {fileID: 1434294764026304048, guid: eb5de7f0e5eefae46af93410873aa28f, type: 3}
+  - {fileID: 8046554333744449496, guid: 2ae289f084f6bd940a18bba547410aa6, type: 3}
+  - {fileID: 3736754982158973368, guid: fbdda5b268979584fa15b1600379cb56, type: 3}
+  - {fileID: 7564598762770433102, guid: 4b9717256ce1c604492c48193e9e743d, type: 3}
+  tallProps:
+  - {fileID: 8796830693978558518, guid: d1f5b876e37ee834abed9e9daab8568f, type: 3}
+  - {fileID: 2353897962128967088, guid: 1abb41747882dda45b1ee0821fd7bbcd, type: 3}
+  - {fileID: 8796830693978558518, guid: d1f5b876e37ee834abed9e9daab8568f, type: 3}
+  - {fileID: 2353897962128967088, guid: 1abb41747882dda45b1ee0821fd7bbcd, type: 3}
+  - {fileID: 4224612112063111560, guid: c9697a085e793df448fecfd0c83da55b, type: 3}
+  - {fileID: 7988418521066654464, guid: 7c4cd295882543d4bab00ed5d886abb5, type: 3}
+  - {fileID: 401779429987417772, guid: 9788cacde062b304d84f1c1a70731675, type: 3}
+  - {fileID: 6829591619958750596, guid: a785ad8b37813dd4abed138c62840bb7, type: 3}
+  landmarksLarge:
+  - {fileID: 7736620644562182397, guid: 6bdefe31b6f6bcc49b940ebaa4367e97, type: 3}
+  - {fileID: 6501689937964095389, guid: 9b6adf231df1be44b930732f19347be0, type: 3}
+  - {fileID: 6261630775884890970, guid: 849155112bb6d3b44b93b251c0783e9e, type: 3}
+  - {fileID: 6521355101103445366, guid: 3d3cee14290903141a488dfe3dc9bc34, type: 3}
+  landmarksSmall:
+  - {fileID: 7781908073520609151, guid: 69768d04f6a8f33429ac87ec6f2849ec, type: 3}
+  - {fileID: 6880476405615358517, guid: a2ac2758026f24a44a3ff15881f46a5e, type: 3}
+  - {fileID: 5240047390744776777, guid: 243e26e626838944c8125a58cf31da43, type: 3}
+  - {fileID: 5184852298909284962, guid: 68e38ae489f0bd94ab48c4677a4cd04e, type: 3}
+  - {fileID: 4249708434654854934, guid: 67fe0ccd9c4c9ea4e9d017ea9ce8b3f8, type: 3}
+  - {fileID: 3862321257742773679, guid: bd97dd17d6fc086448cff94b914d2050, type: 3}
+  landmarkShare: 0.5
+  large: 1
+  small: 4
+  tower: 0
+  park: 2
+  fencedVillas: 1
+  eateryShare: 0.12

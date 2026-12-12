@@ -184,6 +184,7 @@ public class TrafficSpawner : MonoBehaviour
         var root = new GameObject(type.prefab.name);
         root.transform.SetParent(transform, false);
         GameObject model = Instantiate(type.prefab, root.transform);
+        AreaPalette.Apply(model);
         model.transform.SetLocalPositionAndRotation(Vector3.zero, Quaternion.Euler(0f, type.yawOffset, 0f));
         Bounds body = LocalBounds(root.transform, model);
         if (type.kind != TrafficKind.Scooter && Mathf.Abs(body.min.y) > 0.01f)
