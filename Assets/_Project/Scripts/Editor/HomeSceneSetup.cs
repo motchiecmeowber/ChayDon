@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 // Rebuilds the Home scene (GDD 6.2): the area map with Chạy đơn under the chosen area, level and EXP, coins and
-// Cài đặt floating on top, Sổ Ký Ức and Xếp hạng (still to come) as round icons in a column under the gear.
+// Cài đặt floating on top, Sổ Ký Ức and Xếp hạng as round icons in a column under the gear.
 public static class HomeSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Home.unity";
@@ -89,15 +89,9 @@ public static class HomeSceneSetup
         coinValue.offsetMax = new Vector2(-14, 0);
         home.coins = HudBuilder.Text(coinValue, font, null, 20, Ink, TextAlignmentOptions.MidlineRight, "0");
 
-        // Sổ Ký Ức and Xếp hạng (still to come): round white icons in a column under the gear
+        // Sổ Ký Ức and Xếp hạng: round white icons in a column under the gear
         home.book = Side(safe, "Book", "book", -96f);
         home.rankButton = Side(safe, "Rank", "trophy", -158f);
-        RectTransform soon = HudBuilder.Rect("Soon", home.rankButton.transform);
-        HudBuilder.Place(soon, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(50, 20));  // across the bottom edge, inside the screen
-        HudBuilder.Sliced(HudBuilder.Img(soon, HudBuilder.S("pill"), Orange, false), 63f / 10f);
-        RectTransform soonText = HudBuilder.Rect("Text", soon);
-        HudBuilder.Stretch(soonText);
-        HudBuilder.Text(soonText, font, null, 12, Color.white, TextAlignmentOptions.Center, "Sắp có");
 
         // A short message near the bottom (Xếp hạng)
         RectTransform toast = HudBuilder.Rect("Toast", safe);
@@ -128,6 +122,7 @@ public static class HomeSceneSetup
         home.cardBook = BuildBook(safe, font);
 
         home.settings = SettingsBuilder.Build((RectTransform)root.transform, font, false);
+        home.leaderboard = LeaderboardBuilder.Build((RectTransform)root.transform, font);
 
         // First-time help over everything (the shipper's welcome, then Chạy đơn and the Sổ Ký Ức pointed out)
         var coach = root.AddComponent<HomeCoach>();

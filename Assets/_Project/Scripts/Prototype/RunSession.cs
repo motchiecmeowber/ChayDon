@@ -250,6 +250,7 @@ public class RunSession : MonoBehaviour
         levelBefore = PlayerProgress.Level;
         PlayerProgress.AddCoins(coins);
         PlayerProgress.AddExp(exp);
+        Online.Submit();  // the leaderboards, in the background
         earnedCoins = coins;
         earnedExp = exp;
         if (hud != null && hud.coinFly != null)  // coins fly from the scooter at the door up to the coin pill
