@@ -23,7 +23,7 @@ Mỗi file trong thư mục này: tên trong game, file gốc, nguồn, tác gi�
 | sfx_puddle.ogg | impactSoft_medium_000.ogg | Impact Sounds | Kenney | CC0 |
 | sfx_coin.ogg | chips-collide-1.ogg | Casino Audio, https://kenney.nl/assets/casino-audio | Kenney | CC0 |
 | sfx_delivered.ogg | jingles_PIZZI01.ogg | Music Jingles, https://kenney.nl/assets/music-jingles | Kenney | CC0 |
-| sfx_level_up.ogg | jingles_STEEL07.ogg | Music Jingles | Kenney | CC0 |
+| sfx_level_up.mp3 | koiroylers-awesome-level-up-351714.mp3 (Awesome Level Up, tác giả ghi là do AI tạo) | https://pixabay.com/sound-effects/awesome-level-up-351714/ | KoiRoylers | Pixabay Content License: dùng miễn phí, cả mục đích thương mại, không bắt buộc ghi công; không được bán hay phát lại riêng file âm thanh |
 | amb_crowd.wav | 451498 traffic heavy busy street ... honks (India), đoạn 20–67 giây, 2 giây cuối hoà vào đầu để lặp | https://freesound.org/people/kyles/sounds/451498/ | kyles | CC0 |
 | amb_alley.wav | 548204 Ambience residential sea place, scooter, car horn (Ragusa), đoạn 20–67 giây, lặp như trên | https://freesound.org/people/GiovanniProvenzale/sounds/548204/ | GiovanniProvenzale | CC0 |
 | sfx_horn.wav | 378336 jawa klakson (motorbike horn), cắt 2 tiếng bíp đầu 0,92–1,72 giây, mono, chuẩn hoá âm lượng | https://freesound.org/people/13FPanska_Mikova_Adela/sounds/378336/ | 13FPanska_Mikova_Adela | CC0 |
