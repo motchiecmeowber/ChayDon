@@ -13,7 +13,7 @@ public static class HudBuilder
     const string FontAssetPath = "Assets/_Project/Art/Fonts/Baloo2 SDF.asset";
     const string ShadowMaterialPath = "Assets/_Project/Art/Fonts/Baloo2 SDF Shadow.mat";
     const string PrefabPath = "Assets/_Project/Prefabs/UI/Hud.prefab";
-    const string VietnameseChars = "0123456789:%.,- aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệghiìíỉĩịklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvxyỳýỷỹỵ" +
+    internal const string VietnameseChars = "0123456789:%.,- aàáảãạăằắẳẵặâầấẩẫậbcdđeèéẻẽẹêềếểễệghiìíỉĩịklmnoòóỏõọôồốổỗộơờớởỡợpqrstuùúủũụưừứửữựvxyỳýỷỹỵ" +
                                    "AÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬBCDĐEÈÉẺẼẸÊỀẾỂỄỆGHIÌÍỈĨỊKLMNOÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢPQRSTUÙÚỦŨỤƯỪỨỬỮỰVXYỲÝỶỸỴ";
 
     internal static readonly Color DarkGlass = new Color32(0x2B, 0x2A, 0x33, 0x8C);
