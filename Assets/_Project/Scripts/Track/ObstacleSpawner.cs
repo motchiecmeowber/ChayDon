@@ -94,6 +94,22 @@ public class ObstacleSpawner : MonoBehaviour
         }
     }
 
+    // No random obstacles before this route distance (the first order keeps its opening for the set pieces).
+    public void SetClearStart(float metres) => clearStart = metres;
+
+    // One obstacle on the road at route distance 's' in 'lane' (the first order's set pieces, GDD 6.2.7): a one-lane
+    // heavy barrier or a pothole. Null if there is no such prefab.
+    public GameObject PlaceOnRoute(RoutePath path, Transform parent, float s, int lane, ObstacleKind kind)
+    {
+        random ??= new System.Random(seed);
+        GameObject go = Spawn(Pick(kind == ObstacleKind.Pothole ? potholes : heavyBarriers), parent, 0f, lane, lane, kind);
+        if (go == null)
+            return null;
+        Vector3 at = path.Sample(s, out Quaternion heading) + heading * new Vector3(lane * LaneWidth, 0f, 0f);
+        go.transform.SetPositionAndRotation(at, heading);
+        return go;
+    }
+
     // Obstacle rows along an alley of 'length' metres that runs along the container's +Z.
     // World positions of the poles placed by the last PopulateAlley (alley houses with awnings keep clear of them).
     public readonly System.Collections.Generic.List<Vector3> AlleyPoles = new System.Collections.Generic.List<Vector3>();

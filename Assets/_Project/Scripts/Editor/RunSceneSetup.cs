@@ -312,6 +312,7 @@ public static class RunSceneSetup
         Set(runCoach, "horn", horn);
         Set(runCoach, "hud", hud);
         Set(runCoach, "popups", popups);
+        Set(runCoach, "traffic", traffic);
         Set(timer.gameObject.AddComponent<RunAudio>(), "player", player.transform);  // hits, horn, ambience, horn layer
         var mapFeed = timer.gameObject.AddComponent<RouteMapFeed>();
         Set(mapFeed, "route", track);

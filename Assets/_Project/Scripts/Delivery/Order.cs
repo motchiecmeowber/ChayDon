@@ -55,6 +55,29 @@ public class Order
         return streets[streets.Count - 1];
     }
 
+    // The first order (GDD 4.2.2): the first cargo of level 1 (cà phê sữa đá), the first street of the area, a quiet
+    // morning and always the same house. Null like Random.
+    public static Order Tutorial(OrderCatalog catalog)
+    {
+        CargoData cargo = null;
+        foreach (CargoData c in catalog.cargos ?? new CargoData[0])
+            if (c != null && c.unlockLevel <= 1)
+            {
+                cargo = c;
+                break;
+            }
+        StreetData street = null;
+        foreach (StreetData s in catalog.streets ?? new StreetData[0])
+            if (s != null)
+            {
+                street = s;
+                break;
+            }
+        if (cargo == null || street == null)
+            return null;
+        return new Order { Cargo = cargo, Street = street, HouseNumber = 12, Slot = TimeSlot.QuietMorning };
+    }
+
     public static Order Random(OrderCatalog catalog, int level)
     {
         var cargos = new List<CargoData>();

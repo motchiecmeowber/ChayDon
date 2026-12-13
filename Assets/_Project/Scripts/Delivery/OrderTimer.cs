@@ -7,6 +7,9 @@ public class OrderTimer : MonoBehaviour
     public float Remaining { get; private set; }
     public bool Running { get; private set; }
 
+    // The first order (GDD 6.2.7): the clock shows its limit but does not run, so the order cannot run out of time.
+    public bool Frozen { get; set; }
+
     // Starts a new countdown.
     public void Begin(float seconds)
     {
@@ -18,7 +21,7 @@ public class OrderTimer : MonoBehaviour
 
     void Update()
     {
-        if (!Running)
+        if (!Running || Frozen)
             return;
         Remaining -= Time.deltaTime;
         if (Remaining > 0f)

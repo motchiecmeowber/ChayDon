@@ -260,6 +260,19 @@ public class RouteBuilder : MonoBehaviour
         junctionMergeShare = mergeShare;
     }
 
+    int leadStraights = 2;  // straights before the first shortcut or junction
+
+    // The first order: a long opening straight for the tutorial's set pieces (barrier, pothole, slow vehicle), with no
+    // random obstacles on it; call before Awake.
+    public void SetTutorial()
+    {
+        leadStraights = 6;
+        if (obstacles != null)
+            obstacles.SetClearStart(leadStraights * StraightLength + 50f);
+    }
+
+    public ObstacleSpawner Obstacles => obstacles;
+
     void Awake()
     {
         Build();
@@ -333,8 +346,8 @@ public class RouteBuilder : MonoBehaviour
         Path = new RoutePath();
         position = transform.position;
         yaw = 0f;
-        PlaceStraight(true);
-        PlaceStraight(true);
+        for (int i = 0; i < leadStraights; i++)
+            PlaceStraight(true);
         float module = 3f * StraightLength + 2f * shortcutLegs * StraightLength + 24f;
         // Every route gets at least one shortcut (the alley choice is the core decision): short routes get as many
         // as fit, and a route too short for one is lengthened to hold it.

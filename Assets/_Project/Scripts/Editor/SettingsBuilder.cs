@@ -26,7 +26,7 @@ public static class SettingsBuilder
 
         RectTransform card = HudBuilder.Rect("Card", root);
         HudBuilder.Place(card, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
-                         new Vector2(300, inRun ? 330 : 290));
+                         new Vector2(300, inRun ? 330 : 350));
         HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), HudBuilder.Cream, true), 46f / 20f);
         card.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -5);
         RectTransform title = HudBuilder.Rect("Title", card);
@@ -54,6 +54,10 @@ public static class SettingsBuilder
         {
             panel.rename = Pill(card, font, "Rename", "Đổi tên xếp hạng", 0f, HudBuilder.Blue, out _);
             ((RectTransform)panel.rename.transform).sizeDelta = new Vector2(220, 52);
+            ((RectTransform)panel.rename.transform).anchoredPosition = new Vector2(0, 76);
+            panel.replayTutorial = Pill(card, font, "ReplayTutorial", "Xem lại hướng dẫn", 0f,
+                                        new Color32(0xFF, 0x65, 0x00, 0xFF), out _);
+            ((RectTransform)panel.replayTutorial.transform).sizeDelta = new Vector2(220, 52);
         }
         root.gameObject.AddComponent<BackButton>().press = panel.close;
         root.gameObject.SetActive(false);

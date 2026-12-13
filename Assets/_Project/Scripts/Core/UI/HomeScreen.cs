@@ -34,12 +34,21 @@ public class HomeScreen : MonoBehaviour
             settingsButton.onClick.AddListener(settings.Show);
         if (settings != null && leaderboard != null)
             settings.RenamePressed += leaderboard.AskName;
+        if (settings != null)
+            settings.ReplayTutorialPressed += ReplayTutorial;
     }
 
     void Start()
     {
         Refresh();
         AudioManager.PlayMusic(Music.Home);
+    }
+
+    // Xem lại hướng dẫn: every step again, the opening on this screen now and the easy first order next.
+    void ReplayTutorial()
+    {
+        Tutorial.ResetAll();
+        ScreenFade.Load(gameObject.scene.name);
     }
 
     // One press: the Run scene loads in the background.
