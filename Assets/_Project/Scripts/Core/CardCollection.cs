@@ -39,7 +39,8 @@ public static class CardCollection
         return count;
     }
 
-    // A question for this street: one whose page is still missing if any (random among them), else any.
+    // A question for this street whose page is still missing (random among them); -1 when every page is open
+    // (GDD 4.5.2: no more questions until the street gets new ones).
     public static int PickQuestion(StreetData street)
     {
         int n = street.questions?.Length ?? 0;
@@ -49,6 +50,6 @@ public static class CardCollection
         for (int i = 0; i < n; i++)
             if (!HasPage(street, i))
                 missing.Add(i);
-        return missing.Count > 0 ? missing[Random.Range(0, missing.Count)] : Random.Range(0, n);
+        return missing.Count > 0 ? missing[Random.Range(0, missing.Count)] : -1;
     }
 }

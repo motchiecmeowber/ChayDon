@@ -29,6 +29,8 @@ public class CargoData : ScriptableObject
     public float hitDamage;
     [Tooltip("Q% lost per pothole or puddle (GDD D_pot).")]
     public float potholeDamage;
+    [Tooltip("Sound of this cargo taking damage (GDD SFX-11 ice, 12 paper, 13 ceramic).")]
+    public Sfx damageSound = Sfx.Ice;
     [Tooltip("Order time limit in seconds (GDD T_limit).")]
     public float timeLimit;
     public int basePay;

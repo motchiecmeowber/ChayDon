@@ -7,6 +7,9 @@ using UnityEngine;
 [DefaultExecutionOrder(-50)]
 public class RunSession : MonoBehaviour
 {
+    const int StarterCoins = 50, PageBonus = 20;  // GDD 3.3.1
+    const string FirstOrderLine = "Cô Ba: “Đơn đầu nè! Giữ hàng nguyên vẹn, lần này không tính giờ.”";
+    const string StarterKey = "starter_coins", MilestoneKey = "card_milestone_";
     const float QuizSeconds = 15f, RevealTime = 0.8f, ResultTime = 1f, PraiseTime = 2f, GreetingTime = 3f;  // GDD clock; marked answers; result alone
     static readonly Color RightColor = new Color32(0x1C, 0x9B, 0x3E, 0xFF);
     static readonly Color WrongColor = new Color32(0xE7, 0x44, 0x1B, 0xFF);
@@ -35,13 +38,20 @@ public class RunSession : MonoBehaviour
     int earnedCoins, earnedExp, levelBefore;  // of a delivered order, for the summary after the question
     int question = -1;           // index of the question asked
     string newCard;              // street of a card won by the question, or null
+    StreetData[] areaStreets;    // streets of the area being played, for the card milestones
+    string areaId = "Q1";
 
     void Awake()
     {
         AreaData area = AreaProgress.Current(areas);
         AreaPalette.Set(basePalette, area != null ? area.palette : null);  // before the route and traffic are built
         OrderCatalog source = area != null && area.catalog != null ? area.catalog : catalog;
-        order = again ?? (source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null);
+        areaStreets = source != null ? source.streets : null;
+        if (area != null)
+            areaId = area.id;
+        order = again ?? (source == null || popups == null ? null
+                          : Tutorial.InFirstOrder ? Order.Tutorial(source) ?? Order.Random(source, PlayerProgress.Level)
+                          : Order.Random(source, PlayerProgress.Level));
         again = null;
         if (order == null)
         {
@@ -50,6 +60,12 @@ public class RunSession : MonoBehaviour
             return;
         }
         cargo.SetCargo(order.Cargo);
+        if (Tutorial.InFirstOrder)  // GDD 6.2.7: the first order cannot fail, no clock and the cargo never breaks
+        {
+            timer.Frozen = true;
+            cargo.Floor = 5f;
+            route.SetTutorial();
+        }
         route.SetLength(order.Cargo.routeLength);
         route.SetShop(order.Cargo.shop);
         route.SetLayout(area != null ? area.layout : null);
@@ -129,8 +145,9 @@ public class RunSession : MonoBehaviour
     {
         CargoData c = order.Cargo;
         popups.order.Fill(c.displayName, c.damageHint, c.icon, c.shopName, order.Address, c.timeLimit,
-                          order.Pay(100f, 0f), order.SlotName, c.orderLine);
+                          order.Pay(100f, 0f), order.SlotName, Tutorial.InFirstOrder ? FirstOrderLine : c.orderLine);
         popups.Show(popups.order.gameObject);
+        AudioManager.Play(Sfx.OrderNew);  // GDD SFX-15
         AudioManager.PlayMusic(order.Slot == TimeSlot.RushHour ? Music.RunRush : Music.RunQuiet);
         vehicle.SnapToRoad();  // on the road behind the popup, though not driving yet
         if (hud == null)
@@ -250,10 +267,17 @@ public class RunSession : MonoBehaviour
         levelBefore = PlayerProgress.Level;
         PlayerProgress.AddCoins(coins);
         PlayerProgress.AddExp(exp);
+        Online.Submit();  // the leaderboards, in the background
         earnedCoins = coins;
         earnedExp = exp;
+        if (PlayerProgress.Exp == exp && PlayerPrefs.GetInt(StarterKey, 0) == 0)  // the first order ever delivered
+        {
+            PlayerPrefs.SetInt(StarterKey, 1);
+            PlayerProgress.AddCoins(StarterCoins);  // starting coins, counted in this order's summary
+            earnedCoins += StarterCoins;
+        }
         if (hud != null && hud.coinFly != null)  // coins fly from the scooter at the door up to the coin pill
-            hud.coinFly.Fly(vehicle.transform.position + Vector3.up * 1.2f, Camera.main, PlayerProgress.Coins - coins,
+            hud.coinFly.Fly(vehicle.transform.position + Vector3.up * 1.2f, Camera.main, PlayerProgress.Coins - earnedCoins,
                             PlayerProgress.Coins);
         Haptics.ConfirmTick();
         StartCoroutine(Arrival());
@@ -278,8 +302,9 @@ public class RunSession : MonoBehaviour
         QuizQuestion item = order.Street.questions[question];
         popups.Show(popups.quiz.gameObject);
         AudioManager.Duck(true);  // the music steps back while the question is read
-        popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds,
-                        string.IsNullOrEmpty(item.lead) ? null : $"{Customer}: “{item.lead}”");
+        popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds);  // the question alone, short
+        if (Tutorial.InFirstOrder)
+            popups.quiz.Highlight(item.correct);  // GDD 6.2.7 step 8: an easy first question
     }
 
     string Customer => string.IsNullOrEmpty(order.Street.customer) ? "Khách" : order.Street.customer;
@@ -298,7 +323,19 @@ public class RunSession : MonoBehaviour
                 newCard = street;
             Haptics.ConfirmTick();
             string heading = newCard != null ? "Thẻ Ký Ức mới" : hadPage ? "Thẻ Ký Ức" : "Thêm trang mới";
-            string line = newCard != null ? "Thẻ đã vào Sổ Ký Ức." : hadPage ? "Trang này đã có trong thẻ." : "Một trang mới đã vào thẻ.";
+            string line = newCard != null ? "Thẻ đã vào Sổ Ký Ức." : hadPage ? "Trang này đã có trong thẻ." : $"Một trang mới đã vào thẻ. +{PageBonus} xu";
+            int bonus = newCard == null && !hadPage ? PageBonus : 0;  // one more page of a card already owned
+            if (newCard != null)
+            {
+                bonus = Milestones(out int reached);
+                if (bonus > 0)
+                    line += $" Đủ {reached} thẻ: +{bonus} xu!";
+            }
+            if (bonus > 0)
+            {
+                PlayerProgress.AddCoins(bonus);
+                earnedCoins += bonus;  // shown in the summary
+            }
             StartCoroutine(RightSteps(street, heading, line, q.page,
                                       string.IsNullOrEmpty(q.praise) ? null : $"{Customer}: “{q.praise}”"));
             return;
@@ -319,6 +356,24 @@ public class RunSession : MonoBehaviour
         }));
     }
 
+    // GDD formula card milestone: when this area's card count reaches 10j + 5 (15, 25, 35...), 50 (j + 1) coins,
+    // once each; 'reached' is the last mark passed.
+    int Milestones(out int reached)
+    {
+        reached = 0;
+        if (areaStreets == null)
+            return 0;
+        int cards = CardCollection.Count(areaStreets), claimed = PlayerPrefs.GetInt(MilestoneKey + areaId, 0), coins = 0;
+        for (int j = claimed + 1; 10 * j + 5 <= cards; j++)
+        {
+            coins += 50 * (j + 1);
+            claimed = j;
+            reached = 10 * j + 5;
+        }
+        PlayerPrefs.SetInt(MilestoneKey + areaId, claimed);
+        return coins;
+    }
+
     // Right answer: "Chính xác!" alone, then the card, then (on a tap) the page, then (on a tap) the summary.
     System.Collections.IEnumerator RightSteps(string street, string heading, string line, string page, string praise)
     {
@@ -328,7 +383,8 @@ public class RunSession : MonoBehaviour
         yield return new WaitForSecondsRealtime(praise != null ? PraiseTime : ResultTime);
         AudioManager.Play(Sfx.CardNew);
         popups.page.ShowCard(heading, RightColor, street, line,
-                             () => popups.page.ShowPage(street, RightColor, null, page, null, ShowSummary));
+                             () => popups.page.ShowPage(street, RightColor, null, page, null, ShowSummary),
+                             order.Street.picture);
     }
 
     static System.Collections.IEnumerator After(float seconds, System.Action then)
@@ -341,7 +397,7 @@ public class RunSession : MonoBehaviour
     {
         int lv = PlayerProgress.Level, from = PlayerProgress.ExpForLevel(lv), to = PlayerProgress.ExpForLevel(lv + 1);
         popups.summary.Fill(earnedCoins, lv, earnedExp, (PlayerProgress.Exp - from) / (float)(to - from), newCard,
-                            lv > levelBefore);
+                            lv > levelBefore, newCard != null ? order.Street.picture : null);
         popups.Show(popups.summary.gameObject);
         AudioManager.Duck(false);
         AudioManager.PlayMusic(Music.Win);

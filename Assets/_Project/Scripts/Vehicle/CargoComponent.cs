@@ -41,6 +41,9 @@ public class CargoComponent : MonoBehaviour
     // False before the run starts and after it ends: no wear, no damage (the cargo still shows on the scooter).
     public bool Wearing { get; set; } = true;
 
+    // Lowest Q the cargo can reach: above 0 in the first order (GDD 6.2.7), so it cannot break there.
+    public float Floor { get; set; }
+
     void Update()
     {
         if (broken || cargo == null || !Wearing)
@@ -52,17 +55,25 @@ public class CargoComponent : MonoBehaviour
     }
 
     // Q% lost to a hit; returns the amount.
-    public float ApplyHit() => cargo != null ? Damage(cargo.hitDamage) : 0f;
+    public float ApplyHit() => cargo != null ? Sounded(Damage(cargo.hitDamage)) : 0f;
 
     // Q% lost to a pothole or puddle; returns the amount.
-    public float ApplyPothole() => cargo != null ? Damage(cargo.potholeDamage) : 0f;
+    public float ApplyPothole() => cargo != null ? Sounded(Damage(cargo.potholeDamage)) : 0f;
+
+    // The cargo's own sound on a knock (ice clinks, paper rustles, pottery cracks); not for the slow wear each frame.
+    float Sounded(float lost)
+    {
+        if (lost > 0f)
+            AudioManager.Play(cargo.damageSound, 0.8f);
+        return lost;
+    }
 
     float Damage(float amount)
     {
         if (broken || !enabled || !Wearing || amount <= 0f)  // not during the order popup or after the order
             return 0f;
         float before = Q;
-        Q = Mathf.Max(0f, Q - amount);
+        Q = Mathf.Max(Floor, Q - amount);
         ShowStage();
         if (Q <= 0f)
         {

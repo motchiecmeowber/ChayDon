@@ -312,6 +312,7 @@ public static class RunSceneSetup
         Set(runCoach, "horn", horn);
         Set(runCoach, "hud", hud);
         Set(runCoach, "popups", popups);
+        Set(runCoach, "traffic", traffic);
         Set(timer.gameObject.AddComponent<RunAudio>(), "player", player.transform);  // hits, horn, ambience, horn layer
         var mapFeed = timer.gameObject.AddComponent<RouteMapFeed>();
         Set(mapFeed, "route", track);
@@ -341,6 +342,10 @@ public static class RunSceneSetup
         SetRun("CaPheSuaDa", 1400f, 155f);
         SetRun("BoHoa", 2100f, 230f);
         SetRun("DoGom", 2800f, 305f);
+        // How each cargo sounds when damaged (GDD SFX-11 to 13); always applied
+        SetDamageSound("CaPheSuaDa", Sfx.Ice);
+        SetDamageSound("BoHoa", Sfx.Paper);
+        SetDamageSound("DoGom", Sfx.Ceramic);
         // Pickup scene (GDD 5.x: the owner hands the cargo over and says how to keep it); lines are samples ("mẫu")
         FillPickup("CaPheSuaDa", "DiaDiem/QuanNuocNgon", "Chị Ngọc", "Ly của Út nè! Đá đầy ly rồi, chạy lẹ lẹ kẻo tan nha!");
         FillPickup("BoHoa", "DiaDiem/TiemHoaBonMua", "Cô Hồng", "Hoa cô gói kỹ rồi, con chạy êm êm, đừng để va quẹt nghen.");
@@ -369,6 +374,28 @@ public static class RunSceneSetup
             return;
         c.routeLength = length;
         c.timeLimit = seconds;
+        EditorUtility.SetDirty(c);
+    }
+
+    // Front picture of a street's Memory Card, Art/UI/Cards/the_<file>.png, imported as a sprite; null if not rendered.
+    static Sprite CardPicture(string file)
+    {
+        string path = $"Assets/_Project/Art/UI/Cards/the_{file}.png";
+        if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.maxTextureSize = 1024;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    static void SetDamageSound(string file, Sfx sound)
+    {
+        var c = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/{file}.asset");
+        if (c == null)
+            return;
+        c.damageSound = sound;
         EditorUtility.SetDirty(c);
     }
 
@@ -505,8 +532,12 @@ public static class RunSceneSetup
             streets[i].streetName = Streets[i].name;
             AssetDatabase.CreateAsset(streets[i], path);
         }
-        foreach (StreetData street in streets)  // questions and pages always follow the GDD table in StreetContent
-            FillQuestions(street);
+        for (int i = 0; i < streets.Length; i++)  // questions, pages and card fronts always follow the GDD
+        {
+            FillQuestions(streets[i]);
+            streets[i].picture = CardPicture(Streets[i].file);
+            EditorUtility.SetDirty(streets[i]);
+        }
         if (AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath) == null)
         {
             var catalog = ScriptableObject.CreateInstance<OrderCatalog>();

@@ -7,7 +7,7 @@ using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 // Rebuilds the Home scene (GDD 6.2): the area map with Chạy đơn under the chosen area, level and EXP, coins and
-// Cài đặt floating on top, Sổ Ký Ức and Xếp hạng (still to come) as round icons in a column under the gear.
+// Cài đặt floating on top, Sổ Ký Ức and Xếp hạng as round icons in a column under the gear.
 public static class HomeSceneSetup
 {
     const string ScenePath = "Assets/Scenes/Home.unity";
@@ -89,15 +89,9 @@ public static class HomeSceneSetup
         coinValue.offsetMax = new Vector2(-14, 0);
         home.coins = HudBuilder.Text(coinValue, font, null, 20, Ink, TextAlignmentOptions.MidlineRight, "0");
 
-        // Sổ Ký Ức and Xếp hạng (still to come): round white icons in a column under the gear
+        // Sổ Ký Ức and Xếp hạng: round white icons in a column under the gear
         home.book = Side(safe, "Book", "book", -96f);
         home.rankButton = Side(safe, "Rank", "trophy", -158f);
-        RectTransform soon = HudBuilder.Rect("Soon", home.rankButton.transform);
-        HudBuilder.Place(soon, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0, 0), new Vector2(50, 20));  // across the bottom edge, inside the screen
-        HudBuilder.Sliced(HudBuilder.Img(soon, HudBuilder.S("pill"), Orange, false), 63f / 10f);
-        RectTransform soonText = HudBuilder.Rect("Text", soon);
-        HudBuilder.Stretch(soonText);
-        HudBuilder.Text(soonText, font, null, 12, Color.white, TextAlignmentOptions.Center, "Sắp có");
 
         // A short message near the bottom (Xếp hạng)
         RectTransform toast = HudBuilder.Rect("Toast", safe);
@@ -128,11 +122,26 @@ public static class HomeSceneSetup
         home.cardBook = BuildBook(safe, font);
 
         home.settings = SettingsBuilder.Build((RectTransform)root.transform, font, false);
+        home.leaderboard = LeaderboardBuilder.Build((RectTransform)root.transform, font);
 
         // First-time help over everything (the shipper's welcome, then Chạy đơn and the Sổ Ký Ức pointed out)
         var coach = root.AddComponent<HomeCoach>();
         coach.coach = CoachBuilder.Build((RectTransform)root.transform, font);
         coach.home = home;
+        var intro = new System.Collections.Generic.List<Sprite>();  // opening pictures, if rendered (Art/UI/Intro)
+        for (int i = 1; i <= 3; i++)
+        {
+            string path = $"Assets/_Project/Art/UI/Intro/intro_{i}.png";
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;  // rendered by Tools/Blender/tao_tranh_mo_dau.py
+                importer.SaveAndReimport();
+            }
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite != null)
+                intro.Add(sprite);
+        }
+        coach.intro = intro.ToArray();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         Debug.Log("[HomeSceneSetup] Built Home.unity. Play from Boot to go through the whole flow.");
@@ -203,10 +212,18 @@ public static class HomeSceneSetup
         book.tileTemplate = tile.gameObject.AddComponent<Button>();
         book.tileTemplate.targetGraphic = tileBg;
         HudBuilder.Touch(book.tileTemplate);
+        RectTransform tilePicture = HudBuilder.Rect("Picture", tile);  // the card's scene, on cards owned
+        HudBuilder.Place(tilePicture, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -6), new Vector2(88, 50));
+        tilePicture.gameObject.AddComponent<RawImage>().raycastTarget = false;  // a band cut from the scene (CardBook)
+        tilePicture.gameObject.SetActive(false);
         RectTransform name = HudBuilder.Rect("Name", tile);
-        HudBuilder.Place(name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 10), new Vector2(90, 60));
-        TMP_Text nameText = HudBuilder.Text(name, font, null, 18, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
+        HudBuilder.Place(name, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 29), new Vector2(92, 37));
+        TMP_Text nameText = HudBuilder.Text(name, font, null, 16, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
+        // Between the picture and the pages: short names on one line, long ones (Nguyễn Thị Minh Khai) on two, smaller
         nameText.textWrappingMode = TextWrappingModes.Normal;
+        nameText.enableAutoSizing = true;
+        nameText.fontSizeMin = 10;
+        nameText.fontSizeMax = 16;
         RectTransform pages = HudBuilder.Rect("Pages", tile);
         HudBuilder.Place(pages, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(90, 20));
         HudBuilder.Text(pages, font, null, 14, Color.white, TextAlignmentOptions.Center, "1/2 trang").fontStyle = FontStyles.Normal;
@@ -225,12 +242,16 @@ public static class HomeSceneSetup
         view.gameObject.AddComponent<BackButton>().press = book.backdrop;
 
         RectTransform card = HudBuilder.Rect("Card", view);
-        HudBuilder.Place(card, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290, 420));
+        // 480 tall so the sheet (262 x 349) has the picture's 3:4 shape: the front fills it with an even margin
+        HudBuilder.Place(card, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290, 480));
         HudBuilder.Sliced(HudBuilder.Img(card, HudBuilder.S("panel"), new Color32(0x19, 0xA6, 0x3E, 0xFF), true), 46f / 20f);
         book.pager = card.gameObject.AddComponent<SwipePager>();  // swipe across the card to turn pages
         RectTransform title = HudBuilder.Rect("Title", card);
         HudBuilder.Place(title, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -18), new Vector2(260, 36));
         book.viewTitle = HudBuilder.Text(title, font, null, 30, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
+        book.viewTitle.enableAutoSizing = true;  // a long name stays on one line inside the card
+        book.viewTitle.fontSizeMin = 18;
+        book.viewTitle.fontSizeMax = 30;
         RectTransform area = HudBuilder.Rect("Area", card);
         HudBuilder.Place(area, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0, -54), new Vector2(260, 22));
         book.viewArea = HudBuilder.Text(area, font, null, 17, Color.white, TextAlignmentOptions.Center, "Quận 1");
@@ -239,8 +260,18 @@ public static class HomeSceneSetup
         sheet.anchorMin = Vector2.zero;
         sheet.anchorMax = Vector2.one;
         sheet.offsetMin = new Vector2(14, 44);
-        sheet.offsetMax = new Vector2(-14, -86);
+        sheet.offsetMax = new Vector2(-14, -87);
         HudBuilder.Sliced(HudBuilder.Img(sheet, HudBuilder.S("panel"), new Color32(0xFB, 0xF4, 0xE6, 0xFF), false), 46f / 14f);
+        RectTransform viewPicture = HudBuilder.Rect("Picture", sheet);  // the front of the card: the street's scene
+        viewPicture.anchorMin = new Vector2(0, 1);
+        viewPicture.anchorMax = new Vector2(1, 1);
+        viewPicture.pivot = new Vector2(0.5f, 1f);
+        viewPicture.anchorMin = Vector2.zero;  // the whole sheet: the front is just the picture
+        viewPicture.offsetMin = new Vector2(8, 8);
+        viewPicture.offsetMax = new Vector2(-8, -8);
+        book.viewPicture = HudBuilder.Img(viewPicture, null, Color.white, false);
+        book.viewPicture.preserveAspect = true;
+        viewPicture.gameObject.SetActive(false);
         RectTransform body = HudBuilder.Rect("Body", sheet);
         HudBuilder.Stretch(body);
         body.offsetMin = new Vector2(12, 10);
@@ -256,10 +287,10 @@ public static class HomeSceneSetup
         book.viewCounter = HudBuilder.Text(counter, font, null, 16, Color.white, TextAlignmentOptions.Center, "Mặt trước");
 
         RectTransform prev = HudBuilder.Rect("Prev", view);
-        HudBuilder.Place(prev, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(-70, -250), Vector2.zero);
+        HudBuilder.Place(prev, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(-70, -278), Vector2.zero);
         book.prev = HudBuilder.IconButton(prev, "chevron", 52, Ink, 0f);
         RectTransform next = HudBuilder.Rect("Next", view);
-        HudBuilder.Place(next, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(70, -250), Vector2.zero);
+        HudBuilder.Place(next, new Vector2(0.5f, 0.55f), new Vector2(0.5f, 0.5f), new Vector2(70, -278), Vector2.zero);
         book.next = HudBuilder.IconButton(next, "chevron", 52, Ink, 180f);
         view.gameObject.SetActive(false);
 

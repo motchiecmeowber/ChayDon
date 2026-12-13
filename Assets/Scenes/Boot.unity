@@ -689,6 +689,13 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 6064f9dd55bba2646a1e423d756af668, type: 3}
   - {fileID: 8300000, guid: d00e9b082dca4c34c907b184c7bf67fb, type: 3}
   - {fileID: 8300000, guid: 6b5e543f35233bb49b243024fa34438a, type: 3}
+  - {fileID: 8300000, guid: 40b178abcbfa8f7469ca4869a5736024, type: 3}
+  - {fileID: 8300000, guid: d4fce106766ad744c9cb7d8df1294305, type: 3}
+  - {fileID: 8300000, guid: 74032c907d0851b458b2d4313b008764, type: 3}
+  - {fileID: 8300000, guid: bb2f3ff6940fb3c439a736f310dca6da, type: 3}
+  - {fileID: 8300000, guid: b51557cc773ad1242bc131f9e630609d, type: 3}
+  - {fileID: 8300000, guid: 79097747142447147ae08087212e97bf, type: 3}
+  - {fileID: 8300000, guid: 5011f88fb3855514581866f21835f3c7, type: 3}
   music:
   - {fileID: 0}
   - {fileID: 8300000, guid: 6158d75bd8d7cfc4888ac025735a81d2, type: 3}

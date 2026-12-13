@@ -24,8 +24,11 @@ public class QuizPopup : MonoBehaviour
 
     public event Action<int> Answered;
 
+    const float TickFrom = 5f;  // seconds left when the clock starts ticking (GDD SFX-19)
+
     float left, limit;
     bool open;
+    int hint = -1;  // answer pulsing as a hint (the first order's question), -1: none
     Color normal, textColor;
     bool ready;
 
@@ -66,6 +69,7 @@ public class QuizPopup : MonoBehaviour
             answers[i].interactable = true;
         }
         skip.interactable = true;
+        hint = -1;
         left = limit = seconds;
         open = true;
         ShowClock();
@@ -82,6 +86,9 @@ public class QuizPopup : MonoBehaviour
         }
     }
 
+    // The first order's question (GDD 6.2.7 step 8): this answer pulses gently as a hint.
+    public void Highlight(int answer) => hint = answer >= 0 && answer < answers.Length ? answer : -1;
+
     static Color Faded(Color c) => new Color(c.r, c.g, c.b, c.a * 0.4f);
 
     void Update()
@@ -90,6 +97,9 @@ public class QuizPopup : MonoBehaviour
             return;
         left -= Time.unscaledDeltaTime;
         ShowClock();
+        if (hint >= 0)
+            answers[hint].transform.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.unscaledTime * 6f));
+        AudioManager.Loop(Sfx.Tick, left <= TickFrom, 0.7f);  // GDD SFX-19: the last 5 s
         if (left <= 0f)
             Pick(TimedOut);
     }
@@ -100,11 +110,17 @@ public class QuizPopup : MonoBehaviour
         clockFill.anchorMax = new Vector2(Mathf.Clamp01(left / limit), 1f);
     }
 
+    void OnDisable() => AudioManager.Loop(Sfx.Tick, false);
+
     void Pick(int answer)
     {
         if (!open)
             return;
         open = false;
+        AudioManager.Loop(Sfx.Tick, false);
+        if (hint >= 0)
+            answers[hint].transform.localScale = Vector3.one;
+        hint = -1;
         foreach (Button b in answers)
             b.interactable = false;
         skip.interactable = false;

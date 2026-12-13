@@ -2,8 +2,8 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-// Main screen (GDD 6.2, MVP): level with its EXP bar, coins, the Chạy đơn button and the Sổ Ký Ức. The area map,
-// leaderboard and settings come later.
+// Main screen (GDD 6.2, MVP): level with its EXP bar, coins, the Chạy đơn button, the Sổ Ký Ức, the leaderboard
+// (trophy) and Cài đặt (gear, where the leaderboard name can be changed).
 public class HomeScreen : MonoBehaviour
 {
     public TMP_Text level;
@@ -16,6 +16,7 @@ public class HomeScreen : MonoBehaviour
     public Button settingsButton;
     public SettingsPanel settings;
     public Button rankButton;
+    public LeaderboardPanel leaderboard;
     public CanvasGroup toast;
     public TMP_Text toastText;
 
@@ -26,17 +27,28 @@ public class HomeScreen : MonoBehaviour
         run.onClick.AddListener(StartRun);
         if (quickRun != null)
             quickRun.onClick.AddListener(StartRun);
-        if (rankButton != null)
-            rankButton.onClick.AddListener(() => Toast("Bảng xếp hạng sắp có"));
+        if (rankButton != null && leaderboard != null)
+            rankButton.onClick.AddListener(leaderboard.Open);
         book.onClick.AddListener(cardBook.Open);
         if (settingsButton != null && settings != null)
             settingsButton.onClick.AddListener(settings.Show);
+        if (settings != null && leaderboard != null)
+            settings.RenamePressed += leaderboard.AskName;
+        if (settings != null)
+            settings.ReplayTutorialPressed += ReplayTutorial;
     }
 
     void Start()
     {
         Refresh();
         AudioManager.PlayMusic(Music.Home);
+    }
+
+    // Xem lại hướng dẫn: every step again, the opening on this screen now and the easy first order next.
+    void ReplayTutorial()
+    {
+        Tutorial.ResetAll();
+        ScreenFade.Load(gameObject.scene.name);
     }
 
     // One press: the Run scene loads in the background.

@@ -193,33 +193,59 @@ public static class PopupBuilder
         // New Memory Card (filled in the next step; hidden when no card was earned)
         RectTransform cardBox = Column(card, "NewCard", 6);
         cardBox.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
+        cardBox.GetComponent<VerticalLayoutGroup>().childControlWidth = false;  // the card keeps its own card shape
         Label(cardBox, "Thẻ mới", 15, Muted, false, FontStyles.Normal).alignment = TextAlignmentOptions.Center;
         RectTransform face = HudBuilder.Rect("Card", cardBox);
         HudBuilder.Fixed(face, 110, 150);
+        face.sizeDelta = new Vector2(110, 150);  // the row does not set its children's width
         HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
         face.gameObject.AddComponent<UiSparkle>().star = VfxBuilder.Sprite("vfx_star");
-        RectTransform nameRt = HudBuilder.Rect("Name", face);
-        HudBuilder.Place(nameRt, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0, 8), new Vector2(100, 24));
-        p.cardName = HudBuilder.Text(nameRt, font, null, 14, Color.white, TextAlignmentOptions.Center, "Lý Tự Trọng");
+        CardFace(face, font, 34f, 14f, out p.cardPicture, out p.cardName);
         p.card = cardBox.gameObject;
 
         (p.next, p.home) = IconPair(card, "next", "Đơn kế");
         return p;
     }
 
+    // A Memory Card face: the street's scene inside the card with an even margin (hidden until set), the name in a band
+    // of 'band' px at the bottom, shrinking from 'size' so long names (Thái Văn Lung) stay inside. Both follow the
+    // card's own size, whatever the layout gives it.
+    static void CardFace(RectTransform face, TMP_FontAsset font, float band, float size, out Image picture, out TMP_Text name)
+    {
+        const float Margin = 6f;
+        RectTransform pic = HudBuilder.Rect("Picture", face);
+        HudBuilder.Stretch(pic);
+        pic.offsetMin = new Vector2(Margin, band);
+        pic.offsetMax = new Vector2(-Margin, -Margin);
+        picture = HudBuilder.Img(pic, null, Color.white, false);
+        picture.preserveAspect = true;  // the whole scene, not stretched
+        pic.gameObject.SetActive(false);
+        RectTransform rt = HudBuilder.Rect("Name", face);
+        rt.anchorMin = Vector2.zero;
+        rt.anchorMax = new Vector2(1f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.offsetMin = new Vector2(Margin, 3f);
+        rt.offsetMax = new Vector2(-Margin, band - 3f);
+        name = HudBuilder.Text(rt, font, null, size, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
+        name.textWrappingMode = TextWrappingModes.Normal;
+        name.enableAutoSizing = true;
+        name.fontSizeMin = 9;
+        name.fontSizeMax = size;
+    }
+
     static QuizPopup BuildQuiz(RectTransform parent)
     {
         RectTransform card = Card(parent, "Quiz");
         var p = card.gameObject.AddComponent<QuizPopup>();
-        RectTransform head = Band(card, null, HudBuilder.Blue);  // the street on the band, the clock at its right
+        RectTransform head = Band(card, null, HudBuilder.Blue);  // the street on the band; time shows only as the bar below
         p.street = Label(head, "Câu hỏi về đường Lê Duẩn", 16, Color.white, false);
         p.street.enableAutoSizing = true;
         p.street.fontSizeMin = 12;
         p.street.fontSizeMax = p.street.fontSize;
-        p.street.alignment = TextAlignmentOptions.MidlineLeft;
+        p.street.alignment = TextAlignmentOptions.Center;
         p.street.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-        p.clock = Label(head, "15", 22, Color.white, false);
-        p.clock.alignment = TextAlignmentOptions.MidlineRight;
+        p.clock = Label(head, "15", 22, Color.white, false);  // kept for QuizPopup, not shown
+        p.clock.gameObject.SetActive(false);
 
         RectTransform track = HudBuilder.Rect("ClockTrack", card);
         HudBuilder.Fixed(track, 0, 8);
@@ -273,13 +299,11 @@ public static class PopupBuilder
         faceRow.GetComponent<VerticalLayoutGroup>().childAlignment = TextAnchor.UpperCenter;
         faceRow.GetComponent<VerticalLayoutGroup>().childControlWidth = false;
         RectTransform face = HudBuilder.Rect("Card", faceRow);
-        HudBuilder.Fixed(face, 150, 200);
+        HudBuilder.Fixed(face, 200, 300);  // roomy in the white popup; the picture area (188 x 248) is 3:4 like the scene
+        face.sizeDelta = new Vector2(200, 300);  // the row does not set its children's width
         HudBuilder.Sliced(HudBuilder.Img(face, HudBuilder.S("panel"), CardGreen, false), 46f / 16f);
         face.gameObject.AddComponent<UiSparkle>().star = VfxBuilder.Sprite("vfx_star");
-        RectTransform faceName = HudBuilder.Rect("Name", face);
-        HudBuilder.Place(faceName, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(136, 80));
-        p.cardName = HudBuilder.Text(faceName, font, null, 22, Color.white, TextAlignmentOptions.Center, "Lê Duẩn");
-        p.cardName.textWrappingMode = TextWrappingModes.Normal;
+        CardFace(face, font, 46f, 20f, out p.cardPicture, out p.cardName);
         p.cardFace = faceRow.gameObject;
 
         RectTransform box = HudBuilder.Rect("PageBox", card);

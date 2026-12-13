@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using TMPro;
 using UnityEngine;
@@ -17,15 +18,31 @@ public class Coach : MonoBehaviour
     public GameObject tapHint;
     public RectTransform ring;
     public Image swipe;
+    public Button skip;     // Bỏ qua hướng dẫn, shown while 'Skippable'
+    public Image picture;   // an opening picture above the bubble
+
+    // True while the first-time tutorial runs: the Bỏ qua button shows.
+    public bool Skippable { get; set; }
+
+    public event Action Skipped;
 
     RectTransform self, target;
     int swipeDir;
     bool tapped;
+    bool holed;  // Show or Point: the dim follows the target
 
     void Awake()
     {
         self = (RectTransform)transform;
         catcher.onClick.AddListener(() => tapped = true);
+        if (skip != null)
+            skip.onClick.AddListener(() =>
+            {
+                Tutorial.SkipAll();
+                Skippable = false;
+                Hide();
+                Skipped?.Invoke();
+            });
         gameObject.SetActive(false);
     }
 
@@ -39,15 +56,46 @@ public class Coach : MonoBehaviour
         Bubble(false, 0f);
     }
 
-    // Dims all but 'at'; only it can be tapped. The bubble sits on the other half of the screen.
+    // An opening picture with a line under it, over a dim screen; a tap goes on.
+    public void Picture(Sprite sprite, string who, string text)
+    {
+        Say(who, text);
+        if (picture == null || sprite == null)
+            return;
+        picture.sprite = sprite;
+        picture.gameObject.SetActive(true);
+        Bubble(false, ((RectTransform)picture.transform).anchoredPosition.y - 170f);
+    }
+
+    // Dims all but 'at', which gets a ring; a tap anywhere goes on (see WaitTap).
+    public void Show(string who, string text, RectTransform at)
+    {
+        Open(who, text);
+        target = at;
+        holed = true;
+        Frame();
+        catcher.gameObject.SetActive(true);
+        tapHint.SetActive(true);
+    }
+
+    // Dims all but 'at'; only it can be tapped. The bubble sits beside it, where there is more room.
     public void Point(string who, string text, RectTransform at)
     {
         Open(who, text);
         target = at;
-        Corners(at, out Vector2 min, out Vector2 max);
+        holed = true;
+        Frame();
+    }
+
+    // The hole round the target and the bubble beside it, on the side with more room; done every frame, since the
+    // target may still move (the map scrolls to the area being played).
+    void Frame()
+    {
+        Corners(target, out Vector2 min, out Vector2 max);
         Hole(min, max);
-        bool low = (min.y + max.y) * 0.5f < 0f;
-        Bubble(low, low ? max.y + RingGrow + 12f : min.y - RingGrow - 12f);
+        Rect r = self.rect;
+        bool above = r.yMax - max.y > min.y - r.yMin;
+        Bubble(above, above ? max.y + RingGrow + 12f : min.y - RingGrow - 12f);
     }
 
     // A hint during play: no dim, nothing blocks touches. 'at' gets a ring; 'swipeTo' -1/1 slides an arrow that way,
@@ -79,6 +127,7 @@ public class Coach : MonoBehaviour
         gameObject.SetActive(true);
         transform.SetAsLastSibling();
         target = null;
+        holed = false;
         swipeDir = 0;
         speaker.gameObject.SetActive(!string.IsNullOrEmpty(who));
         speaker.text = who;
@@ -86,6 +135,13 @@ public class Coach : MonoBehaviour
         tapHint.SetActive(false);
         catcher.gameObject.SetActive(false);
         swipe.gameObject.SetActive(false);
+        if (picture != null)
+            picture.gameObject.SetActive(false);
+        if (skip != null)
+        {
+            skip.gameObject.SetActive(Skippable);
+            skip.transform.SetAsLastSibling();
+        }
         foreach (RectTransform d in new[] { top, bottom, left, right })
             d.gameObject.SetActive(false);
     }
@@ -130,6 +186,8 @@ public class Coach : MonoBehaviour
     {
         float t = Time.unscaledTime;
         ring.gameObject.SetActive(target != null);
+        if (target != null && holed)
+            Frame();
         if (target != null)
         {
             Corners(target, out Vector2 min, out Vector2 max);

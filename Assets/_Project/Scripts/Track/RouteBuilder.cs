@@ -260,6 +260,19 @@ public class RouteBuilder : MonoBehaviour
         junctionMergeShare = mergeShare;
     }
 
+    int leadStraights = 2;  // straights before the first shortcut or junction
+
+    // The first order: a long opening straight for the tutorial's set pieces (barrier, pothole, slow vehicle), with no
+    // random obstacles on it; call before Awake.
+    public void SetTutorial()
+    {
+        leadStraights = 6;
+        if (obstacles != null)
+            obstacles.SetClearStart(leadStraights * StraightLength + 50f);
+    }
+
+    public ObstacleSpawner Obstacles => obstacles;
+
     void Awake()
     {
         Build();
@@ -297,7 +310,7 @@ public class RouteBuilder : MonoBehaviour
     public Transform ShopPoint { get; private set; }
 
     // Material of the glowing markers (parking spot), reused by the route overview.
-    public Material MarkerMaterial => beaconMaterial;
+    public Material MarkerMaterial => Glow.Of(beaconMaterial);
 
     // Shows every piece of the route (overview from above) or only those near the player.
     public void ShowAll(bool on)
@@ -333,8 +346,8 @@ public class RouteBuilder : MonoBehaviour
         Path = new RoutePath();
         position = transform.position;
         yaw = 0f;
-        PlaceStraight(true);
-        PlaceStraight(true);
+        for (int i = 0; i < leadStraights; i++)
+            PlaceStraight(true);
         float module = 3f * StraightLength + 2f * shortcutLegs * StraightLength + 24f;
         // Every route gets at least one shortcut (the alley choice is the core decision): short routes get as many
         // as fit, and a route too short for one is lengthened to hold it.
@@ -1058,7 +1071,7 @@ public class RouteBuilder : MonoBehaviour
             b.transform.localPosition = side ? new Vector3(sign * halfWidth, 0f, 0f) : new Vector3(0f, 0f, sign * halfLength);
             b.transform.localScale = side ? new Vector3(bar, 0.02f, 2f * halfLength + bar) : new Vector3(2f * halfWidth, 0.02f, bar);
             if (beaconMaterial != null)
-                b.GetComponent<Renderer>().sharedMaterial = beaconMaterial;
+                b.GetComponent<Renderer>().sharedMaterial = Glow.Of(beaconMaterial);
             b.AddComponent<GlowPulse>();
         }
     }

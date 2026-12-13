@@ -16,6 +16,7 @@ public class SummaryPopup : MonoBehaviour
     [Tooltip("Shown only when the delivery earned a new card.")]
     public GameObject card;
     public TMP_Text cardName;
+    public Image cardPicture;  // the new card's street scene
     public Button next;
     public Button home;
 
@@ -29,7 +30,8 @@ public class SummaryPopup : MonoBehaviour
     }
 
     // 'progress' is the share of the current level's EXP already earned (0..1); newCard null = no card.
-    public void Fill(int coinsEarned, int playerLevel, int expGained, float progress, string newCard, bool leveledUp = false)
+    public void Fill(int coinsEarned, int playerLevel, int expGained, float progress, string newCard, bool leveledUp = false,
+                     Sprite cardFront = null)
     {
         var confetti = levelUp.GetComponent<UiConfetti>();
         if (leveledUp && confetti != null)
@@ -42,5 +44,10 @@ public class SummaryPopup : MonoBehaviour
         card.SetActive(!string.IsNullOrEmpty(newCard));
         if (cardName != null)
             cardName.text = newCard ?? "";
+        if (cardPicture != null)
+        {
+            cardPicture.sprite = cardFront;
+            cardPicture.gameObject.SetActive(cardFront != null);
+        }
     }
 }
