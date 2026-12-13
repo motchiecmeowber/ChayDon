@@ -14,6 +14,7 @@ public class PagePopup : MonoBehaviour
     [Tooltip("Card face shown in the card step: a coloured card with the street name.")]
     public GameObject cardFace;
     public TMP_Text cardName;
+    public Image cardPicture;  // the street's scene on the card face (hidden if the street has none)
     public GameObject pageBox;
     public TMP_Text page;
     public TMP_Text note;
@@ -39,10 +40,15 @@ public class PagePopup : MonoBehaviour
     }
 
     // Step 2: the card won, or the card that got one more page.
-    public void ShowCard(string heading, Color color, string street, string line, Action then)
+    public void ShowCard(string heading, Color color, string street, string line, Action then, Sprite picture = null)
     {
         Wire();
         Set(heading, color, line, street, null, null, "Xem thông tin", then);
+        if (cardPicture != null)
+        {
+            cardPicture.sprite = picture;
+            cardPicture.gameObject.SetActive(picture != null);
+        }
     }
 
     // Step 3 (or the only step after a wrong answer): the question's page.

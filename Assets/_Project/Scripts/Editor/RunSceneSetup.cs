@@ -376,6 +376,19 @@ public static class RunSceneSetup
         EditorUtility.SetDirty(c);
     }
 
+    // Front picture of a street's Memory Card, Art/UI/Cards/the_<file>.png, imported as a sprite; null if not rendered.
+    static Sprite CardPicture(string file)
+    {
+        string path = $"Assets/_Project/Art/UI/Cards/the_{file}.png";
+        if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType != TextureImporterType.Sprite)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.maxTextureSize = 1024;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
     static void SetDamageSound(string file, Sfx sound)
     {
         var c = AssetDatabase.LoadAssetAtPath<CargoData>($"{CargoFolder}/{file}.asset");
@@ -518,8 +531,12 @@ public static class RunSceneSetup
             streets[i].streetName = Streets[i].name;
             AssetDatabase.CreateAsset(streets[i], path);
         }
-        foreach (StreetData street in streets)  // questions and pages always follow the GDD table in StreetContent
-            FillQuestions(street);
+        for (int i = 0; i < streets.Length; i++)  // questions, pages and card fronts always follow the GDD
+        {
+            FillQuestions(streets[i]);
+            streets[i].picture = CardPicture(Streets[i].file);
+            EditorUtility.SetDirty(streets[i]);
+        }
         if (AssetDatabase.LoadAssetAtPath<OrderCatalog>(CatalogPath) == null)
         {
             var catalog = ScriptableObject.CreateInstance<OrderCatalog>();
