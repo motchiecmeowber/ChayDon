@@ -24,6 +24,7 @@ public class CardBook : MonoBehaviour
     public TMP_Text viewTitle;
     public TMP_Text viewArea;
     public TMP_Text viewBody;
+    public Image viewPicture;  // the street's scene on the front of the open card
     public TMP_Text viewCounter;
     public Button prev;
     public Button next;
@@ -69,6 +70,9 @@ public class CardBook : MonoBehaviour
             texts[0].text = street.streetName;
             texts[1].text = has ? $"{CardCollection.PageCount(street)}/{street.questions?.Length ?? 0} trang" : "";
             texts[0].color = has ? Color.white : Ink;
+            Transform picture = tile.transform.Find("Picture");
+            if (picture != null)
+                Thumbnail(picture.GetComponent<RawImage>(), has ? street.picture : null);
             Transform padlock = tile.transform.Find("Lock");
             if (padlock != null)
                 padlock.gameObject.SetActive(!has);
@@ -77,6 +81,21 @@ public class CardBook : MonoBehaviour
             tile.onClick.AddListener(() => Show(s));
         }
         header.text = $"Sổ Ký Ức · {area}  {CardCollection.Count(streets)}/{streets.Length}";
+    }
+
+    // The tile's picture: a wide band from the lower middle of the card scene (street, buildings), not squashed.
+    static void Thumbnail(RawImage image, Sprite scene)
+    {
+        if (image == null)
+            return;
+        image.gameObject.SetActive(scene != null);
+        if (scene == null)
+            return;
+        Rect r = image.rectTransform.rect;
+        Rect s = scene.textureRect;
+        float h = Mathf.Clamp01((r.height / r.width) * (s.width / s.height));  // share of the picture's height shown
+        image.texture = scene.texture;
+        image.uvRect = new Rect(0f, Mathf.Clamp(0.42f - h * 0.5f, 0f, 1f - h), 1f, h);  // centred a little below mid-height
     }
 
     void Show(StreetData street)
@@ -99,9 +118,15 @@ public class CardBook : MonoBehaviour
         int n = shown.questions?.Length ?? 0;
         viewTitle.text = shown.streetName;
         viewArea.text = shown.area;
+        bool front = pageIndex == 0 && shown.picture != null;
+        if (viewPicture != null)
+        {
+            viewPicture.sprite = shown.picture;
+            viewPicture.gameObject.SetActive(front);
+        }
         if (pageIndex == 0)
         {
-            viewBody.text = $"Đã mở {CardCollection.PageCount(shown)}/{n} trang thông tin.\nVuốt sang trái để đọc.";
+            viewBody.text = "";  // the front is the picture alone
             viewCounter.text = "Mặt trước";
             return;
         }

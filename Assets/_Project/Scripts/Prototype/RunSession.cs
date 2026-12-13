@@ -302,8 +302,7 @@ public class RunSession : MonoBehaviour
         QuizQuestion item = order.Street.questions[question];
         popups.Show(popups.quiz.gameObject);
         AudioManager.Duck(true);  // the music steps back while the question is read
-        popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds,
-                        string.IsNullOrEmpty(item.lead) ? null : $"{Customer}: “{item.lead}”");
+        popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds);  // the question alone, short
         if (Tutorial.InFirstOrder)
             popups.quiz.Highlight(item.correct);  // GDD 6.2.7 step 8: an easy first question
     }
@@ -384,7 +383,8 @@ public class RunSession : MonoBehaviour
         yield return new WaitForSecondsRealtime(praise != null ? PraiseTime : ResultTime);
         AudioManager.Play(Sfx.CardNew);
         popups.page.ShowCard(heading, RightColor, street, line,
-                             () => popups.page.ShowPage(street, RightColor, null, page, null, ShowSummary));
+                             () => popups.page.ShowPage(street, RightColor, null, page, null, ShowSummary),
+                             order.Street.picture);
     }
 
     static System.Collections.IEnumerator After(float seconds, System.Action then)
@@ -397,7 +397,7 @@ public class RunSession : MonoBehaviour
     {
         int lv = PlayerProgress.Level, from = PlayerProgress.ExpForLevel(lv), to = PlayerProgress.ExpForLevel(lv + 1);
         popups.summary.Fill(earnedCoins, lv, earnedExp, (PlayerProgress.Exp - from) / (float)(to - from), newCard,
-                            lv > levelBefore);
+                            lv > levelBefore, newCard != null ? order.Street.picture : null);
         popups.Show(popups.summary.gameObject);
         AudioManager.Duck(false);
         AudioManager.PlayMusic(Music.Win);

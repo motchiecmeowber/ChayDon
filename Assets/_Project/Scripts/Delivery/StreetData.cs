@@ -28,6 +28,8 @@ public class StreetData : ScriptableObject
     [Tooltip("Regular customer on this street (GDD 5.x), e.g. Cô Lan.")]
     public string customer;
     public QuizQuestion[] questions;
+    [Tooltip("Front of the street's Memory Card: a scene of the street (rendered by Tools/Blender/tao_the_ky_uc.py).")]
+    public Sprite picture;
 
     public string Key => $"{area}/{streetName}";
 }
