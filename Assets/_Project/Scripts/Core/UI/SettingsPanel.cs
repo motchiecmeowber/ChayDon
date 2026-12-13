@@ -26,6 +26,7 @@ public class SettingsPanel : MonoBehaviour
     public Button home;    // only in a run
     public Button replay;  // only in a run
     public Button rename;  // only on the main screen
+    public Button replayTutorial;  // only on the main screen
 
     [Header("Confirm card (only in a run)")]
     public GameObject confirm;
@@ -41,6 +42,7 @@ public class SettingsPanel : MonoBehaviour
     public event Action HomePressed;
     public event Action ReplayPressed;
     public event Action RenamePressed;
+    public event Action ReplayTutorialPressed;
 
     // Music and sound switches, read by AudioManager.
     public static bool MusicOn
@@ -73,6 +75,12 @@ public class SettingsPanel : MonoBehaviour
             {
                 Hide();
                 RenamePressed?.Invoke();
+            });
+        if (replayTutorial != null)
+            replayTutorial.onClick.AddListener(() =>
+            {
+                Hide();
+                ReplayTutorialPressed?.Invoke();
             });
         if (confirm != null)
         {

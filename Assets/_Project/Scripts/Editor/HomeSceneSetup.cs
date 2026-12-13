@@ -128,6 +128,20 @@ public static class HomeSceneSetup
         var coach = root.AddComponent<HomeCoach>();
         coach.coach = CoachBuilder.Build((RectTransform)root.transform, font);
         coach.home = home;
+        var intro = new System.Collections.Generic.List<Sprite>();  // opening pictures, if rendered (Art/UI/Intro)
+        for (int i = 1; i <= 3; i++)
+        {
+            string path = $"Assets/_Project/Art/UI/Intro/intro_{i}.png";
+            if (AssetImporter.GetAtPath(path) is TextureImporter importer && importer.textureType != TextureImporterType.Sprite)
+            {
+                importer.textureType = TextureImporterType.Sprite;  // rendered by Tools/Blender/tao_tranh_mo_dau.py
+                importer.SaveAndReimport();
+            }
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            if (sprite != null)
+                intro.Add(sprite);
+        }
+        coach.intro = intro.ToArray();
 
         EditorSceneManager.SaveScene(scene, ScenePath);
         Debug.Log("[HomeSceneSetup] Built Home.unity. Play from Boot to go through the whole flow.");

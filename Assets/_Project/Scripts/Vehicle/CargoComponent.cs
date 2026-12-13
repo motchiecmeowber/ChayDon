@@ -41,6 +41,9 @@ public class CargoComponent : MonoBehaviour
     // False before the run starts and after it ends: no wear, no damage (the cargo still shows on the scooter).
     public bool Wearing { get; set; } = true;
 
+    // Lowest Q the cargo can reach: above 0 in the first order (GDD 6.2.7), so it cannot break there.
+    public float Floor { get; set; }
+
     void Update()
     {
         if (broken || cargo == null || !Wearing)
@@ -70,7 +73,7 @@ public class CargoComponent : MonoBehaviour
         if (broken || !enabled || !Wearing || amount <= 0f)  // not during the order popup or after the order
             return 0f;
         float before = Q;
-        Q = Mathf.Max(0f, Q - amount);
+        Q = Mathf.Max(Floor, Q - amount);
         ShowStage();
         if (Q <= 0f)
         {

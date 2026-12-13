@@ -8,6 +8,7 @@ using UnityEngine;
 public class RunSession : MonoBehaviour
 {
     const int StarterCoins = 50, PageBonus = 20;  // GDD 3.3.1
+    const string FirstOrderLine = "Cô Ba: “Đơn đầu nè! Giữ hàng nguyên vẹn, lần này không tính giờ.”";
     const string StarterKey = "starter_coins", MilestoneKey = "card_milestone_";
     const float QuizSeconds = 15f, RevealTime = 0.8f, ResultTime = 1f, PraiseTime = 2f, GreetingTime = 3f;  // GDD clock; marked answers; result alone
     static readonly Color RightColor = new Color32(0x1C, 0x9B, 0x3E, 0xFF);
@@ -48,7 +49,9 @@ public class RunSession : MonoBehaviour
         areaStreets = source != null ? source.streets : null;
         if (area != null)
             areaId = area.id;
-        order = again ?? (source != null && popups != null ? Order.Random(source, PlayerProgress.Level) : null);
+        order = again ?? (source == null || popups == null ? null
+                          : Tutorial.InFirstOrder ? Order.Tutorial(source) ?? Order.Random(source, PlayerProgress.Level)
+                          : Order.Random(source, PlayerProgress.Level));
         again = null;
         if (order == null)
         {
@@ -57,6 +60,12 @@ public class RunSession : MonoBehaviour
             return;
         }
         cargo.SetCargo(order.Cargo);
+        if (Tutorial.InFirstOrder)  // GDD 6.2.7: the first order cannot fail, no clock and the cargo never breaks
+        {
+            timer.Frozen = true;
+            cargo.Floor = 5f;
+            route.SetTutorial();
+        }
         route.SetLength(order.Cargo.routeLength);
         route.SetShop(order.Cargo.shop);
         route.SetLayout(area != null ? area.layout : null);
@@ -136,7 +145,7 @@ public class RunSession : MonoBehaviour
     {
         CargoData c = order.Cargo;
         popups.order.Fill(c.displayName, c.damageHint, c.icon, c.shopName, order.Address, c.timeLimit,
-                          order.Pay(100f, 0f), order.SlotName, c.orderLine);
+                          order.Pay(100f, 0f), order.SlotName, Tutorial.InFirstOrder ? FirstOrderLine : c.orderLine);
         popups.Show(popups.order.gameObject);
         AudioManager.Play(Sfx.OrderNew);  // GDD SFX-15
         AudioManager.PlayMusic(order.Slot == TimeSlot.RushHour ? Music.RunRush : Music.RunQuiet);
@@ -295,6 +304,8 @@ public class RunSession : MonoBehaviour
         AudioManager.Duck(true);  // the music steps back while the question is read
         popups.quiz.Ask(order.Street.streetName, item.prompt, item.answers, QuizSeconds,
                         string.IsNullOrEmpty(item.lead) ? null : $"{Customer}: “{item.lead}”");
+        if (Tutorial.InFirstOrder)
+            popups.quiz.Highlight(item.correct);  // GDD 6.2.7 step 8: an easy first question
     }
 
     string Customer => string.IsNullOrEmpty(order.Street.customer) ? "Khách" : order.Street.customer;

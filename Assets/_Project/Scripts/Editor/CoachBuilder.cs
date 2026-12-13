@@ -35,6 +35,14 @@ public static class CoachBuilder
         HudBuilder.Place(swipe, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, -40), new Vector2(56, 56));
         coach.swipe = HudBuilder.Img(swipe, HudBuilder.S("edge_arrow"), Color.white, false);
 
+        // Opening picture (GDD 6.2.7 step 0), above the bubble
+        RectTransform picture = HudBuilder.Rect("Picture", root);
+        HudBuilder.Place(picture, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0, 110), new Vector2(300, 300));
+        coach.picture = HudBuilder.Img(picture, null, Color.white, false);
+        coach.picture.preserveAspect = true;
+        picture.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(0, -4);
+        picture.gameObject.SetActive(false);
+
         RectTransform bubble = HudBuilder.Rect("Bubble", root);
         HudBuilder.Place(bubble, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(300, 0));
         HudBuilder.Sliced(HudBuilder.Img(bubble, HudBuilder.S("panel"), Color.white, false), 46f / 20f);
@@ -53,6 +61,19 @@ public static class CoachBuilder
         TMP_Text tap = Label(bubble, "Chạm để tiếp", 14, new Color32(0x8A, 0x86, 0x80, 0xFF), FontStyles.Italic);
         tap.alignment = TextAlignmentOptions.Right;
         coach.tapHint = tap.gameObject;
+
+        // Bỏ qua hướng dẫn: a small pill at the top right, over everything
+        RectTransform skip = HudBuilder.Rect("Skip", root);
+        HudBuilder.Place(skip, Vector2.one, Vector2.one, new Vector2(-12, -12), new Vector2(150, 40));
+        Image skipBg = HudBuilder.Img(skip, HudBuilder.S("pill"), new Color(1f, 1f, 1f, 0.92f), true);
+        HudBuilder.Sliced(skipBg, 63f / 20f);
+        coach.skip = skip.gameObject.AddComponent<Button>();
+        coach.skip.targetGraphic = skipBg;
+        HudBuilder.Touch(coach.skip);
+        RectTransform skipText = HudBuilder.Rect("Label", skip);
+        HudBuilder.Stretch(skipText);
+        HudBuilder.Text(skipText, font, null, 15, Ink, TextAlignmentOptions.Center, "Bỏ qua hướng dẫn");
+        skip.gameObject.SetActive(false);
         return coach;
 
         TMP_Text Label(RectTransform parentRt, string sample, float size, Color color, FontStyles style)
